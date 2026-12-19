@@ -3,7 +3,7 @@ import { renderSVG } from "uqr";
 import type { HostView } from "@/blindtest/engine";
 
 /** How to join: the code to scan, the address to type, and the names as they come in. */
-export function Lobby({ players, children }: { players: HostView["players"]; children: ReactNode }) {
+export function Lobby({ players, onRemove, children }: { players: HostView["players"]; onRemove: (id: string) => void; children: ReactNode }) {
   const [url, setUrl] = useState<string | null | undefined>(undefined);
   useEffect(() => {
     void fetch("/api/blindtest/address").then((response) => response.json())
@@ -24,7 +24,7 @@ export function Lobby({ players, children }: { players: HostView["players"]; chi
       {children}
       <section className="joined" aria-label="Joueurs" data-many={players.length > 12}>
         <h2>{players.length === 0 ? "Qui joue ?" : `${players.length} ${players.length === 1 ? "joueur" : "joueurs"}`}</h2>
-        <ul>{players.map((player) => <li key={player.id} data-away={!player.connected}>{player.name}</li>)}</ul>
+        <ul>{players.map((player) => <li key={player.id} data-away={!player.connected}>{player.name}<button type="button" aria-label={`Retirer ${player.name} du jeu`} onClick={() => onRemove(player.id)}>×</button></li>)}</ul>
       </section>
       </div>
     </div>

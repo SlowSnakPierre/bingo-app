@@ -121,7 +121,7 @@ export function BlindTest() {
           {phase !== "lobby" && phase !== "over" && view && <p>{view.genre}<i>·</i>Manche <strong>{index + 1}</strong> sur {view.count}</p>}
         </header>
 
-        {view && phase === "lobby" && <Lobby players={view.players}><Setup rounds={view.rounds} genres={view.genres} library={view.library} onOrder={(action) => void order(action)} /></Lobby>}
+        {view && phase === "lobby" && <Lobby players={view.players} onRemove={(id) => void order({ type: "remove", id })}><Setup rounds={view.rounds} genres={view.genres} library={view.library} onOrder={(action) => void order(action)} /></Lobby>}
 
         {view && phase !== "lobby" && phase !== "over" && (
           <div className="round">
@@ -187,7 +187,7 @@ export function BlindTest() {
           {!awake && phase === "playing" && <p className="warning">Cliquez n’importe où pour remettre le son.</p>}
           <div className="secondary">
             {phase !== "lobby" && phase !== "over" && <>
-              <button type="button" className="quiet" aria-pressed={editing} onClick={() => setEditing(!editing)}>{editing ? "Fermer la correction" : "Corriger les points"}</button>
+              <button type="button" className="quiet" aria-pressed={editing} onClick={() => setEditing(!editing)}>{editing ? "Fermer la correction" : "Corriger ou retirer"}</button>
               <button type="button" className="quiet" onClick={() => setConfirmation({
                 title: "Terminer le blind test ?", detail: "On passe au podium avec les points actuels.", action: "Voir le podium", run: () => order({ type: "finish" }),
               })}>Terminer</button>
