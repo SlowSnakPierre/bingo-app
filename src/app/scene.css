@@ -15,4 +15,5 @@
 }
 @keyframes fall { to { transform: translate(var(--drift), 106vh); } }
 @keyframes twinkle { 50% { opacity: 0.45; } }
-.scene[data-open="true"] .moon { transform: translate(960px, -50px); }
+.scene[data-open="welcome"] .moon { transform: translate(960px, -50px); }
+.scene[data-open="win"] .moon { opacity: 0; }

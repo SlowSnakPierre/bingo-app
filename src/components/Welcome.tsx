@@ -1,10 +1,17 @@
 import { SantaStanding } from "./boulier/Santa";
 import { Gift } from "./Gift";
 
-interface Props { startLabel: string; musicOn: boolean; onStart: () => void; onToggleMusic: () => void }
+interface Props {
+  startLabel: string;
+  musicOn: boolean;
+  onStart: () => void;
+  onToggleMusic: () => void;
+  /** Only when a game is already saved. */
+  onNewEvening: (() => void) | null;
+}
 
 /** Title page, on screen while the guests arrive. */
-export function Welcome({ startLabel, musicOn, onStart, onToggleMusic }: Props) {
+export function Welcome({ startLabel, musicOn, onStart, onToggleMusic, onNewEvening }: Props) {
   return (
     <div className="welcome">
       <h1>Le loto<br />de Noël</h1>
@@ -16,6 +23,7 @@ export function Welcome({ startLabel, musicOn, onStart, onToggleMusic }: Props) 
       </svg>
       <div>
         <button type="button" className="primary" onClick={onStart}>{startLabel}</button>
+        {onNewEvening && <button type="button" onClick={onNewEvening}>Nouvelle soirée</button>}
         <button type="button" onClick={onToggleMusic}>{musicOn ? "Couper la musique" : "Mettre la musique"}</button>
       </div>
     </div>

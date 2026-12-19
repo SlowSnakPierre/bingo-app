@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { Sound } from "@/audio/sound";
 import {
-  currentDefinition, currentGame, currentTier, GAMES, newEvening, parseEvening, pickBall, reduce,
+  currentDefinition, currentGame, currentTier, GAMES, isGameOver, newEvening, parseEvening, pickBall, reduce,
   remainingBalls, type TrackId,
 } from "@/game/engine";
-import { parseSettings, prizeKey, TIER_LABELS, TRACK_LABELS, type Settings } from "@/game/settings";
+import { parseSettings, prizeKey, serializeSettings, TIER_LABELS, TRACK_LABELS, type Settings } from "@/game/settings";
 import { Board } from "./Board";
 import { Celebration, type Win } from "./Celebration";
 import { CheckModal } from "./CheckModal";
@@ -23,6 +23,9 @@ import { Welcome } from "./Welcome";
 const EVENING_KEY = "loto.evening";
 const SETTINGS_KEY = "loto.settings";
 
+/** A press this soon after a ball, a dialog or the end of the automatic draw is a nervous one: no new ball. */
+const CALM = 1000;
+
 /** Breath between two numbers of a recall. */
 const RECALL_GAP = 250;
 
@@ -38,7 +41,9 @@ export default function LotoApp() {
   /** False until the browser lets the sound out: after a first click or key. */
   const [awake, setAwake] = useState(false);
   const [recordedCount, setRecordedCount] = useState(0);
-  const [rolling, setRolling] = useState<{ ball: number; ms: number } | null>(null);
+  const [rolling, setRolling] = useState<{ ball: number; ms: number; phrase: boolean } | null>(null);
+  /** Ball that came out of the drum last, as opposed to one found again after a correction or a reload. */
+  const [revealed, setRevealed] = useState<number | null>(null);
   const [auto, setAuto] = useState(false);
   /** Place in the recall of the drawn balls, while it runs. */
   const [recallIndex, setRecallIndex] = useState<number | null>(null);
@@ -47,6 +52,8 @@ export default function LotoApp() {
   const [win, setWin] = useState<Win | null>(null);
   // Set at once, unlike the state: a double press cannot draw two balls.
   const busy = useRef(false);
+  /** No ball by hand before this moment. */
+  const calmUntil = useRef(0);
   /** Draws left before Santa says something again. */
   const drawsToPhrase = useRef(2);
   /** Santa congratulates once the fanfare is over, unless the host has already gone on. */
@@ -61,9 +68,12 @@ export default function LotoApp() {
   const recalled = recallIndex === null ? null : recallList[recallIndex] ?? null;
   const overlay = !started || modal !== null || confirmation !== null || win !== null;
   const isEmpty = drawn.length > 0 && inDrum.length === 0;
+  const isOver = isGameOver(evening);
+  const nextGame = GAMES[evening.gameIndex + 1];
+  const isNew = evening.games.every((game) => game.drawn.length === 0 && Object.values(game.won).every((won) => !won));
 
   useEffect(() => localStorage.setItem(EVENING_KEY, JSON.stringify(evening)), [evening]);
-  useEffect(() => localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)), [settings]);
+  useEffect(() => localStorage.setItem(SETTINGS_KEY, serializeSettings(settings)), [settings]);
   useEffect(() => {
     void sound.prepare(() => setAwake(true)).then(() => setRecordedCount(sound.recordedCount));
     const wake = () => sound.wake();
@@ -99,37 +109,44 @@ export default function LotoApp() {
     setRecallIndex(null);
   }, []);
 
+  const calmDown = useCallback(() => {
+    calmUntil.current = performance.now() + CALM;
+  }, []);
+  useEffect(() => { if (!overlay) calmDown(); }, [overlay, calmDown]);
+
   const drawBall = useCallback(() => {
-    if (busy.current || overlay) return;
+    if (busy.current || overlay || isOver || performance.now() < calmUntil.current) return;
     const ball = pickBall(drawn);
     if (ball === null) return;
     busy.current = true;
     const ms = rollDuration();
     setRecallIndex(null);
     dispatch({ type: "draw", ball });
-    setRolling({ ball, ms });
-    sound.stopSpeaking();
-    sound.roll(ms / 1000, drawn.length, settings.effects);
     // Every two to four draws, at random: at each one, it would tire the room.
     drawsToPhrase.current -= 1;
-    if (ms > 1000 && drawsToPhrase.current <= 0) {
-      sound.sayPhrase("roll");
-      drawsToPhrase.current = 2 + Math.floor(Math.random() * 3);
-    }
-  }, [drawn, overlay, sound, settings.effects]);
+    const phrase = ms > 1000 && drawsToPhrase.current <= 0;
+    if (phrase) drawsToPhrase.current = 2 + Math.floor(Math.random() * 3);
+    setRolling({ ball, ms, phrase });
+    sound.stopSpeaking();
+    sound.roll(ms / 1000, drawn.length, settings.effects);
+  }, [drawn, overlay, isOver, sound, settings.effects]);
 
   // The reveal follows a timer, not the animation: a slow canvas never holds up the game.
   useEffect(() => {
     if (!rolling) return;
+    // Here, once the recall has fallen silent: it would cut the phrase.
+    if (rolling.phrase) sound.sayPhrase("roll");
     const timer = setTimeout(() => {
       busy.current = false;
       setRolling(null);
+      setRevealed(rolling.ball);
+      calmDown();
       sound.say(rolling.ball);
     }, rolling.ms);
     return () => clearTimeout(timer);
-  }, [rolling, sound]);
+  }, [rolling, sound, calmDown]);
 
-  const autoRunning = auto && !isEmpty;
+  const autoRunning = auto && !isEmpty && !isOver;
   useEffect(() => {
     if (!autoRunning || rolling || overlay) return;
     const timer = setTimeout(drawBall, settings.autoSeconds * 1000);
@@ -144,7 +161,10 @@ export default function LotoApp() {
   const toggleRecall = useCallback(() => {
     if (busy.current || shown.length === 0) return;
     settle();
-    if (recallIndex === null) setRecallIndex(0);
+    if (recallIndex === null) {
+      setRevealed(null);
+      setRecallIndex(0);
+    }
   }, [shown, recallIndex, settle]);
 
   useEffect(() => {
@@ -165,32 +185,36 @@ export default function LotoApp() {
 
   const toggleAuto = useCallback(() => {
     setRecallIndex(null);
-    setAuto((on) => !on);
-  }, []);
+    setAuto(!autoRunning);
+    if (autoRunning) calmDown();
+    else drawBall();
+  }, [autoRunning, calmDown, drawBall]);
 
   const openModal = useCallback((name: "check" | "tie" | "settings") => {
-    if (busy.current) return;
+    // Asked while the drum turns, it opens when the ball lands.
     settle();
     setModal(name);
   }, [settle]);
 
   useEffect(() => {
-    if (overlay && started) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.ctrlKey || event.metaKey || event.altKey || event.target instanceof HTMLInputElement) return;
       if (event.code === "Space") {
-        if (!started) return;
+        // It presses the focused button of the welcome page or of a dialog.
+        if (overlay) return;
         // Space always draws, even with the focus on another button (Enter presses that one).
         event.preventDefault();
         if (event.type !== "keydown" || event.repeat) return;
         // Somebody shouts « carton ! »: the first reflex stops the automatic draw, without one more ball.
-        if (autoRunning) settle();
-        else drawBall();
+        if (autoRunning) {
+          settle();
+          calmDown();
+        } else drawBall();
         return;
       }
       if (event.type !== "keydown" || event.repeat) return;
       const actions: Record<string, () => void> = {
-        ...(started && { r: repeat, t: toggleRecall, a: toggleAuto, v: () => openModal("check"), d: () => openModal("tie") }),
+        ...(!overlay && { r: repeat, t: toggleRecall, a: toggleAuto, v: () => openModal("check"), d: () => openModal("tie") }),
         m: () => setSettings((current) => ({ ...current, muted: !current.muted })),
         n: () => setSettings((current) => ({ ...current, music: !current.music })),
         f: toggleFullscreen,
@@ -207,7 +231,7 @@ export default function LotoApp() {
       removeEventListener("keydown", onKey);
       removeEventListener("keyup", onKey);
     };
-  }, [overlay, started, autoRunning, settle, drawBall, repeat, toggleRecall, toggleAuto, openModal]);
+  }, [overlay, autoRunning, settle, calmDown, drawBall, repeat, toggleRecall, toggleAuto, openModal]);
 
   const declareWin = (track: TrackId) => {
     const tier = currentTier(evening, track);
@@ -222,7 +246,7 @@ export default function LotoApp() {
     });
     sound.stopSpeaking();
     sound.fanfare();
-    praise.current = setTimeout(() => sound.sayPhrase("win"), 1600);
+    praise.current = setTimeout(() => sound.sayPhrase("win"), 2600);
   };
 
   const ask = (next: Confirmation) => {
@@ -243,6 +267,14 @@ export default function LotoApp() {
     // Opening a game shows its first prize: not by a slip of the mouse.
     else ask({ title: `Passer au ${title} ?`, detail: "Son premier lot va s’afficher à l’écran.", action: `Passer au ${title}`, run: open });
   };
+
+  const askNewEvening = () => ask({
+    title: "Tout remettre à zéro ?",
+    detail: "Les boules et les gains de tous les lotos sont effacés. La liste des lots est gardée.",
+    action: "Tout effacer",
+    run: () => { dispatch({ type: "newEvening" }); setModal(null); },
+  });
+  const musicOn = awake && settings.music && !settings.muted;
 
   const corrections: Correction[] = [
     {
@@ -279,7 +311,7 @@ export default function LotoApp() {
 
   return (
     <>
-      <Scene open={!started || win !== null} />
+      <Scene open={started ? win && "win" : "welcome"} />
       {started && <main className="stage" inert={win !== null}>
         <header className="top">
           <h1>Le loto de Noël</h1>
@@ -295,13 +327,14 @@ export default function LotoApp() {
         </header>
 
         <SantaBoulier onVoice={sound.onVoice} balls={inDrum} rollingBall={rolling?.ball ?? null} rollMs={rolling?.ms ?? 0} />
-        <CurrentBall drawn={shown} rolling={rolling !== null}
+        <CurrentBall drawn={shown} rolling={rolling !== null} fresh={shown.at(-1) === revealed}
           recall={recallIndex === null || recalled === null ? null
             : { ball: recalled, place: recallIndex + 1, count: recallList.length }} />
         <Board drawn={shown} highlighted={rolling ? null : recalled ?? shown.at(-1) ?? null} />
 
         <Tracks evening={evening} settings={settings} disabled={rolling !== null} onWin={declareWin} />
-        <Controls rolling={rolling !== null} isEmpty={isEmpty} hasDrawn={shown.length > 0}
+        <Controls rolling={rolling !== null} isEmpty={isEmpty} checking={modal === "check"}
+          next={isOver ? { title: nextGame?.title ?? null } : null} onNextGame={() => selectGame(evening.gameIndex + 1)} hasDrawn={shown.length > 0}
           auto={autoRunning} muted={settings.muted} music={settings.music} corrections={corrections}
           onDraw={drawBall} onToggleAuto={toggleAuto} onRepeat={repeat}
           recalling={recalled !== null} onToggleRecall={toggleRecall}
@@ -310,27 +343,27 @@ export default function LotoApp() {
           onToggleSound={() => changeSettings({ muted: !settings.muted })} onFullscreen={toggleFullscreen} />
       </main>}
 
-      {modal === "check" && <CheckModal drawn={drawn} lastCard={definition.lastCard ?? false} onClose={() => setModal(null)} />}
-      {modal === "tie" && <TieModal onSay={(ball) => sound.say(ball, { short: true })} onClose={() => setModal(null)} />}
-      {modal === "settings" && (
+      {!rolling && modal === "check" && <CheckModal drawn={drawn} lastCard={definition.lastCard ?? false}
+        tracks={definition.tracks} won={currentGame(evening).won} onClose={() => setModal(null)} />}
+      {!rolling && modal === "tie" && <TieModal onSay={(ball) => sound.say(ball, { short: true })} onClose={() => setModal(null)} />}
+      {!rolling && modal === "settings" && (
         <SettingsModal settings={settings} recordedCount={recordedCount} onChange={changeSettings}
           onSay={(ball) => sound.say(ball)} onNextTrack={() => sound.nextTrack()} onClose={() => setModal(null)}
-          onNewEvening={() => ask({
-            title: "Tout remettre à zéro ?",
-            detail: "Les boules et les gains de tous les lotos sont effacés. La liste des lots est gardée.",
-            action: "Tout effacer",
-            run: () => { dispatch({ type: "newEvening" }); setModal(null); },
-          })} />
+          onNewEvening={askNewEvening} />
       )}
       {confirmation && <ConfirmModal confirmation={confirmation} onClose={() => setConfirmation(null)} />}
-      {win && <Celebration win={win} onClose={() => { clearTimeout(praise.current); setWin(null); }} />}
+      {win && <Celebration win={win} onVoice={sound.onVoice} onClose={() => { clearTimeout(praise.current); setWin(null); }} />}
       {!started && (
         <Welcome startLabel={drawn.length > 0 ? `Reprendre ${definition.title}` : "Commencer"}
-          musicOn={awake && settings.music} onStart={() => {
+          musicOn={musicOn} onStart={() => {
             setStarted(true);
-            if (drawn.length === 0) sound.sayPhrase("start");
+            const last = drawn.at(-1);
+            // The page may have closed before the last ball was said.
+            if (last) sound.say(last);
+            else sound.sayPhrase("start");
           }}
-          onToggleMusic={() => changeSettings({ music: !(awake && settings.music) })} />
+          onToggleMusic={() => changeSettings(musicOn ? { music: false } : { music: true, muted: false })}
+          onNewEvening={isNew ? null : askNewEvening} />
       )}
     </>
   );

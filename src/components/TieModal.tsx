@@ -51,7 +51,7 @@ export function TieModal({ onSay, onClose }: { onSay: (ball: number) => void; on
       </ol>
       <p className="verdict" role="status" data-state={done ? "ok" : "hint"}>
         {done ? `Le joueur ${balls.indexOf(best) + 1} gagne avec le ${best} !`
-          : "Chacun reçoit une boule, la plus grande gagne le lot. La partie en cours ne change pas."}
+          : "Chacun reçoit une boule, le plus grand numéro gagne le lot. La partie en cours ne change pas."}
       </p>
       <div className="choices">
         {done && <button type="button" onClick={() => setBalls([])}>Recommencer</button>}

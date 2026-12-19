@@ -24,6 +24,8 @@
   .santa-closed { animation: show 2.6s step-end; }
   .santa-eye { animation: hide 2.6s step-end; }
 }
+/* The bauble first swings past his raised hand. */
+.boulier .santa[data-turning="false"] :is(.santa-upper-arm, .santa-forearm, .santa-thumb) { animation-delay: 0.7s; }
 /* On the title and win screens, he never stops waving. */
 .santa-standing { overflow: visible; }
 .santa-standing .santa-upper-arm, .santa-standing .santa-forearm, .santa-standing .santa-thumb { animation-iteration-count: infinite !important; animation-duration: 3.6s !important; }

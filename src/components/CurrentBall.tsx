@@ -4,11 +4,13 @@ import { ballColor } from "./palette";
 interface Props {
   drawn: readonly number[];
   rolling: boolean;
+  /** The last ball has just come out, as opposed to one found again after a correction or a reload. */
+  fresh: boolean;
   /** Set while the drawn balls are being said again. */
   recall: { ball: number; place: number; count: number } | null;
 }
 
-export function CurrentBall({ drawn, rolling, recall }: Props) {
+export function CurrentBall({ drawn, rolling, fresh, recall }: Props) {
   const ball = recall?.ball ?? drawn.at(-1);
   // As soon as the drum turns, the ball that was shown joins the previous ones.
   const previous = (rolling ? drawn.slice(-5) : drawn.slice(-6, -1)).reverse();
@@ -18,7 +20,7 @@ export function CurrentBall({ drawn, rolling, recall }: Props) {
         {rolling ? (
           <p>Ça tourne…</p>
         ) : ball ? (
-          <Bauble key={recall ? "recall" : `${drawn.length}-${ball}`} ball={ball} still={recall !== null} />
+          <Bauble key={recall ? "recall" : `${drawn.length}-${ball}`} ball={ball} still={recall !== null || !fresh} />
         ) : (
           <p>À vos<br />cartons&nbsp;!</p>
         )}

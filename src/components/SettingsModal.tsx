@@ -3,6 +3,9 @@ import { BALL_COUNT, GAMES } from "@/game/engine";
 import { AUTO_SECONDS, prizeKey, TIER_LABELS, TRACK_LABELS, type Settings } from "@/game/settings";
 import { Modal } from "./Modal";
 
+/** The drum turns for about 4 s, on top of the wait. */
+const TURN_SECONDS = 4;
+
 interface Props {
   settings: Settings;
   recordedCount: number;
@@ -18,7 +21,7 @@ export function SettingsModal({ settings, recordedCount, onChange, onSay, onNext
   return (
     <Modal title="Réglages" onClose={onClose}>
       <label className="slider">
-        Tirage automatique : {settings.autoSeconds} secondes entre deux boules
+        Tirage automatique : une boule toutes les {settings.autoSeconds + TURN_SECONDS} secondes
         <input type="range" {...AUTO_SECONDS} value={settings.autoSeconds}
           onChange={(event) => onChange({ autoSeconds: Number(event.target.value) })} />
       </label>
@@ -41,7 +44,7 @@ export function SettingsModal({ settings, recordedCount, onChange, onSay, onNext
             onChange={(event) => setBall(Number(event.target.value))} />
         </label>
         <button type="button" onClick={() => onSay(ball)}>Écouter</button>
-        <span>{recordedCount} voix enregistrées sur {BALL_COUNT}</span>
+        <span>{recordedCount} numéros enregistrés sur {BALL_COUNT}</span>
       </div>
       <details>
         <summary>Modifier les lots (attention, toute la salle verra la liste)</summary>

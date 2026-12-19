@@ -6,7 +6,7 @@ import type { VoiceListener } from "@/audio/sound";
 const COAT = "M-48 -238C-98 -214 -122 -128 -114 -44Q0 -18 114 -44C122 -128 98 -214 48 -238Z";
 const BEARD = "M-63 -42C-80 2 -78 52 -58 76C-56 96 -36 104 -26 95C-18 116 18 116 26 95C36 104 56 96 58 76C78 52 80 2 63 -42Z";
 const MOUSTACHE = "M0 13C10 2 30 2 42 15C50 24 62 23 68 15C69 35 51 47 33 43C17 40 6 33 0 25C-6 33 -17 40 -33 43C-51 47 -69 35 -68 15C-62 23 -50 24 -42 15C-30 2 -10 2 0 13Z";
-const MOUTH = "M-15 38Q-14 59 0 59Q14 59 15 38Z";
+const MOUTH = "M-15 38L0 22L15 38Q15 59 0 59Q-15 59 -15 38Z";
 const HAT = "M-58 -56C-56 -118 -20 -154 22 -152C70 -149 100 -112 106 -60C96 -74 82 -80 70 -80L60 -54Z";
 
 export function SantaBody() {
@@ -131,14 +131,14 @@ export function SantaHead({ onVoice }: { onVoice?: (listener: VoiceListener) => 
 }
 
 /** Santa on his own, waving without end. */
-export function SantaStanding() {
+export function SantaStanding({ onVoice }: { onVoice?: (listener: VoiceListener) => () => void }) {
   return (
     <svg className="santa santa-standing" data-turning="false" data-reaction="0" viewBox="-190 -440 380 460" aria-hidden="true">
       <ellipse cy="4" rx="126" ry="13" fill="#8ea3cb" opacity="0.5" />
       <SantaBody />
       <g className="santa-resting" transform="scale(-1 1)"><SantaFreeArm /></g>
       <SantaFreeArm />
-      <g transform="translate(-2 -282) rotate(-3)"><SantaHead /></g>
+      <g transform="translate(-2 -282) rotate(-3)"><SantaHead onVoice={onVoice} /></g>
     </svg>
   );
 }

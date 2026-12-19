@@ -33,10 +33,10 @@ const stops = (...list: [offset: number, color: string, opacity?: number][]) =>
 
 const MOON = { cx: 618, cy: 262 };
 
-/** The snowy village at night, behind the game. When nothing covers it (`open`), the moon moves clear of the title. */
-export const Scene = memo(function Scene({ open }: { open: boolean }) {
+/** The snowy village at night, behind the game. Where nothing covers it (`open`), the moon leaves room for the title. */
+export const Scene = memo(function Scene({ open }: { open: "welcome" | "win" | null }) {
   return (
-    <div className="scene" data-open={open} aria-hidden="true">
+    <div className="scene" data-open={open ?? undefined} aria-hidden="true">
       <svg className="landscape" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMax slice">
         <defs>
           <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">

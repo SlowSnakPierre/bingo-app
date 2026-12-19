@@ -5,6 +5,10 @@ export interface Correction { label: string; disabled: boolean; run: () => void 
 interface Props {
   rolling: boolean;
   isEmpty: boolean;
+  /** Everything is won: name of the next game, or null when the evening is over. */
+  next: { title: string | null } | null;
+  /** The check opens when the ball lands. */
+  checking: boolean;
   hasDrawn: boolean;
   auto: boolean;
   recalling: boolean;
@@ -12,6 +16,7 @@ interface Props {
   music: boolean;
   corrections: readonly Correction[];
   onDraw: () => void;
+  onNextGame: () => void;
   onToggleAuto: () => void;
   onRepeat: () => void;
   onToggleRecall: () => void;
@@ -24,21 +29,29 @@ interface Props {
 }
 
 export function Controls(props: Props) {
-  const { rolling, isEmpty, hasDrawn, auto, recalling, muted, music, corrections } = props;
+  const { rolling, isEmpty, next, checking, hasDrawn, auto, recalling, muted, music, corrections } = props;
   const menu = useRef<HTMLDivElement>(null);
   return (
     <footer className="controls">
-      <button type="button" className="primary" disabled={rolling || isEmpty} onClick={props.onDraw}>
-        {isEmpty ? "Toutes les boules sont sorties" : "Tirer une boule"}
-      </button>
-      <button type="button" aria-pressed={auto} disabled={isEmpty} onClick={props.onToggleAuto}>
-        {auto ? "Arrêter l’automatique" : "Automatique"}
-      </button>
+      {next ? (
+        <button type="button" className="primary" disabled={rolling || !next.title} onClick={props.onNextGame}>
+          {next.title ? `Passer au ${next.title}` : "Joyeux Noël !"}
+        </button>
+      ) : (
+        <>
+          <button type="button" className="primary" disabled={rolling || isEmpty} onClick={props.onDraw}>
+            {isEmpty ? "Tout est sorti" : "Tirer une boule"}
+          </button>
+          <button type="button" aria-pressed={auto} disabled={isEmpty} onClick={props.onToggleAuto}>
+            {auto ? "Arrêter l’automatique" : "Automatique"}
+          </button>
+        </>
+      )}
       <button type="button" disabled={rolling || recalling || !hasDrawn} onClick={props.onRepeat}>Répéter</button>
       <button type="button" aria-pressed={recalling} disabled={rolling || !hasDrawn} onClick={props.onToggleRecall}>
         {recalling ? "Arrêter le rappel" : "Tout répéter"}
       </button>
-      <button type="button" disabled={rolling} onClick={props.onCheck}>Vérifier un carton</button>
+      <button type="button" aria-pressed={checking} onClick={props.onCheck}>Vérifier un carton</button>
       <button type="button" disabled={rolling} onClick={props.onTie}>Départager</button>
 
       <div className="secondary">
@@ -46,7 +59,7 @@ export function Controls(props: Props) {
         <button type="button" className="quiet" onClick={props.onToggleMusic}>
           {music ? "Couper la musique" : "Mettre la musique"}
         </button>
-        <button type="button" className="quiet" onClick={props.onToggleSound}>
+        <button type="button" className="quiet" data-alert={muted} onClick={props.onToggleSound}>
           {muted ? "Remettre le son" : "Couper le son"}
         </button>
         <button type="button" className="quiet" onClick={props.onFullscreen}>Plein écran</button>
