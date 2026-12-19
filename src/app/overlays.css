@@ -113,3 +113,11 @@ summary { margin: 1.2em 0; font-weight: 800; cursor: pointer; }
 @keyframes unwrap { from { transform: scale(0.4) rotate(-6deg); opacity: 0; } }
 @keyframes confetti { to { transform: translateY(115vh) rotate(var(--turn)); } }
 .credits { margin-top: 1.4em; font-size: 0.8em; opacity: 0.75; }
+.tie-size { display: flex; align-items: center; gap: 0.6em; }
+.tie-size span { margin-right: 0.4em; }
+.tie { display: flex; justify-content: center; gap: 1.2em; margin: 1.8em 0 1.4em; }
+.tie li { display: grid; justify-items: center; gap: 0.6em; padding: 0.7em; border-radius: 0.6em; font-weight: 800; white-space: nowrap; }
+.tie li[data-best="true"] { background: #ffdb8a; }
+.tie b { position: relative; width: 2.5em; height: 2.5em; display: grid; place-items: center; border-radius: 50%; border: 3px dashed #c9a878; font: 400 2.1em / 1 var(--title); }
+.tie .tie-ball { border: 0; background: radial-gradient(circle at 36% 36%, var(--fill) 64%, var(--shade) 65%); box-shadow: 0 0.12em 0 rgb(67 37 28 / 0.3); animation: unwrap 0.45s cubic-bezier(0.2, 1.5, 0.4, 1); }
+.tie .tie-ball::before { content: ""; position: absolute; left: 13%; top: 17%; width: 24%; height: 11%; border-radius: 50%; rotate: -42deg; background: var(--light); }

@@ -17,6 +17,7 @@ Puis ouvrir http://localhost:3000 dans Chrome ou Edge, cliquer sur « Mettre la 
 | R | Répéter le dernier numéro |
 | T | Répéter tous les numéros sortis, dans l'ordre croissant (encore T pour arrêter) |
 | V | Vérifier un carton |
+| D | Départager des gagnants ex aequo : une boule chacun, la plus grande gagne |
 | M | Couper ou remettre tout le son |
 | N | Couper ou remettre la musique |
 | F | Plein écran (avec Chrome ou Edge, rester appuyé sur Échap pour en sortir) |

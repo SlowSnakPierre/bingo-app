@@ -16,6 +16,7 @@ interface Props {
   onRepeat: () => void;
   onToggleRecall: () => void;
   onCheck: () => void;
+  onTie: () => void;
   onToggleSound: () => void;
   onToggleMusic: () => void;
   onFullscreen: () => void;
@@ -38,6 +39,7 @@ export function Controls(props: Props) {
         {recalling ? "Arrêter le rappel" : "Tout répéter"}
       </button>
       <button type="button" disabled={rolling} onClick={props.onCheck}>Vérifier un carton</button>
+      <button type="button" disabled={rolling} onClick={props.onTie}>Départager</button>
 
       <div className="secondary">
         <button type="button" className="quiet" disabled={rolling} popoverTarget="corrections">Corriger</button>

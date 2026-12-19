@@ -16,6 +16,7 @@ import { CurrentBall } from "./CurrentBall";
 import { SantaBoulier } from "./boulier/SantaBoulier";
 import { Scene } from "./scene/Scene";
 import { SettingsModal } from "./SettingsModal";
+import { TieModal } from "./TieModal";
 import { Tracks } from "./Tracks";
 import { Welcome } from "./Welcome";
 
@@ -41,7 +42,7 @@ export default function LotoApp() {
   const [auto, setAuto] = useState(false);
   /** Place in the recall of the drawn balls, while it runs. */
   const [recallIndex, setRecallIndex] = useState<number | null>(null);
-  const [modal, setModal] = useState<"check" | "settings" | null>(null);
+  const [modal, setModal] = useState<"check" | "tie" | "settings" | null>(null);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [win, setWin] = useState<Win | null>(null);
   // Set at once, unlike the state: a double press cannot draw two balls.
@@ -167,7 +168,7 @@ export default function LotoApp() {
     setAuto((on) => !on);
   }, []);
 
-  const openModal = useCallback((name: "check" | "settings") => {
+  const openModal = useCallback((name: "check" | "tie" | "settings") => {
     if (busy.current) return;
     settle();
     setModal(name);
@@ -189,7 +190,7 @@ export default function LotoApp() {
       }
       if (event.type !== "keydown" || event.repeat) return;
       const actions: Record<string, () => void> = {
-        ...(started && { r: repeat, t: toggleRecall, a: toggleAuto, v: () => openModal("check") }),
+        ...(started && { r: repeat, t: toggleRecall, a: toggleAuto, v: () => openModal("check"), d: () => openModal("tie") }),
         m: () => setSettings((current) => ({ ...current, muted: !current.muted })),
         n: () => setSettings((current) => ({ ...current, music: !current.music })),
         f: toggleFullscreen,
@@ -304,12 +305,13 @@ export default function LotoApp() {
           auto={autoRunning} muted={settings.muted} music={settings.music} corrections={corrections}
           onDraw={drawBall} onToggleAuto={toggleAuto} onRepeat={repeat}
           recalling={recalled !== null} onToggleRecall={toggleRecall}
-          onCheck={() => openModal("check")} onSettings={() => openModal("settings")}
+          onCheck={() => openModal("check")} onTie={() => openModal("tie")} onSettings={() => openModal("settings")}
           onToggleMusic={() => changeSettings({ music: !settings.music })}
           onToggleSound={() => changeSettings({ muted: !settings.muted })} onFullscreen={toggleFullscreen} />
       </main>}
 
       {modal === "check" && <CheckModal drawn={drawn} lastCard={definition.lastCard ?? false} onClose={() => setModal(null)} />}
+      {modal === "tie" && <TieModal onSay={(ball) => sound.say(ball, { short: true })} onClose={() => setModal(null)} />}
       {modal === "settings" && (
         <SettingsModal settings={settings} recordedCount={recordedCount} onChange={changeSettings}
           onSay={(ball) => sound.say(ball)} onNextTrack={() => sound.nextTrack()} onClose={() => setModal(null)}
