@@ -14,6 +14,7 @@ import { ConfirmModal, type Confirmation } from "./ConfirmModal";
 import { Controls, type Correction } from "./Controls";
 import { CurrentBall } from "./CurrentBall";
 import { reaction, SNOWBALL_AT } from "./boulier/reaction";
+import { toggleFullscreen } from "./fullscreen";
 import { SantaBoulier } from "./boulier/SantaBoulier";
 import { Scene } from "./scene/Scene";
 import { BURSTS, NINETY_BURSTS, OPENING } from "./show";
@@ -97,6 +98,7 @@ export default function LotoApp() {
     return () => {
       removeEventListener("click", wake);
       removeEventListener("keyup", wake);
+      sound.close();
     };
   }, [sound]);
   useEffect(() => sound.setMuted(settings.muted), [sound, settings.muted]);
@@ -415,14 +417,4 @@ export default function LotoApp() {
       )}
     </>
   );
-}
-
-function toggleFullscreen() {
-  if (document.fullscreenElement) void document.exitFullscreen();
-  else {
-    void document.documentElement.requestFullscreen().then(() =>
-      // Chrome and Edge: Escape then closes a dialog instead of leaving full screen (hold it to leave).
-      (navigator as Navigator & { keyboard?: { lock(keys: string[]): Promise<void> } })
-        .keyboard?.lock(["Escape"]));
-  }
 }

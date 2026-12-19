@@ -135,3 +135,23 @@ export function fanfare(stage: Stage, from: number): void {
     knock(stage, from + t, 900 + Math.random() * 1500, 0.035, 0.3 * swell * Math.random(), 1.2);
   }
 }
+
+/** A buzzer, with its own pitch for each player. */
+export function buzzer(stage: Stage, voice: number): void {
+  const note = 50 + ((voice * 5) % 17);
+  for (const [at, length] of [[0, 0.16], [0.14, 0.5]] as const) {
+    for (const [step, volume] of [[0, 0.16], [7, 0.1], [12, 0.07]] as const) tone(stage, { pitch: hertz(note + step), at, length, volume, type: "sawtooth" });
+  }
+}
+
+/** Right answer: a few bells going up. */
+export function jingle(stage: Stage): void {
+  [72, 76, 79, 84, 88].forEach((note, i) => musicBox(stage, note, i * 0.09, 0.16));
+}
+
+/** Wrong answer: a sad trombone, three notes going down. */
+export function trombone(stage: Stage): void {
+  [55, 54, 53].forEach((note, i) => {
+    for (const [step, volume] of [[0, 0.16], [12, 0.05]] as const) tone(stage, { pitch: hertz(note + step), at: i * 0.26, length: i === 2 ? 0.9 : 0.3, volume, type: "sawtooth" });
+  });
+}

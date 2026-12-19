@@ -1,3 +1,5 @@
+import { shuffled } from "./shuffled";
+
 /** Files of public/music, already at the same loudness. Credits: README.md. */
 const TRACKS = [
   // Kevin MacLeod
@@ -19,6 +21,7 @@ export class Music {
   private readonly level: GainNode;
   private readonly queue: string[] = [];
   private volume = 0;
+  private closed = false;
 
   constructor(private readonly context: AudioContext, output: AudioNode) {
     this.level = context.createGain();
@@ -36,6 +39,7 @@ export class Music {
   /** Keeps every track in memory, so that nothing is fetched during the game. */
   async load(): Promise<void> {
     for (const name of shuffled(TRACKS)) {
+      if (this.closed) return;
       try {
         const response = await fetch(`/music/${name}.mp3`);
         if (!response.ok) continue;
@@ -45,6 +49,14 @@ export class Music {
         // A missing track is skipped: the others go on.
       }
     }
+  }
+
+  /** For good, when the page is left. */
+  close(): void {
+    this.closed = true;
+    this.volume = 0;
+    this.player.pause();
+    for (const url of this.queue) URL.revokeObjectURL(url);
   }
 
   get playing(): boolean {
@@ -84,8 +96,4 @@ export class Music {
     // Rejected before the first click, or when another track or a pause comes first.
     this.player.play().catch(() => undefined);
   }
-}
-
-function shuffled<T>(items: readonly T[]): T[] {
-  return items.map((item) => [Math.random(), item] as const).sort(([a], [b]) => a - b).map(([, item]) => item);
 }

@@ -1,0 +1,155 @@
+/** Rules of the blind test, apart from the network and the screens. */
+
+export interface Player { id: string; name: string; score: number }
+
+export interface BlindTest {
+  players: Player[];
+  /** File names, in the order they are played. */
+  songs: string[];
+  index: number;
+  phase: "lobby" | "playing" | "buzzed" | "reveal" | "over";
+  /** Who pressed first. */
+  buzzed: string | null;
+  /** Who has already answered wrong on this song. */
+  out: string[];
+}
+
+export type PlayerAction =
+  /** `away`: players whose phone is gone, whose name and points can be taken back from another one. */
+  | { type: "join"; id: string; name: string; away?: readonly string[] }
+  | { type: "buzz"; id: string };
+
+export type HostAction =
+  | { type: "start"; songs: string[] }
+  | { type: "right"; points: number }
+  | { type: "wrong" }
+  | { type: "reveal" }
+  | { type: "next" }
+  | { type: "finish" }
+  | { type: "score"; id: string; by: number }
+  | { type: "remove"; id: string }
+  | { type: "lobby" };
+
+export const NAME_LENGTH = 22;
+const MAX_PLAYERS = 80;
+
+export const newBlindTest = (): BlindTest => ({ players: [], songs: [], index: 0, phase: "lobby", buzzed: null, out: [] });
+
+export const cleanName = (name: string): string => name.replace(/\s+/g, " ").trim().slice(0, NAME_LENGTH);
+
+const sameName = (a: string, b: string) => a.localeCompare(b, "fr", { sensitivity: "base" }) === 0;
+
+export function reduce(state: BlindTest, action: PlayerAction | HostAction): BlindTest {
+  const addScore = (id: string | null, by: number) =>
+    state.players.map((player) => (player.id === id ? { ...player, score: Math.max(0, player.score + by) } : player));
+
+  switch (action.type) {
+    case "join": {
+      const name = cleanName(action.name);
+      const namesake = state.players.find((player) => player.id !== action.id && sameName(player.name, name));
+      if (!name || (namesake && !action.away?.includes(namesake.id))) return state;
+      if (namesake) {
+        const change = (id: string) => (id === namesake.id ? action.id : id);
+        return {
+          ...state,
+          players: state.players.filter((player) => player.id !== action.id).map((player) => (player === namesake ? { ...player, id: action.id, name } : player)),
+          buzzed: state.buzzed && change(state.buzzed),
+          out: state.out.map(change),
+        };
+      }
+      if (state.players.some((player) => player.id === action.id)) {
+        return { ...state, players: state.players.map((player) => (player.id === action.id ? { ...player, name } : player)) };
+      }
+      if (state.players.length >= MAX_PLAYERS) return state;
+      return { ...state, players: [...state.players, { id: action.id, name, score: 0 }] };
+    }
+    case "buzz":
+      // Only the first press counts: the next ones find the phase already changed.
+      if (state.phase !== "playing" || state.out.includes(action.id)) return state;
+      if (!state.players.some((player) => player.id === action.id)) return state;
+      return { ...state, phase: "buzzed", buzzed: action.id };
+    case "start":
+      if (action.songs.length === 0) return state;
+      return {
+        ...state, songs: action.songs, index: 0, phase: "playing", buzzed: null, out: [],
+        players: state.players.map((player) => ({ ...player, score: 0 })),
+      };
+    case "right":
+      if (state.phase !== "buzzed") return state;
+      return { ...state, phase: "reveal", players: addScore(state.buzzed, action.points) };
+    case "wrong":
+      if (state.phase !== "buzzed") return state;
+      return { ...state, phase: "playing", buzzed: null, out: [...state.out, state.buzzed!] };
+    case "reveal":
+      return state.phase === "playing" ? { ...state, phase: "reveal", buzzed: null } : state;
+    case "next":
+      if (state.phase !== "reveal") return state;
+      if (state.index + 1 >= state.songs.length) return { ...state, phase: "over", buzzed: null, out: [] };
+      return { ...state, phase: "playing", index: state.index + 1, buzzed: null, out: [] };
+    case "finish":
+      return state.phase === "lobby" ? state : { ...state, phase: "over", buzzed: null, out: [] };
+    case "score":
+      return { ...state, players: addScore(action.id, action.by) };
+    case "remove": {
+      const players = state.players.filter((player) => player.id !== action.id);
+      // The one who was to answer has gone: the song goes on.
+      return state.buzzed === action.id && state.phase === "buzzed"
+        ? { ...state, players, phase: "playing", buzzed: null } : { ...state, players };
+    }
+    case "lobby":
+      return { ...newBlindTest(), players: state.players.map((player) => ({ ...player, score: 0 })) };
+  }
+}
+
+/** « Artiste - Titre.mp3 », the usual way of naming songs; a track number and notes such as « (Official Video) » are left out. */
+export function parseSong(file: string): { artist: string | null; title: string } {
+  const name = file.replace(/\.[^.]+$/, "").replaceAll("_", " ")
+    .replace(/[([][^)\]]*(official|officiel|lyrics|paroles|clip|audio|video|vidéo|remaster)[^)\]]*[)\]]/gi, "")
+    .replace(/^\d{1,3}(\.| -)\s+/, "").replace(/\s+/g, " ").trim();
+  const [artist, ...title] = name.split(" - ");
+  return title.length === 0 ? { artist: null, title: name } : { artist: artist!.trim(), title: title.join(" - ").trim() };
+}
+
+/** Best first; those level keep the order in which they came. */
+export const ranking = (players: readonly Player[]): Player[] => players.toSorted((a, b) => b.score - a.score);
+
+/** What the big screen receives. The answer is only there once it is revealed: the room sees this screen. */
+export interface HostView {
+  phase: BlindTest["phase"];
+  players: (Player & { connected: boolean; out: boolean })[];
+  buzzed: string | null;
+  index: number;
+  count: number;
+  answer: ReturnType<typeof parseSong> | null;
+}
+
+/** What a phone receives: never an identifier, nor the answer. */
+export interface PlayerView {
+  phase: BlindTest["phase"];
+  me: { name: string; score: number; rank: number; out: boolean; buzzed: boolean } | null;
+  buzzedName: string | null;
+}
+
+export const hostView = (state: BlindTest, connected: (id: string) => boolean): HostView => ({
+  phase: state.phase,
+  players: ranking(state.players).map((player) => ({ ...player, connected: connected(player.id), out: state.out.includes(player.id) })),
+  buzzed: state.buzzed,
+  index: state.index,
+  count: state.songs.length,
+  answer: state.phase === "reveal" ? parseSong(state.songs[state.index]!) : null,
+});
+
+export function playerView(state: BlindTest, id: string): PlayerView {
+  const me = state.players.find((player) => player.id === id);
+  return {
+    phase: state.phase,
+    me: me ? {
+      name: me.name,
+      score: me.score,
+      rank: 1 + state.players.filter((player) => player.score > me.score).length,
+      out: state.out.includes(id),
+      buzzed: state.buzzed === id,
+    } : null,
+    buzzedName: state.players.find((player) => player.id === state.buzzed)?.name ?? null,
+  };
+}

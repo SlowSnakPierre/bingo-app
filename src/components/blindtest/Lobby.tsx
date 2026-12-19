@@ -1,0 +1,29 @@
+import { useEffect, useState } from "react";
+import { renderSVG } from "uqr";
+import type { HostView } from "@/blindtest/engine";
+
+/** How to join: the code to scan, the address to type, and the names as they come in. */
+export function Lobby({ players }: { players: HostView["players"] }) {
+  const [url, setUrl] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    void fetch("/api/blindtest/address").then((response) => response.json())
+      .then((answer: { url: string | null }) => setUrl(answer.url), () => setUrl(null));
+  }, []);
+  return (
+    <div className="lobby">
+      <section className="join">
+        <h2>Prenez vos téléphones&nbsp;!</h2>
+        {url ? (
+          <>
+            <div className="qr" dangerouslySetInnerHTML={{ __html: renderSVG(url, { border: 1, blackColor: "#1b2e58", whiteColor: "#fffdf7" }) }} />
+            <p>Même Wi-Fi que l’ordinateur, puis scannez le code<br />ou tapez <strong>{url.replace("http://", "").replace("/buzzer", "")}</strong></p>
+          </>
+        ) : <p className="qr-wait">{url === null ? "L’ordinateur n’est pas connecté au Wi-Fi." : "Recherche du Wi-Fi…"}</p>}
+      </section>
+      <section className="joined" aria-label="Joueurs">
+        <h2>{players.length === 0 ? "Qui joue ?" : `${players.length} ${players.length === 1 ? "joueur" : "joueurs"}`}</h2>
+        <ul>{players.map((player) => <li key={player.id} data-away={!player.connected}>{player.name}</li>)}</ul>
+      </section>
+    </div>
+  );
+}

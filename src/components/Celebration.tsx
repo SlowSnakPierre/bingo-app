@@ -2,7 +2,8 @@ import { useEffect, useRef, type CSSProperties } from "react";
 import type { VoiceListener } from "@/audio/sound";
 import { SantaStanding } from "./boulier/Santa";
 import { Fireworks } from "./Fireworks";
-import { Gift, GiftBox, GiftLid } from "./Gift";
+import { Gift } from "./Gift";
+import { Present } from "./Present";
 import { BURSTS, OPENING } from "./show";
 import { Sleigh } from "./Sleigh";
 
@@ -14,11 +15,6 @@ const CONFETTI = Array.from({ length: 70 }, (_, i) => ({
   "--turn": `${500 + ((i * 97) % 700)}deg`,
   animationDuration: `${2.8 + ((i * 13) % 20) / 10}s`,
   animationDelay: `${((i * 7) % 24) / 10}s`,
-}) as CSSProperties);
-
-const BOX = { w: 640, h: 246, paper: "green" } as const;
-const STARS = Array.from({ length: 18 }, (_, i) => ({
-  "--angle": `${-85 + i * 10}deg`, "--far": `${-260 - ((i * 89) % 190)}px`, fill: i % 3 ? "#ffd45e" : "#fffaf0",
 }) as CSSProperties);
 
 /** Presents dropped by the sleigh on its way: how far along, in percent. */
@@ -61,18 +57,7 @@ export function Celebration({ win, onVoice, onClose }: Props) {
       <h2>{win.title}&nbsp;!</h2>
       <div className="win-scene">
         <SantaStanding onVoice={onVoice} />
-        <div className="win-gift">
-          {/* The prize comes out between the back and the front of the box. */}
-          <svg viewBox="-360 -400 720 410" aria-hidden="true"><path d="M-320 -200L-296 -222H296L320 -200Z" fill="#0d3f27" /></svg>
-          <span>{win.prize ?? "Bravo !"}</span>
-          <svg viewBox="-360 -400 720 410" aria-hidden="true">
-            <GiftBox {...BOX} />
-            <g className="gift-lid"><GiftLid {...BOX} /></g>
-            <g transform="translate(0 -200)">
-              {STARS.map((style, i) => <path key={i} className="gift-star" style={style} d="M0 -17Q2 -2 17 0Q2 2 0 17Q-2 2 -17 0Q-2 -2 0 -17Z" />)}
-            </g>
-          </svg>
-        </div>
+        <Present opening={OPENING}>{win.prize ?? "Bravo !"}</Present>
       </div>
       <div className="win-buttons">
         <button ref={next} type="button" className="primary" onClick={close}>Continuer</button>

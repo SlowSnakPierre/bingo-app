@@ -41,7 +41,7 @@
 }
 .win-scene > * { position: relative; }
 .win-scene .santa-standing { height: calc(50 * var(--u)); }
-.win-gift { width: calc(76 * var(--u)); aspect-ratio: 720 / 410; animation: unwrap 0.4s ease-out both, shake 0.28s 0.5s calc((var(--opening) - 0.5s) / 0.28s) ease-in-out; transform-origin: 50% 100%; }
+.win-gift { position: relative; width: calc(76 * var(--u)); aspect-ratio: 720 / 410; animation: unwrap 0.4s ease-out both, shake 0.28s 0.5s calc((var(--opening) - 0.5s) / 0.28s) ease-in-out; transform-origin: 50% 100%; }
 .win-gift svg { position: absolute; inset: 0; width: 100%; overflow: visible; }
 /* Their usual state is the open box: what is left when animations are off. */
 .gift-lid { opacity: 0; animation: lid 1s var(--opening) cubic-bezier(0.2, 0.7, 0.5, 1) backwards; }
@@ -114,7 +114,7 @@ summary { margin: 1.2em 0; font-weight: 800; cursor: pointer; }
 .prizes fieldset { border: 0; padding: 0; display: grid; gap: 0.5em; min-width: 0; align-content: start; }
 .prizes legend { margin-bottom: 0.4em; font-weight: 800; }
 .prizes label { display: grid; grid-template-columns: 6em minmax(0, 1fr); align-items: center; gap: 0.5em; }
-.danger { margin-top: 1.6em; background: #a3202c; color: #fffaf0; box-shadow: 0 4px 0 #5f0b16; }
+.danger { background: #a3202c; color: #fffaf0; box-shadow: 0 4px 0 #5f0b16; }
 
 @keyframes appear { from { opacity: 0; } }
 @keyframes unwrap { from { transform: scale(0.4) rotate(-6deg); opacity: 0; } }

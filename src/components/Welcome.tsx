@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SantaStanding } from "./boulier/Santa";
 import { Gift } from "./Gift";
 
@@ -25,6 +26,7 @@ export function Welcome({ startLabel, musicOn, onStart, onToggleMusic, onNewEven
         <button type="button" className="primary" onClick={onStart}>{startLabel}</button>
         {onNewEvening && <button type="button" onClick={onNewEvening}>Nouvelle soirée</button>}
         <button type="button" onClick={onToggleMusic}>{musicOn ? "Couper la musique" : "Mettre la musique"}</button>
+        <Link className="quiet" href="/">Menu</Link>
       </div>
     </div>
   );

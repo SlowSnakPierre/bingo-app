@@ -1,0 +1,85 @@
+import { buzzer, createStage, fanfare, jingle, trombone, type Stage } from "./effects";
+
+/** Songs of the blind test, cut as soon as somebody buzzes, and the noises around them. */
+export class BlindTestSound {
+  private context: AudioContext | null = null;
+  private stage: Stage | null = null;
+  private player: HTMLAudioElement | null = null;
+  /** Songs already fetched, by place: the next one is always ready. */
+  private readonly songs = new Map<number, Promise<string | null>>();
+  private current: number | null = null;
+  private wanted = false;
+
+  prepare(onAwake: () => void): void {
+    const context = new AudioContext();
+    this.context = context;
+    // Files from everywhere: the loud ones are held back.
+    const even = context.createDynamicsCompressor();
+    even.connect(context.destination);
+    this.stage = createStage(context, context.destination);
+    this.player = new Audio();
+    this.player.loop = true;
+    context.createMediaElementSource(this.player).connect(even);
+    const awake = () => {
+      if (context.state !== "running") return;
+      onAwake();
+      if (this.wanted) void this.player?.play().catch(() => undefined);
+    };
+    context.addEventListener("statechange", awake);
+    this.wake();
+  }
+
+  wake(): void {
+    void this.context?.resume();
+  }
+
+  private song(index: number): Promise<string | null> {
+    let song = this.songs.get(index);
+    if (!song) {
+      song = fetch(`/api/blindtest/songs/${index}`)
+        .then(async (response) => (response.ok ? URL.createObjectURL(await response.blob()) : null), () => null);
+      this.songs.set(index, song);
+    }
+    return song;
+  }
+
+  /** Starts the song, or goes on where it was cut. */
+  async play(index: number, count: number): Promise<void> {
+    this.wanted = true;
+    if (this.current !== index) {
+      this.current = index;
+      this.player?.pause();
+      const url = await this.song(index);
+      // Meanwhile, the host may have moved on.
+      if (this.current !== index || !this.player) return;
+      if (url) this.player.src = url;
+      else this.player.removeAttribute("src");
+      if (index + 1 < count) void this.song(index + 1);
+    }
+    if (this.wanted) await this.player?.play().catch(() => undefined);
+  }
+
+  pause(): void {
+    this.wanted = false;
+    this.player?.pause();
+  }
+
+  /** Between two games: the order of the songs changes. */
+  reset(): void {
+    this.pause();
+    this.current = null;
+    for (const song of this.songs.values()) void song.then((url) => url && URL.revokeObjectURL(url));
+    this.songs.clear();
+  }
+
+  buzz(voice: number): void { if (this.stage) buzzer(this.stage, voice); }
+  right(): void { if (this.stage) jingle(this.stage); }
+  wrong(): void { if (this.stage) trombone(this.stage); }
+  podium(): void { if (this.stage) fanfare(this.stage, 0.3); }
+
+  close(): void {
+    this.reset();
+    void this.context?.close();
+    this.context = this.stage = this.player = null;
+  }
+}

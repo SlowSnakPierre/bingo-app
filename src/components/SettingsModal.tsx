@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { useState } from "react";
 import { BALL_COUNT, GAMES } from "@/game/engine";
 import { AUTO_SECONDS, prizeKey, TIER_LABELS, TRACK_LABELS, type Settings } from "@/game/settings";
@@ -67,7 +68,10 @@ export function SettingsModal({ settings, recordedCount, onChange, onSay, onNext
         </div>
       </details>
       <p className="credits">Musiques : Kevin MacLeod (incompetech.com), licence Creative Commons BY 4.0, et orchestres militaires des États-Unis.</p>
-      <button type="button" className="danger" onClick={onNewEvening}>Tout remettre à zéro</button>
+      <div className="choices">
+        <Link className="quiet" href="/" prefetch={false}>Retour au menu</Link>
+        <button type="button" className="danger" onClick={onNewEvening}>Tout remettre à zéro</button>
+      </div>
     </Modal>
   );
 }

@@ -85,6 +85,14 @@ export class Sound {
     );
   }
 
+  /** When the page is left: everything falls silent, and prepare() starts afresh. */
+  close(): void {
+    this.stopSpeaking();
+    this.music?.close();
+    void this.context?.close();
+    this.context = null;
+  }
+
   /** To be called from a click or a key. */
   wake(): void {
     void this.context?.resume();

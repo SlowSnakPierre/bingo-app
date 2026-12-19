@@ -11,8 +11,9 @@ import "./tracks.css";
 import "./controls.css";
 import "./overlays.css";
 import "./boulier.css";
+import "./blindtest.css";
 
-export const metadata: Metadata = { title: "Le loto de Noël" };
+export const metadata: Metadata = { title: "La soirée de Noël" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return <html lang="fr"><body>{children}</body></html>;

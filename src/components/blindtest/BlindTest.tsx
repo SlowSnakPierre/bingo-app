@@ -1,0 +1,189 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { BlindTestSound } from "@/audio/blindTestSound";
+import type { HostAction, HostView } from "@/blindtest/engine";
+import { SantaStanding } from "../boulier/Santa";
+import { ConfirmModal, type Confirmation } from "../ConfirmModal";
+import { Fireworks } from "../Fireworks";
+import { toggleFullscreen } from "../fullscreen";
+import { Present } from "../Present";
+import { Scene } from "../scene/Scene";
+import { BURSTS } from "../show";
+import { Lobby } from "./Lobby";
+import { Ranking } from "./Ranking";
+import { useLive } from "./useLive";
+
+type LiveView = HostView & { available: number };
+
+const order = (action: HostAction) =>
+  void fetch("/api/blindtest/host", { method: "POST", body: JSON.stringify(action) });
+
+/** Big screen of the blind test. The state comes from the server of this computer, which also receives the buzzers. */
+export function BlindTest() {
+  const { view, online } = useLive<LiveView>("/api/blindtest/events");
+  const [sound] = useState(() => new BlindTestSound());
+  const [awake, setAwake] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const before = useRef<HostView["phase"] | null>(null);
+
+  useEffect(() => {
+    sound.prepare(() => setAwake(true));
+    const wake = () => sound.wake();
+    addEventListener("click", wake);
+    addEventListener("keyup", wake);
+    return () => {
+      removeEventListener("click", wake);
+      removeEventListener("keyup", wake);
+      sound.close();
+    };
+  }, [sound]);
+
+  const phase = view?.phase ?? null, index = view?.index ?? 0, count = view?.count ?? 0;
+  const answering = view?.players.find((player) => player.id === view.buzzed) ?? null;
+  const voice = answering ? answering.name.length * 3 + answering.name.charCodeAt(0) : 0;
+
+  useEffect(() => {
+    const previous = before.current;
+    before.current = phase;
+    if (phase === "playing") {
+      if (previous === "buzzed") sound.wrong();
+      // The song comes back once the trombone is over.
+      const timer = setTimeout(() => void sound.play(index, count), previous === "buzzed" ? 1100 : 0);
+      return () => clearTimeout(timer);
+    }
+    if (phase === "buzzed") {
+      sound.pause();
+      if (previous === "playing") sound.buzz(voice);
+    }
+    if (phase === "reveal") {
+      if (previous === "buzzed") sound.right();
+      const timer = setTimeout(() => void sound.play(index, count), previous === "buzzed" ? 700 : 0);
+      return () => clearTimeout(timer);
+    }
+    if (phase === "over" || phase === "lobby") sound.reset();
+    if (phase === "over" && previous !== null) sound.podium();
+  }, [phase, index, count, voice, sound]);
+
+  const canStart = (view?.available ?? 0) > 0 && (view?.players.length ?? 0) > 0;
+  const start = useCallback(() => order({ type: "start", songs: [] }), []);
+
+  useEffect(() => {
+    if (confirmation) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+      const actions: Record<string, () => void> = {
+        f: toggleFullscreen,
+        ...(phase === "reveal" && { " ": () => order({ type: "next" }) }),
+        ...(phase === "buzzed" && {
+          "1": () => order({ type: "right", points: 1 }), "2": () => order({ type: "right", points: 2 }), "0": () => order({ type: "wrong" }),
+        }),
+      };
+      const action = actions[event.key.toLowerCase()];
+      // Space must not press the focused button as well.
+      if (action || event.key === " ") event.preventDefault();
+      action?.();
+    };
+    // A button is pressed by Space when the key comes back up.
+    const onKeyUp = (event: KeyboardEvent) => { if (event.key === " ") event.preventDefault(); };
+    addEventListener("keydown", onKey);
+    addEventListener("keyup", onKeyUp);
+    return () => {
+      removeEventListener("keydown", onKey);
+      removeEventListener("keyup", onKeyUp);
+    };
+  }, [phase, confirmation]);
+
+  const winners = view?.players.slice(0, 3) ?? [];
+  const last = view !== null && index + 1 >= view.count;
+
+  return (
+    <>
+      <Scene open="win" lights={phase === "playing" ? "running" : "calm"} flight={0} drawnCount={0} treeLit ball={null} />
+      <main className="blind" data-phase={phase ?? undefined}>
+        <header>
+          <h1>Le blind test de Noël</h1>
+          {phase !== "lobby" && phase !== "over" && view && <p>Chanson <strong>{index + 1}</strong> sur {view.count}</p>}
+        </header>
+
+        {view && phase === "lobby" && <Lobby players={view.players} />}
+
+        {view && phase !== "lobby" && phase !== "over" && (
+          <div className="round">
+            <div className="round-stage">
+              {phase === "playing" && <p className="call">Buzzez dès que vous reconnaissez&nbsp;!</p>}
+              {phase === "buzzed" && answering && (
+                <div className="answering" key={answering.id}>
+                  <p>À toi de répondre</p>
+                  <h2>{answering.name}</h2>
+                  <svg viewBox="0 0 400 14" aria-hidden="true"><rect width="400" height="14" rx="7" fill="#0c1c3a" opacity="0.5" /><rect className="answer-time" width="400" height="14" rx="7" fill="#ffd45e" /></svg>
+                </div>
+              )}
+              {phase === "reveal" && <p className="call">{answering ? <>Bravo <strong>{answering.name}</strong>&nbsp;!</> : "C’était…"}</p>}
+              <div className="round-scene">
+                <div className="dancer"><SantaStanding /></div>
+                <div className="notes" aria-hidden="true">{["♪", "♫", "♪", "♬", "♫"].map((note, i) => <i key={i} style={{ "--i": i }}>{note}</i>)}</div>
+                {view.answer
+                  ? <Present key="open" opening={0.15}>{view.answer.title}{view.answer.artist && <small>{view.answer.artist}</small>}</Present>
+                  : <Present key={index} opening={0} />}
+              </div>
+            </div>
+            <Ranking players={view.players} editing={editing} onOrder={order} />
+          </div>
+        )}
+
+        {view && phase === "over" && (
+          <div className="podium">
+            <Fireworks bursts={BURSTS} />
+            {[1, 0, 2].map((place) => {
+              const player = winners[place];
+              if (!player) return null;
+              // Players level on points stand on the same step.
+              const rank = 1 + winners.filter((other) => other.score > player.score).length;
+              return (
+                <section key={player.id} data-place={rank}>
+                  <header><h2>{player.name}</h2><p>{player.score} {player.score > 1 ? "points" : "point"}</p></header>
+                  <div>{rank}</div>
+                </section>
+              );
+            })}
+          </div>
+        )}
+
+        <footer className="controls">
+          {(phase === "lobby" || phase === "over") && (
+            <button type="button" className="primary" disabled={!canStart} onClick={start}>
+              {phase === "over" ? "Rejouer" : "Commencer"}
+            </button>
+          )}
+          {phase === "lobby" && <p>{view?.available
+            ? `${view.available} ${view.available === 1 ? "chanson" : "chansons"}`
+            : "Aucune chanson : mettez des MP3 dans le dossier « blindtest »."}</p>}
+          {phase === "playing" && <button type="button" onClick={() => order({ type: "reveal" })}>Personne ne trouve</button>}
+          {phase === "buzzed" && <>
+            <button type="button" className="primary" onClick={() => order({ type: "right", points: 1 })}>Bonne réponse, 1 point</button>
+            <button type="button" className="primary" onClick={() => order({ type: "right", points: 2 })}>Titre et artiste, 2 points</button>
+            <button type="button" onClick={() => order({ type: "wrong" })}>Raté</button>
+          </>}
+          {phase === "reveal" && <button type="button" className="primary" onClick={() => order({ type: "next" })}>{last ? "Voir le podium" : "Chanson suivante"}</button>}
+          {view && !online && <p className="warning">Connexion perdue avec le jeu…</p>}
+          {!awake && phase === "playing" && <p className="warning">Cliquez n’importe où pour remettre le son.</p>}
+          <div className="secondary">
+            {phase !== "lobby" && phase !== "over" && <>
+              <button type="button" className="quiet" aria-pressed={editing} onClick={() => setEditing(!editing)}>{editing ? "Fermer la correction" : "Corriger les points"}</button>
+              <button type="button" className="quiet" onClick={() => setConfirmation({
+                title: "Terminer le blind test ?", detail: "On passe au podium avec les points actuels.", action: "Voir le podium", run: () => order({ type: "finish" }),
+              })}>Terminer</button>
+            </>}
+            {phase === "over" && <button type="button" className="quiet" onClick={() => order({ type: "lobby" })}>Revenir aux inscriptions</button>}
+            <button type="button" className="quiet" onClick={toggleFullscreen}>Plein écran</button>
+            <Link className="quiet" href="/">Menu</Link>
+          </div>
+        </footer>
+      </main>
+      {confirmation && <ConfirmModal confirmation={confirmation} onClose={() => setConfirmation(null)} />}
+    </>
+  );
+}
