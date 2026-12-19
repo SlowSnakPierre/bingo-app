@@ -43,7 +43,7 @@ Les chansons sont des extraits de 30 secondes fournis par [Deezer](https://www.d
 
 Pour s'en passer, lancer `pnpm songs` avant la soirée, avec une bonne connexion : tous les extraits sont mis sur l'ordinateur (0,5 Mo chacun), et l'écran d'inscription indique « sans Internet ». La commande peut être arrêtée et relancée, elle reprend où elle en était. Après la soirée, `pnpm songs off` les efface.
 
-La liste est dans `src/blindtest/catalogue.ts`. Pour ajouter les siennes, mettre des MP3 nommés « Artiste - Titre.mp3 » dans le dossier `blindtest` (à créer à la racine, jamais dans le dépôt) ; un sous-dossier devient un genre, par exemple `blindtest/Rock et pop`.
+Le volume des chansons est égalisé automatiquement. La liste est dans `src/blindtest/catalogue.ts`. Pour ajouter les siennes, mettre des MP3 nommés « Artiste - Titre.mp3 » dans le dossier `blindtest` (à créer à la racine, jamais dans le dépôt) ; un sous-dossier devient un genre, par exemple `blindtest/Rock et pop`.
 
 Le premier qui buzze coupe la musique et répond à voix haute. Pour retirer un joueur, cliquer sur la croix à côté de son nom (pendant la partie, dans « Corriger ou retirer »). Les chansons déjà entendues ne reviennent que si le genre est épuisé. Les téléphones n'ont accès qu'au buzzer : ni aux lots, ni aux réponses.
 

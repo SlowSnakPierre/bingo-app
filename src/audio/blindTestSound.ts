@@ -1,6 +1,19 @@
 import { buzzer, createStage, fanfare, jingle, trombone, type Stage } from "./effects";
+import { evenGain } from "./evenGain";
+
+/** Decoded at a low rate, which is enough to know its level. */
+async function measure(blob: Blob): Promise<number> {
+  try {
+    const sound = await new OfflineAudioContext(1, 1, 8000).decodeAudioData(await blob.arrayBuffer());
+    return evenGain(sound.getChannelData(0));
+  } catch {
+    return 1;
+  }
+}
 
 /** Songs of the blind test, cut as soon as somebody buzzes, and the noises around them. */
+interface Ready { url: string; gain: number }
+
 /** Songs fetched ahead, for a weak connection. */
 const AHEAD = 3;
 
@@ -8,8 +21,9 @@ export class BlindTestSound {
   private context: AudioContext | null = null;
   private stage: Stage | null = null;
   private player: HTMLAudioElement | null = null;
+  private gain: GainNode | null = null;
   /** Songs already fetched, by place: the next one is always ready. */
-  private readonly songs = new Map<number, Promise<string | null>>();
+  private readonly songs = new Map<number, Promise<Ready | null>>();
   private current: number | null = null;
   private wanted = false;
 
@@ -22,7 +36,8 @@ export class BlindTestSound {
     this.stage = createStage(context, context.destination);
     this.player = new Audio();
     this.player.loop = true;
-    context.createMediaElementSource(this.player).connect(even);
+    this.gain = context.createGain();
+    context.createMediaElementSource(this.player).connect(this.gain).connect(even);
     const awake = () => {
       if (context.state !== "running") return;
       onAwake();
@@ -36,11 +51,15 @@ export class BlindTestSound {
     void this.context?.resume();
   }
 
-  private song(index: number): Promise<string | null> {
+  private song(index: number): Promise<Ready | null> {
     let song = this.songs.get(index);
     if (!song) {
       song = fetch(`/api/blindtest/songs/${index}`)
-        .then(async (response) => (response.ok ? URL.createObjectURL(await response.blob()) : null), () => null);
+        .then(async (response) => {
+          if (!response.ok) return null;
+          const blob = await response.blob();
+          return { url: URL.createObjectURL(blob), gain: await measure(blob) };
+        }).catch(() => null);
       this.songs.set(index, song);
     }
     return song;
@@ -52,16 +71,17 @@ export class BlindTestSound {
     if (this.current !== index) {
       this.current = index;
       this.player?.pause();
-      const url = await this.song(index);
+      const song = await this.song(index);
       // Meanwhile, the host may have moved on.
       if (this.current !== index || !this.player) return true;
-      if (!url) {
+      if (!song) {
         // Nothing is kept, so that it can be asked again.
         this.songs.delete(index);
         this.current = null;
         return false;
       }
-      this.player.src = url;
+      this.player.src = song.url;
+      if (this.gain) this.gain.gain.value = song.gain;
       void this.fetchAhead(index, count);
     }
     if (this.wanted) await this.player?.play().catch(() => undefined);
@@ -84,7 +104,7 @@ export class BlindTestSound {
   reset(): void {
     this.pause();
     this.current = null;
-    for (const song of this.songs.values()) void song.then((url) => url && URL.revokeObjectURL(url));
+    for (const song of this.songs.values()) void song.then((ready) => ready && URL.revokeObjectURL(ready.url));
     this.songs.clear();
   }
 
@@ -96,6 +116,6 @@ export class BlindTestSound {
   close(): void {
     this.reset();
     void this.context?.close();
-    this.context = this.stage = this.player = null;
+    this.context = this.stage = this.player = this.gain = null;
   }
 }
