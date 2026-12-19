@@ -16,6 +16,9 @@ import { Ranking } from "./Ranking";
 import { Setup } from "./Setup";
 import { useLive } from "./useLive";
 
+/** As many names as fit on two lines. */
+const WAITING = 5;
+
 type LiveView = HostView & { library: Record<string, number>; offline: boolean };
 
 const order = (action: HostAction | { type: "start" }) =>
@@ -30,7 +33,7 @@ export function BlindTest() {
   const [problem, setProblem] = useState<"start" | "song" | null>(null);
   const [starting, setStarting] = useState(false);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
-  const before = useRef<HostView["phase"] | null>(null);
+  const before = useRef<{ phase: HostView["phase"] | null; first: string | null }>({ phase: null, first: null });
 
   useEffect(() => {
     sound.prepare(() => setAwake(true));
@@ -45,7 +48,9 @@ export function BlindTest() {
   }, [sound]);
 
   const phase = view?.phase ?? null, index = view?.index ?? 0, count = view?.count ?? 0;
-  const answering = view?.players.find((player) => player.id === view.buzzed) ?? null;
+  const answering = view?.players.find((player) => player.id === view.queue[0]) ?? null;
+  const first = answering?.id ?? null;
+  const waiting = view?.queue.slice(1).flatMap((id) => view.players.find((player) => player.id === id)?.name ?? []) ?? [];
   const voice = answering ? answering.name.length * 3 + answering.name.charCodeAt(0) : 0;
 
   const playSong = useCallback(async (place: number, total: number) => {
@@ -53,8 +58,8 @@ export function BlindTest() {
   }, [sound]);
 
   useEffect(() => {
-    const previous = before.current;
-    before.current = phase;
+    const { phase: previous, first: previousFirst } = before.current;
+    before.current = { phase, first };
     if (phase === "playing") {
       if (previous === "buzzed") sound.wrong();
       // The song comes back once the trombone is over.
@@ -64,6 +69,8 @@ export function BlindTest() {
     if (phase === "buzzed") {
       sound.pause();
       if (previous === "playing") sound.buzz(voice);
+      // Wrong, and somebody else was waiting: their turn, without the song.
+      if (previous === "buzzed" && previousFirst !== first) sound.wrong();
     }
     if (phase === "reveal") {
       if (previous === "buzzed") sound.right();
@@ -72,7 +79,7 @@ export function BlindTest() {
     }
     if (phase === "over" || phase === "lobby") sound.reset();
     if (phase === "over" && previous !== null) sound.podium();
-  }, [phase, index, count, voice, sound, playSong]);
+  }, [phase, first, index, count, voice, sound, playSong]);
 
   const available = Object.entries(view?.library ?? {}).reduce((sum, [genre, songs]) => sum + (view?.genres?.includes(genre) ?? true ? songs : 0), 0);
   const canStart = available > 0 && (view?.players.length ?? 0) > 0 && !starting;
@@ -132,6 +139,7 @@ export function BlindTest() {
                   <p>À toi de répondre</p>
                   <h2>{answering.name}</h2>
                   <svg viewBox="0 0 400 14" aria-hidden="true"><rect width="400" height="14" rx="7" fill="#0c1c3a" opacity="0.5" /><rect className="answer-time" width="400" height="14" rx="7" fill="#ffd45e" /></svg>
+                  {waiting.length > 0 && <p className="waiting">Ensuite : {waiting.slice(0, WAITING).map((name) => <b key={name}>{name}</b>)}{waiting.length > WAITING && `+ ${waiting.length - WAITING}`}</p>}
                 </div>
               )}
               {phase === "reveal" && <p className="call">{answering ? <>Bravo <strong>{answering.name}</strong>&nbsp;!</> : "C’était…"}</p>}

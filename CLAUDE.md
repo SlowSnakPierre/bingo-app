@@ -31,7 +31,7 @@ A web page that replaces a physical loto (bingo) drum for a family Christmas par
 
 ## Blind test rules **(proposed)**
 
-- The first buzz received stops the song. Right: 1 point, or 2 for title and artist. Wrong: the song goes on without that player.
+- The first buzz received stops the song; the others can still buzz and wait in a queue (asked by Thibault). Right: 1 point, or 2 for title and artist, and the queue is emptied. Wrong: that player is out for the song and the next in the queue answers; with nobody left, the song goes on.
 - The room sees the host's screen: the answer is never on it, nor sent to it, before it is revealed.
 - The host chooses the number of rounds and the genres (asked by Thibault); the rounds are shared between the genres, and a song already heard in the evening comes back last.
 - A player who comes back, even from another phone, finds their points again with their name.

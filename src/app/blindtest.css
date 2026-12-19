@@ -62,6 +62,8 @@ a.quiet:hover { background: rgb(27 46 88 / 0.12); }
 .answering p { font-size: calc(3.6 * var(--u)); font-weight: 800; }
 .answering h2 { margin-block: calc(0.6 * var(--u)) calc(2 * var(--u)); font: 400 calc(11 * var(--u)) / 1 var(--title); color: #ffd45e; text-shadow: 0 calc(0.7 * var(--u)) 0 #7a4a00, 0 calc(2 * var(--u)) calc(3 * var(--u)) rgb(5 14 34 / 0.6); overflow-wrap: anywhere; }
 .answering svg { width: 60%; }
+.answering .waiting { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: calc(1 * var(--u)); margin-top: calc(1.4 * var(--u)); font-size: calc(2.7 * var(--u)); }
+.waiting b { padding: calc(0.4 * var(--u)) calc(1.5 * var(--u)); border-radius: 99px; background: #fffdf7; color: #7a0f1f; font: 400 1em / 1.2 var(--title); }
 .answer-time { animation: shorten 10s linear both; }
 
 .ranking { min-height: 0; padding: calc(2 * var(--u)) calc(2.4 * var(--u)); border-radius: calc(0.8 * var(--u)); background: #fbf3dd; color: #43251c; box-shadow: 0 calc(0.8 * var(--u)) 0 #d9c69c, 0 calc(2 * var(--u)) calc(4 * var(--u)) rgb(5 14 34 / 0.4); }
@@ -104,6 +106,7 @@ a.quiet:hover { background: rgb(27 46 88 / 0.12); }
 .buzzer-status { min-height: 3.4em; display: grid; place-items: center; color: var(--navy); font-weight: 800; font-size: calc(6 * var(--s)); line-height: 1.2; }
 .buzzer[data-mine="true"] { --sky: linear-gradient(#14613a, #2b9b62 85%); }
 .buzzer[data-mine="true"] .buzz { background: radial-gradient(circle at 36% 30%, #ffe9a6, #f0b93c 50%, #cf8a14); border-color: #fffaf0; color: #7a0f1f; }
+.buzzer[data-queued="true"] .buzz { background: radial-gradient(circle at 36% 30%, #7fa8ef, #3f6cc0 50%, #284c94); border-color: #fffaf0; }
 .buzzer > .buzzer-status:only-child { margin: auto; color: #fffaf0; }
 
 @keyframes dance { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg) translateY(-1.5%); } }

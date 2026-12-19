@@ -8,8 +8,25 @@ const song = (genre: string, source: number): Song => ({ genre, artist: "A", tit
 const start: HostAction = { type: "start", songs: [song("Rock", 1), song("Disco", 2)] };
 
 describe("buzzers", () => {
-  it("keep only the first press", () => {
-    expect(play(join("a"), join("b"), start, buzz("b"), buzz("a")).buzzed).toBe("b");
+  it("queue in order, once each", () => {
+    expect(play(join("a"), join("b"), start, buzz("b"), buzz("a"), buzz("b")).queue).toEqual(["b", "a"]);
+  });
+
+  it("give the turn to the next in the queue after a wrong answer, then back to the song", () => {
+    const second = play(join("a"), join("b"), start, buzz("a"), buzz("b"), { type: "wrong" }, buzz("a"));
+    expect(second).toMatchObject({ phase: "buzzed", queue: ["b"], out: ["a"] });
+    expect(reduce(second, { type: "wrong" })).toMatchObject({ phase: "playing", queue: [], out: ["a", "b"] });
+  });
+
+  it("empty the queue after a right answer, and only the first one scores", () => {
+    const state = play(join("a"), join("b"), start, buzz("b"), buzz("a"), { type: "right", points: 1 });
+    expect(state).toMatchObject({ phase: "reveal", queue: ["b"], players: [{ id: "a", score: 0 }, { id: "b", score: 1 }] });
+    expect(reduce(state, { type: "next" }).queue).toEqual([]);
+  });
+
+  it("tell each phone its place", () => {
+    const state = play(join("a"), join("b"), join("c"), start, buzz("b"), buzz("a"));
+    expect(["b", "a", "c"].map((id) => playerView(state, id).me!.place)).toEqual([1, 2, 0]);
   });
 
   it("stay silent before the song, and for strangers", () => {
@@ -19,9 +36,9 @@ describe("buzzers", () => {
 
   it("are lost for the song after a wrong answer, and come back on the next one", () => {
     const wrong = play(join("a"), join("b"), start, buzz("a"), { type: "wrong" }, buzz("a"));
-    expect(wrong).toMatchObject({ phase: "playing", buzzed: null });
-    expect(reduce(wrong, buzz("b")).buzzed).toBe("b");
-    expect([{ type: "reveal" }, { type: "next" }, buzz("a")].reduce((s, a) => reduce(s, a as HostAction), wrong).buzzed).toBe("a");
+    expect(wrong).toMatchObject({ phase: "playing", queue: [] });
+    expect(reduce(wrong, buzz("b")).queue).toEqual(["b"]);
+    expect([{ type: "reveal" }, { type: "next" }, buzz("a")].reduce((s, a) => reduce(s, a as HostAction), wrong).queue).toEqual(["a"]);
   });
 });
 
@@ -44,7 +61,7 @@ describe("game", () => {
   it("gives name and points back to a player who comes from another phone", () => {
     const state = play(join("a", "Léa"), start, buzz("a"), { type: "right", points: 1 }, { type: "join", id: "b", name: "Léa", away: ["a"] });
     expect(state.players).toEqual([{ id: "b", name: "Léa", score: 1 }]);
-    expect(state.buzzed).toBe("b");
+    expect(state.queue).toEqual(["b"]);
   });
 });
 

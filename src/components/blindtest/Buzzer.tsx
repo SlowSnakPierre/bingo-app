@@ -48,18 +48,22 @@ export function Buzzer() {
     </main>
   );
 
-  const ready = phase === "playing" && !me.out && online;
+  const song = phase === "playing" || phase === "buzzed";
+  const ready = song && !me.out && me.place === 0 && online;
+  const mine = me.place === 1 && online;
+  const queued = song && me.place > 1;
   const status = !online ? "Connexion perdue, ça revient…"
     : phase === "lobby" ? "C’est bon, tu es inscrit ! Attends le début."
     : phase === "over" ? `Terminé ! Tu finis ${me.rank === 1 ? "premier" : `${me.rank}e`}.`
-    : phase === "reveal" ? (me.buzzed ? "Bravo, bonne réponse !" : "Prochaine chanson bientôt…")
-    : me.buzzed ? "À toi de répondre !"
+    : phase === "reveal" ? (me.place === 1 ? "Bravo, bonne réponse !" : "Prochaine chanson bientôt…")
+    : me.place === 1 ? "À toi de répondre !"
+    : queued ? `C’est noté ! ${view.answering} répond, tu es ${me.place}e dans la file.`
     : me.out ? "Raté, attends la prochaine chanson."
-    : view.buzzedName ? `${view.buzzedName} a été plus rapide !`
+    : view.answering ? `${view.answering} répond. Buzze pour prendre la suite !`
     : "Appuie dès que tu reconnais !";
 
   return (
-    <main className="buzzer" data-mine={me.buzzed && online}>
+    <main className="buzzer" data-mine={mine} data-queued={queued}>
       <header><strong>{me.name}</strong><span>{me.score} {me.score > 1 ? "points" : "point"}</span></header>
       <button type="button" className="buzz" disabled={!ready}
         // On the way down, not on release: every instant counts.
@@ -67,7 +71,7 @@ export function Buzzer() {
           navigator.vibrate?.(60);
           void send({ type: "buzz", id }).catch(() => undefined);
         }}>
-        {me.out && phase === "playing" ? "Raté" : "Buzz !"}
+        {me.out && song ? "Raté" : queued ? `${me.place}e` : "Buzz !"}
       </button>
       <p className="buzzer-status" role="status">{status}</p>
     </main>
