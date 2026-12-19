@@ -1,5 +1,7 @@
 import { BALL_COUNT } from "@/game/engine";
-import { carol, createStage, cup, fanfare, tumble, type Stage } from "./effects";
+import {
+  carol, createStage, cup, drumRoll, fanfare, firework, sleighBells, snore, splat, tumble, type Stage,
+} from "./effects";
 import { Music } from "./music";
 import { numberEnd } from "./numberEnd";
 
@@ -196,17 +198,49 @@ export class Sound {
   }
 
   /** While the drum turns: wooden balls, a carol phrase when no music is playing, then the ball drops into the cup. */
-  roll(seconds: number, turn: number, effects: boolean): void {
+  roll(seconds: number, turn: number, effects: boolean, suspense: boolean): void {
     if (!this.stage) return;
     if (effects && seconds > 1) {
       tumble(this.stage, seconds);
-      if (!this.music?.playing) carol(this.stage, turn, seconds);
+      if (suspense) drumRoll(this.stage, seconds * 0.95, seconds * 0.5);
+      if (!this.music?.playing && !suspense) carol(this.stage, turn, seconds);
     }
     cup(this.stage, seconds * 0.95);
   }
 
-  fanfare(): void {
-    if (this.stage) fanfare(this.stage);
-    this.music?.duck(4);
+  sleigh(seconds: number): void {
+    if (this.stage) sleighBells(this.stage, 0, seconds);
+  }
+
+  fireworks(bursts: readonly number[]): void {
+    if (this.stage) for (const at of bursts) firework(this.stage, at);
+  }
+
+  snowball(): void {
+    if (this.stage) splat(this.stage);
+  }
+
+  snore(): void {
+    if (this.stage) snore(this.stage);
+  }
+
+  /** Sounds of the win screen: a roll until `opening`, the fanfare, then Santa. Returns how to stop everything. */
+  celebrate(opening: number, bursts: readonly number[]): () => void {
+    if (!this.context || !this.stage) return () => undefined;
+    const output = this.context.createGain();
+    output.connect(this.stage.output);
+    const stage = { ...this.stage, output };
+    drumRoll(stage, opening);
+    fanfare(stage, opening);
+    for (const at of bursts) firework(stage, at);
+    if (bursts.length > 0) sleighBells(stage, opening + 2.8, 6.5);
+    this.music?.duck(opening + 4);
+    const praise = setTimeout(() => this.sayPhrase("win"), (opening + 2.6) * 1000);
+    return () => {
+      clearTimeout(praise);
+      output.gain.setTargetAtTime(0, this.context!.currentTime, 0.15);
+      // What is still planned stays silent; the node then goes away.
+      setTimeout(() => output.disconnect(), 1000);
+    };
   }
 }
