@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  BALL_COUNT, checkNumbers, currentGame, currentTier, newEvening, parseEvening, pickBall,
+  BALL_COUNT, checkNumbers, currentGame, currentTier, isGameOver, newEvening, parseEvening, pickBall,
   reduce, remainingBalls, secureRandomInt, type Action, type EveningState,
 } from "./engine";
 
@@ -60,6 +60,12 @@ describe("wins", () => {
 });
 
 describe("games", () => {
+  it("is over once every group has its full card", () => {
+    const wins = (track: "adults" | "children"): Action[] => Array.from({ length: 3 }, () => ({ type: "win", track }));
+    expect(isGameOver(play(...wins("adults")))).toBe(false);
+    expect(isGameOver(play(...wins("adults"), ...wins("children")))).toBe(true);
+  });
+
   it("keeps the games apart", () => {
     const state = play(draw(5), { type: "selectGame", index: 1 }, draw(7), { type: "restartGame" });
     expect(currentGame(state).drawn).toEqual([]);

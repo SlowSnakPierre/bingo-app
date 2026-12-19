@@ -116,6 +116,10 @@ export function currentTier(state: EveningState, track: TrackId): TierId | null 
   return currentDefinition(state).tiers[currentGame(state).won[track] ?? 0] ?? null;
 }
 
+/** Every prize of the current game is won. */
+export const isGameOver = (state: EveningState): boolean =>
+  currentDefinition(state).tracks.every((track) => currentTier(state, track) === null);
+
 export interface CardCheck {
   numbers: { value: number; drawn: boolean }[];
   /** Entries that are not balls at all, such as 0, 91 or letters. */
