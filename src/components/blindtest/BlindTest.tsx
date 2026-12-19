@@ -16,7 +16,7 @@ import { Ranking } from "./Ranking";
 import { Setup } from "./Setup";
 import { useLive } from "./useLive";
 
-type LiveView = HostView & { library: Record<string, number> };
+type LiveView = HostView & { library: Record<string, number>; offline: boolean };
 
 const order = (action: HostAction | { type: "start" }) =>
   fetch("/api/blindtest/host", { method: "POST", body: JSON.stringify(action) });
@@ -171,7 +171,7 @@ export function BlindTest() {
               {starting ? "C’est parti…" : phase === "over" ? "Rejouer" : "Commencer"}
             </button>
           )}
-          {phase === "lobby" && <p>{Math.min(view?.rounds ?? 0, available)} manches, parmi {available} chansons</p>}
+          {phase === "lobby" && <p>{Math.min(view?.rounds ?? 0, available)} manches, parmi {available} chansons{view?.offline && ", sans Internet"}</p>}
           {phase === "playing" && <button type="button" onClick={() => order({ type: "reveal" })}>Personne ne trouve</button>}
           {phase === "buzzed" && <>
             <button type="button" className="primary" onClick={() => order({ type: "right", points: 1 })}>Bonne réponse, 1 point</button>

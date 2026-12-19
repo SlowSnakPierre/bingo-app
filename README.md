@@ -11,7 +11,7 @@ Les jeux d'une soirée en famille, à projeter sur grand écran :
 pnpm party
 ```
 
-Puis ouvrir http://localhost:3000 dans Chrome ou Edge et choisir un jeu. Seul le blind test a besoin d'Internet.
+Puis ouvrir http://localhost:3000 dans Chrome ou Edge et choisir un jeu. Seul le blind test a besoin d'Internet, sauf si ses chansons ont été préparées avec `pnpm songs`.
 
 ## Le loto
 
@@ -39,7 +39,11 @@ La liste des lots n'est pas dans le dépôt, pour ne rien dévoiler aux invités
 2. L'ordinateur et les téléphones se mettent sur le même Wi-Fi ; chacun scanne le code affiché et entre son nom.
 3. Choisir le nombre de manches et les genres, puis « Commencer ».
 
-Les chansons sont des extraits de 30 secondes fournis par [Deezer](https://www.deezer.com), écoutés en direct : il faut Internet, même lent. La liste est dans `src/blindtest/catalogue.ts`. Pour ajouter les siennes ou jouer sans Internet, mettre des MP3 nommés « Artiste - Titre.mp3 » dans le dossier `blindtest` (à créer à la racine, jamais dans le dépôt) ; un sous-dossier devient un genre, par exemple `blindtest/Rock et pop`.
+Les chansons sont des extraits de 30 secondes fournis par [Deezer](https://www.deezer.com), écoutés en direct : il faut Internet, même lent.
+
+Pour s'en passer, lancer `pnpm songs` avant la soirée, avec une bonne connexion : tous les extraits sont mis sur l'ordinateur (0,5 Mo chacun), et l'écran d'inscription indique « sans Internet ». La commande peut être arrêtée et relancée, elle reprend où elle en était. Après la soirée, `pnpm songs off` les efface.
+
+La liste est dans `src/blindtest/catalogue.ts`. Pour ajouter les siennes, mettre des MP3 nommés « Artiste - Titre.mp3 » dans le dossier `blindtest` (à créer à la racine, jamais dans le dépôt) ; un sous-dossier devient un genre, par exemple `blindtest/Rock et pop`.
 
 Le premier qui buzze coupe la musique et répond à voix haute. Les chansons déjà entendues ne reviennent que si le genre est épuisé. Les téléphones n'ont accès qu'au buzzer : ni aux lots, ni aux réponses.
 

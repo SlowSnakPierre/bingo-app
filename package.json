@@ -12,7 +12,8 @@
     "lint": "eslint --max-warnings 0 .",
     "test": "vitest run",
     "voice": "uv run tools/voice.py",
-    "phones": "bash tools/phones.sh"
+    "phones": "bash tools/phones.sh",
+    "songs": "node tools/songs.mjs"
   },
   "dependencies": {
     "@fontsource/alegreya-sans": "^5.3.1",
