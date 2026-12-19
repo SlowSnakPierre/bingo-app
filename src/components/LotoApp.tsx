@@ -46,6 +46,8 @@ export default function LotoApp() {
   const [win, setWin] = useState<Win | null>(null);
   // Set at once, unlike the state: a double press cannot draw two balls.
   const busy = useRef(false);
+  /** Draws left before Santa says something again. */
+  const drawsToPhrase = useRef(2);
   /** Santa congratulates once the fanfare is over, unless the host has already gone on. */
   const praise = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -107,8 +109,12 @@ export default function LotoApp() {
     setRolling({ ball, ms });
     sound.stopSpeaking();
     sound.roll(ms / 1000, drawn.length, settings.effects);
-    // Now and then only: at each draw, it would tire the room.
-    if (ms > 1000 && drawn.length % 3 === 2) sound.sayPhrase("roll");
+    // Every two to four draws, at random: at each one, it would tire the room.
+    drawsToPhrase.current -= 1;
+    if (ms > 1000 && drawsToPhrase.current <= 0) {
+      sound.sayPhrase("roll");
+      drawsToPhrase.current = 2 + Math.floor(Math.random() * 3);
+    }
   }, [drawn, overlay, sound, settings.effects]);
 
   // The reveal follows a timer, not the animation: a slow canvas never holds up the game.
