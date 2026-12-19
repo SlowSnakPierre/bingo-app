@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { newBlindTest, reduce, type BlindTest, type HostAction, type PlayerAction } from "./engine";
+import { join, relative, sep } from "node:path";
+import { CATALOGUE } from "./catalogue";
+import { newBlindTest, parseSong, reduce, type Song, type BlindTest, type HostAction, type PlayerAction } from "./engine";
 
 /** The game in progress, held by the server of this computer: the phones and the big screen only show it. */
 interface Store {
@@ -23,8 +24,8 @@ function load(): BlindTest {
 }
 
 // Shared by all the routes, which the framework may load separately.
-const shared = globalThis as typeof globalThis & { blindTest?: Store };
-export const store = (shared.blindTest ??= { state: load(), listeners: new Set(), pages: new Map() });
+const shared = globalThis as typeof globalThis & { blindTestGame?: Store };
+export const store = (shared.blindTestGame ??= { state: load(), listeners: new Set(), pages: new Map() });
 
 const tellAll = () => { for (const listener of store.listeners) listener(); };
 
@@ -53,12 +54,23 @@ export function follow(player: string | null, listener: () => void): () => void 
 
 export const isConnected = (id: string): boolean => (store.pages.get(id) ?? 0) > 0;
 
-export function songFiles(): string[] {
+/** Songs of the host: those of a subfolder take its name as their genre. */
+export function ownSongs(): Song[] {
   try {
-    return readdirSync(FOLDER).filter((file) => /\.(mp3|m4a|aac|ogg|opus|flac|wav)$/i.test(file));
+    return readdirSync(FOLDER, { withFileTypes: true, recursive: true })
+      .filter((entry) => entry.isFile() && /\.(mp3|m4a|aac|ogg|opus|flac|wav)$/i.test(entry.name))
+      .map((entry) => {
+        const path = relative(FOLDER, join(entry.parentPath, entry.name));
+        return { ...parseSong(entry.name), genre: path.includes(sep) ? path.split(sep)[0]! : "Mes chansons", source: path };
+      });
   } catch {
     return [];
   }
 }
+
+const CATALOGUE_SONGS: readonly Song[] = Object.entries(CATALOGUE)
+  .flatMap(([genre, songs]) => songs.map(([source, artist, title]) => ({ genre, artist, title, source })));
+
+export const library = (): Song[] => [...CATALOGUE_SONGS, ...ownSongs()];
 
 export const songPath = (file: string): string => join(FOLDER, file);

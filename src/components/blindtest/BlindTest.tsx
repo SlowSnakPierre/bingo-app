@@ -13,12 +13,13 @@ import { Scene } from "../scene/Scene";
 import { BURSTS } from "../show";
 import { Lobby } from "./Lobby";
 import { Ranking } from "./Ranking";
+import { Setup } from "./Setup";
 import { useLive } from "./useLive";
 
-type LiveView = HostView & { available: number };
+type LiveView = HostView & { library: Record<string, number> };
 
-const order = (action: HostAction) =>
-  void fetch("/api/blindtest/host", { method: "POST", body: JSON.stringify(action) });
+const order = (action: HostAction | { type: "start" }) =>
+  fetch("/api/blindtest/host", { method: "POST", body: JSON.stringify(action) });
 
 /** Big screen of the blind test. The state comes from the server of this computer, which also receives the buzzers. */
 export function BlindTest() {
@@ -26,6 +27,8 @@ export function BlindTest() {
   const [sound] = useState(() => new BlindTestSound());
   const [awake, setAwake] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [problem, setProblem] = useState<"start" | "song" | null>(null);
+  const [starting, setStarting] = useState(false);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const before = useRef<HostView["phase"] | null>(null);
 
@@ -45,13 +48,17 @@ export function BlindTest() {
   const answering = view?.players.find((player) => player.id === view.buzzed) ?? null;
   const voice = answering ? answering.name.length * 3 + answering.name.charCodeAt(0) : 0;
 
+  const playSong = useCallback(async (place: number, total: number) => {
+    setProblem((await sound.play(place, total)) ? null : "song");
+  }, [sound]);
+
   useEffect(() => {
     const previous = before.current;
     before.current = phase;
     if (phase === "playing") {
       if (previous === "buzzed") sound.wrong();
       // The song comes back once the trombone is over.
-      const timer = setTimeout(() => void sound.play(index, count), previous === "buzzed" ? 1100 : 0);
+      const timer = setTimeout(() => void playSong(index, count), previous === "buzzed" ? 1100 : 0);
       return () => clearTimeout(timer);
     }
     if (phase === "buzzed") {
@@ -60,15 +67,21 @@ export function BlindTest() {
     }
     if (phase === "reveal") {
       if (previous === "buzzed") sound.right();
-      const timer = setTimeout(() => void sound.play(index, count), previous === "buzzed" ? 700 : 0);
+      const timer = setTimeout(() => void playSong(index, count), previous === "buzzed" ? 700 : 0);
       return () => clearTimeout(timer);
     }
     if (phase === "over" || phase === "lobby") sound.reset();
     if (phase === "over" && previous !== null) sound.podium();
-  }, [phase, index, count, voice, sound]);
+  }, [phase, index, count, voice, sound, playSong]);
 
-  const canStart = (view?.available ?? 0) > 0 && (view?.players.length ?? 0) > 0;
-  const start = useCallback(() => order({ type: "start", songs: [] }), []);
+  const available = Object.entries(view?.library ?? {}).reduce((sum, [genre, songs]) => sum + (view?.genres?.includes(genre) ?? true ? songs : 0), 0);
+  const canStart = available > 0 && (view?.players.length ?? 0) > 0 && !starting;
+  const start = async () => {
+    setStarting(true);
+    const response = await order({ type: "start" }).catch(() => null);
+    setStarting(false);
+    setProblem(response?.ok ? null : "start");
+  };
 
   useEffect(() => {
     if (confirmation) return;
@@ -105,10 +118,10 @@ export function BlindTest() {
       <main className="blind" data-phase={phase ?? undefined}>
         <header>
           <h1>Le blind test de Noël</h1>
-          {phase !== "lobby" && phase !== "over" && view && <p>Chanson <strong>{index + 1}</strong> sur {view.count}</p>}
+          {phase !== "lobby" && phase !== "over" && view && <p>{view.genre}<i>·</i>Manche <strong>{index + 1}</strong> sur {view.count}</p>}
         </header>
 
-        {view && phase === "lobby" && <Lobby players={view.players} />}
+        {view && phase === "lobby" && <Lobby players={view.players}><Setup rounds={view.rounds} genres={view.genres} library={view.library} onOrder={(action) => void order(action)} /></Lobby>}
 
         {view && phase !== "lobby" && phase !== "over" && (
           <div className="round">
@@ -130,7 +143,7 @@ export function BlindTest() {
                   : <Present key={index} opening={0} />}
               </div>
             </div>
-            <Ranking players={view.players} editing={editing} onOrder={order} />
+            <Ranking players={view.players} editing={editing} onOrder={(action) => void order(action)} />
           </div>
         )}
 
@@ -154,13 +167,11 @@ export function BlindTest() {
 
         <footer className="controls">
           {(phase === "lobby" || phase === "over") && (
-            <button type="button" className="primary" disabled={!canStart} onClick={start}>
-              {phase === "over" ? "Rejouer" : "Commencer"}
+            <button type="button" className="primary" disabled={!canStart} onClick={() => void start()}>
+              {starting ? "C’est parti…" : phase === "over" ? "Rejouer" : "Commencer"}
             </button>
           )}
-          {phase === "lobby" && <p>{view?.available
-            ? `${view.available} ${view.available === 1 ? "chanson" : "chansons"}`
-            : "Aucune chanson : mettez des MP3 dans le dossier « blindtest »."}</p>}
+          {phase === "lobby" && <p>{Math.min(view?.rounds ?? 0, available)} manches, parmi {available} chansons</p>}
           {phase === "playing" && <button type="button" onClick={() => order({ type: "reveal" })}>Personne ne trouve</button>}
           {phase === "buzzed" && <>
             <button type="button" className="primary" onClick={() => order({ type: "right", points: 1 })}>Bonne réponse, 1 point</button>
@@ -168,6 +179,10 @@ export function BlindTest() {
             <button type="button" onClick={() => order({ type: "wrong" })}>Raté</button>
           </>}
           {phase === "reveal" && <button type="button" className="primary" onClick={() => order({ type: "next" })}>{last ? "Voir le podium" : "Chanson suivante"}</button>}
+          {problem === "start" && (phase === "lobby" || phase === "over") && <p className="warning">Pas d’Internet : les chansons n’arrivent pas.</p>}
+          {problem === "song" && phase === "playing" && <p className="warning">
+            Cette chanson n’arrive pas. <button type="button" onClick={() => void playSong(index, count)}>Réessayer</button>
+          </p>}
           {view && !online && <p className="warning">Connexion perdue avec le jeu…</p>}
           {!awake && phase === "playing" && <p className="warning">Cliquez n’importe où pour remettre le son.</p>}
           <div className="secondary">
@@ -177,7 +192,7 @@ export function BlindTest() {
                 title: "Terminer le blind test ?", detail: "On passe au podium avec les points actuels.", action: "Voir le podium", run: () => order({ type: "finish" }),
               })}>Terminer</button>
             </>}
-            {phase === "over" && <button type="button" className="quiet" onClick={() => order({ type: "lobby" })}>Revenir aux inscriptions</button>}
+            {phase === "over" && <button type="button" className="quiet" onClick={() => order({ type: "lobby" })}>Changer les réglages</button>}
             <button type="button" className="quiet" onClick={toggleFullscreen}>Plein écran</button>
             <Link className="quiet" href="/">Menu</Link>
           </div>

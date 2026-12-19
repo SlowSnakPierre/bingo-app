@@ -33,12 +33,13 @@ A web page that replaces a physical loto (bingo) drum for a family Christmas par
 
 - The first buzz received stops the song. Right: 1 point, or 2 for title and artist. Wrong: the song goes on without that player.
 - The room sees the host's screen: the answer is never on it, nor sent to it, before it is revealed.
+- The host chooses the number of rounds and the genres (asked by Thibault); the rounds are shared between the genres, and a song already heard in the evening comes back last.
 - A player who comes back, even from another phone, finds their points again with their name.
 
 ## Architecture
 
 - **No backend, no database, no accounts, no hosting**: one page, run locally by one host, on one screen.
-- **The blind test is the one exception**: the Next.js server of the same computer holds its state (`src/blindtest/store.ts`, saved in `.blindtest.json`) and sends it live to the phones over the local Wi-Fi, still without internet. `src/proxy.ts` lets the phones open the buzzer only, never the prizes or the answers. Songs live in `blindtest/`, never in the repository.
+- **The blind test is the one exception**: the Next.js server of the same computer holds its state (`src/blindtest/store.ts`, saved in `.blindtest.json`) and sends it live to the phones over the local Wi-Fi, without internet. `src/proxy.ts` lets the phones open the buzzer only, never the prizes or the answers. The songs are 30-second extracts from the public Deezer API, fetched while playing and never stored (`src/blindtest/catalogue.ts` holds only track numbers and names, about 1500 wished by Thibault): the only part that needs internet. MP3 files of the host, in `blindtest/<genre>/`, never in the repository, are added to them and still work offline.
 - **The game engine is pure TypeScript**, separate from React: draw, cancel, win check, reset. The components display its state and send it actions.
 - **One source of truth**: the drawn balls, in order. The last ball, the remaining balls and the board are derived from it, never stored separately.
 - **The draw decides, the animation follows**: the number is picked by the engine, then the drum animates towards it. A slow or skipped animation never changes the result.

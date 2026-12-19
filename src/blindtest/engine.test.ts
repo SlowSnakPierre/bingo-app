@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { hostView, newBlindTest, parseSong, playerView, reduce, type BlindTest, type HostAction, type PlayerAction } from "./engine";
+import { alreadyHeard, hostView, newBlindTest, parseSong, pickSongs, playerView, reduce, type Song, type BlindTest, type HostAction, type PlayerAction } from "./engine";
 
 const play = (...actions: (PlayerAction | HostAction)[]): BlindTest => actions.reduce(reduce, newBlindTest());
 const join = (id: string, name = id): PlayerAction => ({ type: "join", id, name });
 const buzz = (id: string): PlayerAction => ({ type: "buzz", id });
-const start: HostAction = { type: "start", songs: ["A - Un.mp3", "B - Deux.mp3"] };
+const song = (genre: string, source: number): Song => ({ genre, artist: "A", title: "Un", source });
+const start: HostAction = { type: "start", songs: [song("Rock", 1), song("Disco", 2)] };
 
 describe("buzzers", () => {
   it("keep only the first press", () => {
@@ -53,6 +54,33 @@ describe("views", () => {
     expect(hostView(playing, () => true).answer).toBeNull();
     expect(hostView(revealed, () => true).answer).toEqual({ artist: "A", title: "Un" });
     expect(JSON.stringify(playerView(revealed, "a"))).not.toContain("Un");
+  });
+});
+
+describe("choice of songs", () => {
+  const library = [...Array(10)].map((_, i) => song("Rock", i)).concat([...Array(3)].map((_, i) => song("Disco", 100 + i)), song("Noël", 200));
+  const pick = (rounds: number, genres: string[] | null, heard: number[] = []) => pickSongs(library, { rounds, genres }, heard, (items) => [...items]);
+
+  it("shares the rounds between the genres, and completes with those that have more", () => {
+    const count = (songs: Song[], genre: string) => songs.filter((one) => one.genre === genre).length;
+    const songs = pick(10, null);
+    expect([count(songs, "Rock"), count(songs, "Disco"), count(songs, "Noël")]).toEqual([6, 3, 1]);
+    expect(new Set(songs.map((one) => one.source)).size).toBe(10);
+  });
+
+  it("keeps to the chosen genres, even if there are fewer songs than rounds", () => {
+    expect(pick(10, ["Disco"]).map((one) => one.genre)).toEqual(["Disco", "Disco", "Disco"]);
+  });
+
+  it("keeps the songs already heard for last", () => {
+    expect(pick(2, ["Disco"], [100]).map((one) => one.source)).toEqual([101, 102]);
+    expect(pick(3, ["Disco"], [100]).map((one) => one.source)).toContain(100);
+  });
+
+  it("remembers the settings and the songs heard from one game to the next", () => {
+    const over = play({ type: "setup", setup: { rounds: 5, genres: ["Rock"] } }, start, { type: "finish" }, { type: "lobby" });
+    expect(over).toMatchObject({ phase: "lobby", rounds: 5, genres: ["Rock"], heard: [1] });
+    expect(alreadyHeard(reduce(over, start))).toEqual([1]);
   });
 });
 

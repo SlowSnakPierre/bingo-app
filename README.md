@@ -11,7 +11,7 @@ Les jeux d'une soirée en famille, à projeter sur grand écran :
 pnpm party
 ```
 
-Puis ouvrir http://localhost:3000 dans Chrome ou Edge et choisir un jeu. Aucune connexion internet n'est nécessaire.
+Puis ouvrir http://localhost:3000 dans Chrome ou Edge et choisir un jeu. Seul le blind test a besoin d'Internet.
 
 ## Le loto
 
@@ -35,11 +35,13 @@ La liste des lots n'est pas dans le dépôt, pour ne rien dévoiler aux invités
 
 ## Le blind test
 
-1. Mettre les chansons dans le dossier `blindtest` (à créer à la racine), nommées « Artiste - Titre.mp3 ». Elles restent sur l'ordinateur, jamais dans le dépôt.
-2. Une seule fois, si le jeu tourne dans WSL : `pnpm phones` laisse les téléphones entrer (Windows demande une autorisation). `pnpm phones off` referme l'accès.
-3. L'ordinateur et les téléphones se mettent sur le même Wi-Fi ; chacun scanne le code affiché, entre son nom, et c'est parti.
+1. Une seule fois, si le jeu tourne dans WSL : `pnpm phones` laisse les téléphones entrer (Windows demande une autorisation). `pnpm phones off` referme l'accès.
+2. L'ordinateur et les téléphones se mettent sur le même Wi-Fi ; chacun scanne le code affiché et entre son nom.
+3. Choisir le nombre de manches et les genres, puis « Commencer ».
 
-Le premier qui buzze coupe la musique et répond à voix haute. L'ordre des chansons change à chaque partie. Les téléphones n'ont accès qu'au buzzer : ni aux lots, ni aux réponses.
+Les chansons sont des extraits de 30 secondes fournis par [Deezer](https://www.deezer.com), écoutés en direct : il faut Internet, même lent. La liste est dans `src/blindtest/catalogue.ts`. Pour ajouter les siennes ou jouer sans Internet, mettre des MP3 nommés « Artiste - Titre.mp3 » dans le dossier `blindtest` (à créer à la racine, jamais dans le dépôt) ; un sous-dossier devient un genre, par exemple `blindtest/Rock et pop`.
+
+Le premier qui buzze coupe la musique et répond à voix haute. Les chansons déjà entendues ne reviennent que si le genre est épuisé. Les téléphones n'ont accès qu'au buzzer : ni aux lots, ni aux réponses.
 
 | Touche | Action |
 | --- | --- |

@@ -1,6 +1,9 @@
 import { buzzer, createStage, fanfare, jingle, trombone, type Stage } from "./effects";
 
 /** Songs of the blind test, cut as soon as somebody buzzes, and the noises around them. */
+/** Songs fetched ahead, for a weak connection. */
+const AHEAD = 3;
+
 export class BlindTestSound {
   private context: AudioContext | null = null;
   private stage: Stage | null = null;
@@ -43,20 +46,33 @@ export class BlindTestSound {
     return song;
   }
 
-  /** Starts the song, or goes on where it was cut. */
-  async play(index: number, count: number): Promise<void> {
+  /** Starts the song, or goes on where it was cut. Tells whether the song could be fetched. */
+  async play(index: number, count: number): Promise<boolean> {
     this.wanted = true;
     if (this.current !== index) {
       this.current = index;
       this.player?.pause();
       const url = await this.song(index);
       // Meanwhile, the host may have moved on.
-      if (this.current !== index || !this.player) return;
-      if (url) this.player.src = url;
-      else this.player.removeAttribute("src");
-      if (index + 1 < count) void this.song(index + 1);
+      if (this.current !== index || !this.player) return true;
+      if (!url) {
+        // Nothing is kept, so that it can be asked again.
+        this.songs.delete(index);
+        this.current = null;
+        return false;
+      }
+      this.player.src = url;
+      void this.fetchAhead(index, count);
     }
     if (this.wanted) await this.player?.play().catch(() => undefined);
+    return true;
+  }
+
+  /** One after the other, so that the next song has all the connection. */
+  private async fetchAhead(index: number, count: number): Promise<void> {
+    for (let next = index + 1; next <= index + AHEAD && next < count && this.current === index; next++) {
+      if (!(await this.song(next))) this.songs.delete(next);
+    }
   }
 
   pause(): void {

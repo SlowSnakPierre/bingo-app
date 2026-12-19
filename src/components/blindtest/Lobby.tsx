@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { renderSVG } from "uqr";
 import type { HostView } from "@/blindtest/engine";
 
 /** How to join: the code to scan, the address to type, and the names as they come in. */
-export function Lobby({ players }: { players: HostView["players"] }) {
+export function Lobby({ players, children }: { players: HostView["players"]; children: ReactNode }) {
   const [url, setUrl] = useState<string | null | undefined>(undefined);
   useEffect(() => {
     void fetch("/api/blindtest/address").then((response) => response.json())
@@ -20,10 +20,13 @@ export function Lobby({ players }: { players: HostView["players"] }) {
           </>
         ) : <p className="qr-wait">{url === null ? "L’ordinateur n’est pas connecté au Wi-Fi." : "Recherche du Wi-Fi…"}</p>}
       </section>
-      <section className="joined" aria-label="Joueurs">
+      <div className="lobby-side">
+      {children}
+      <section className="joined" aria-label="Joueurs" data-many={players.length > 12}>
         <h2>{players.length === 0 ? "Qui joue ?" : `${players.length} ${players.length === 1 ? "joueur" : "joueurs"}`}</h2>
         <ul>{players.map((player) => <li key={player.id} data-away={!player.connected}>{player.name}</li>)}</ul>
       </section>
+      </div>
     </div>
   );
 }

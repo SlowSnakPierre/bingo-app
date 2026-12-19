@@ -2,10 +2,26 @@
 
 export interface Player { id: string; name: string; score: number }
 
-export interface BlindTest {
+export interface Song {
+  genre: string;
+  artist: string | null;
+  title: string;
+  /** Where its sound is: a file of the host, or a Deezer track number. */
+  source: string | number;
+}
+
+export interface Setup {
+  rounds: number;
+  /** Genres chosen by the host, or null for all of them. */
+  genres: string[] | null;
+}
+
+export interface BlindTest extends Setup {
   players: Player[];
-  /** File names, in the order they are played. */
-  songs: string[];
+  /** In the order they are played. */
+  songs: Song[];
+  /** Sources already heard in the earlier games of the evening. */
+  heard: Song["source"][];
   index: number;
   phase: "lobby" | "playing" | "buzzed" | "reveal" | "over";
   /** Who pressed first. */
@@ -20,7 +36,8 @@ export type PlayerAction =
   | { type: "buzz"; id: string };
 
 export type HostAction =
-  | { type: "start"; songs: string[] }
+  | { type: "setup"; setup: Partial<Setup> }
+  | { type: "start"; songs: Song[] }
   | { type: "right"; points: number }
   | { type: "wrong" }
   | { type: "reveal" }
@@ -31,9 +48,16 @@ export type HostAction =
   | { type: "lobby" };
 
 export const NAME_LENGTH = 22;
+export const ROUNDS = [5, 10, 15, 20, 30, 40] as const;
 const MAX_PLAYERS = 80;
 
-export const newBlindTest = (): BlindTest => ({ players: [], songs: [], index: 0, phase: "lobby", buzzed: null, out: [] });
+export const newBlindTest = (): BlindTest => ({
+  players: [], rounds: 15, genres: null, songs: [], heard: [], index: 0, phase: "lobby", buzzed: null, out: [],
+});
+
+/** Songs not to play again, the current game included. */
+export const alreadyHeard = (state: BlindTest): Song["source"][] =>
+  [...new Set([...state.heard, ...state.songs.slice(0, state.index + 1).map((song) => song.source)])];
 
 export const cleanName = (name: string): string => name.replace(/\s+/g, " ").trim().slice(0, NAME_LENGTH);
 
@@ -68,10 +92,12 @@ export function reduce(state: BlindTest, action: PlayerAction | HostAction): Bli
       if (state.phase !== "playing" || state.out.includes(action.id)) return state;
       if (!state.players.some((player) => player.id === action.id)) return state;
       return { ...state, phase: "buzzed", buzzed: action.id };
+    case "setup":
+      return state.phase === "lobby" ? { ...state, ...action.setup } : state;
     case "start":
       if (action.songs.length === 0) return state;
       return {
-        ...state, songs: action.songs, index: 0, phase: "playing", buzzed: null, out: [],
+        ...state, songs: action.songs, heard: alreadyHeard(state), index: 0, phase: "playing", buzzed: null, out: [],
         players: state.players.map((player) => ({ ...player, score: 0 })),
       };
     case "right":
@@ -97,8 +123,23 @@ export function reduce(state: BlindTest, action: PlayerAction | HostAction): Bli
         ? { ...state, players, phase: "playing", buzzed: null } : { ...state, players };
     }
     case "lobby":
-      return { ...newBlindTest(), players: state.players.map((player) => ({ ...player, score: 0 })) };
+      return {
+        ...newBlindTest(), rounds: state.rounds, genres: state.genres, heard: alreadyHeard(state),
+        players: state.players.map((player) => ({ ...player, score: 0 })),
+      };
   }
+}
+
+/** Songs of a game: as many of each chosen genre as possible, those not heard yet first. */
+export function pickSongs(library: readonly Song[], { rounds, genres }: Setup, heard: readonly Song["source"][], shuffle: <T>(items: readonly T[]) => T[]): Song[] {
+  const piles = shuffle([...new Set(library.map((song) => song.genre))].filter((genre) => genres?.includes(genre) ?? true))
+    .map((genre) => shuffle(library.filter((song) => song.genre === genre))
+      .sort((a, b) => Number(heard.includes(a.source)) - Number(heard.includes(b.source))));
+  const picked: Song[] = [];
+  for (let depth = 0; picked.length < rounds && piles.some((pile) => pile.length > depth); depth++) {
+    picked.push(...piles.flatMap((pile) => pile.slice(depth, depth + 1)).slice(0, rounds - picked.length));
+  }
+  return shuffle(picked);
 }
 
 /** « Artiste - Titre.mp3 », the usual way of naming songs; a track number and notes such as « (Official Video) » are left out. */
@@ -114,13 +155,14 @@ export function parseSong(file: string): { artist: string | null; title: string 
 export const ranking = (players: readonly Player[]): Player[] => players.toSorted((a, b) => b.score - a.score);
 
 /** What the big screen receives. The answer is only there once it is revealed: the room sees this screen. */
-export interface HostView {
+export interface HostView extends Setup {
   phase: BlindTest["phase"];
   players: (Player & { connected: boolean; out: boolean })[];
   buzzed: string | null;
   index: number;
   count: number;
-  answer: ReturnType<typeof parseSong> | null;
+  genre: string | null;
+  answer: Pick<Song, "artist" | "title"> | null;
 }
 
 /** What a phone receives: never an identifier, nor the answer. */
@@ -132,11 +174,14 @@ export interface PlayerView {
 
 export const hostView = (state: BlindTest, connected: (id: string) => boolean): HostView => ({
   phase: state.phase,
+  rounds: state.rounds,
+  genres: state.genres,
   players: ranking(state.players).map((player) => ({ ...player, connected: connected(player.id), out: state.out.includes(player.id) })),
   buzzed: state.buzzed,
   index: state.index,
   count: state.songs.length,
-  answer: state.phase === "reveal" ? parseSong(state.songs[state.index]!) : null,
+  genre: state.songs[state.index]?.genre ?? null,
+  answer: state.phase === "reveal" ? { artist: state.songs[state.index]!.artist, title: state.songs[state.index]!.title } : null,
 });
 
 export function playerView(state: BlindTest, id: string): PlayerView {

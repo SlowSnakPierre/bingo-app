@@ -1,9 +1,15 @@
 import { hostView, playerView } from "@/blindtest/engine";
-import { follow, isConnected, songFiles, store } from "@/blindtest/store";
+import { follow, isConnected, library, store } from "@/blindtest/store";
 
 export const dynamic = "force-dynamic";
 
 const HEARTBEAT = 10_000;
+
+function genreCounts(): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const { genre } of library()) counts[genre] = (counts[genre] ?? 0) + 1;
+  return counts;
+}
 
 /** Live state of the game: for one player with `?player=`, otherwise for the big screen. */
 export function GET(request: Request): Response {
@@ -22,7 +28,7 @@ export function GET(request: Request): Response {
       };
       const send = () => {
         const view = JSON.stringify(player === null
-          ? { ...hostView(store.state, isConnected), available: songFiles().length }
+          ? { ...hostView(store.state, isConnected), library: genreCounts() }
           : playerView(store.state, player));
         if (view === last) return;
         last = view;
