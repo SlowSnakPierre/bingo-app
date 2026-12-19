@@ -1,4 +1,4 @@
-# Working on the Christmas loto with Claude
+# Working on the Christmas evening with Claude
 
 Rules Claude follows on this repository. Points marked **(proposed)** are Claude's suggestions, not yet confirmed by Thibault: update them once decided.
 
@@ -14,6 +14,7 @@ A web page that replaces a physical loto (bingo) drum for a family Christmas par
 - **Show** (chosen by Thibault): the present shakes and opens at each win; a full card adds fireworks and the sleigh, driven by an elf since Santa is at the drum. During the draws, rarely and at random: the sleigh crosses the sky, or the lights go down on the ball. Windows light up as the balls come out, the tree after a full card. Santa wipes his forehead, gets a snowball, or falls asleep after a minute. Surprises for 7, 24, 25 and 90. All of it stays behind the numbers and the buttons.
 - **Stack**: Next.js.
 - It must offer everything needed to run a normal loto from start to finish.
+- **Other games of the evening** (asked by Thibault): a blind test with the phones as buzzers, and a karaoke, which must cost nothing (no subscription, no paid video). The menu is at `/`, the loto at `/loto`, the blind test at `/blindtest`.
 
 ## Game rules
 
@@ -28,9 +29,16 @@ A web page that replaces a physical loto (bingo) drum for a family Christmas par
 - Ties: « Départager » draws one ball per tied player, the highest wins the prize; the game in progress does not change (decided by Thibault).
 - Players play with their own cards in the room; the page does not manage them.
 
+## Blind test rules **(proposed)**
+
+- The first buzz received stops the song. Right: 1 point, or 2 for title and artist. Wrong: the song goes on without that player.
+- The room sees the host's screen: the answer is never on it, nor sent to it, before it is revealed.
+- A player who comes back, even from another phone, finds their points again with their name.
+
 ## Architecture
 
 - **No backend, no database, no accounts, no hosting**: one page, run locally by one host, on one screen.
+- **The blind test is the one exception**: the Next.js server of the same computer holds its state (`src/blindtest/store.ts`, saved in `.blindtest.json`) and sends it live to the phones over the local Wi-Fi, still without internet. `src/proxy.ts` lets the phones open the buzzer only, never the prizes or the answers. Songs live in `blindtest/`, never in the repository.
 - **The game engine is pure TypeScript**, separate from React: draw, cancel, win check, reset. The components display its state and send it actions.
 - **One source of truth**: the drawn balls, in order. The last ball, the remaining balls and the board are derived from it, never stored separately.
 - **The draw decides, the animation follows**: the number is picked by the engine, then the drum animates towards it. A slow or skipped animation never changes the result.

@@ -1,6 +1,9 @@
-# Le loto de Noël
+# La soirée de Noël
 
-Un boulier animé à projeter pour le loto familial : il tire les boules de 1 à 90, les annonce et garde le tableau des boules sorties.
+Les jeux d'une soirée en famille, à projeter sur grand écran :
+
+- **Le loto** : un boulier animé tire les boules de 1 à 90, les annonce et garde le tableau des boules sorties.
+- **Le blind test** : les téléphones des invités servent de buzzers.
 
 ## Le jour J
 
@@ -8,7 +11,11 @@ Un boulier animé à projeter pour le loto familial : il tire les boules de 1 à
 pnpm party
 ```
 
-Puis ouvrir http://localhost:3000 dans Chrome ou Edge, cliquer sur « Mettre la musique » pour accueillir les invités, puis sur « Commencer », et passer en plein écran. Aucune connexion internet n'est nécessaire. La partie est enregistrée à chaque boule : si la page se ferme, elle reprend où elle en était (avec le même navigateur).
+Puis ouvrir http://localhost:3000 dans Chrome ou Edge et choisir un jeu. Aucune connexion internet n'est nécessaire.
+
+## Le loto
+
+Cliquer sur « Mettre la musique » pour accueillir les invités, puis sur « Commencer », et passer en plein écran. La partie est enregistrée à chaque boule : si la page se ferme, elle reprend où elle en était (avec le même navigateur).
 
 | Touche | Action |
 | --- | --- |
@@ -25,6 +32,22 @@ Puis ouvrir http://localhost:3000 dans Chrome ou Edge, cliquer sur « Mettre la 
 Le menu « Corriger » annule une boule ou un gain, ou recommence le loto. Les lots et la vitesse du tirage automatique se changent dans « Réglages ».
 
 La liste des lots n'est pas dans le dépôt, pour ne rien dévoiler aux invités. On peut la préparer dans `.env.local` : `NEXT_PUBLIC_PRIZES='{"loto1.adults.line":"Un lot"}'`.
+
+## Le blind test
+
+1. Mettre les chansons dans le dossier `blindtest` (à créer à la racine), nommées « Artiste - Titre.mp3 ». Elles restent sur l'ordinateur, jamais dans le dépôt.
+2. Une seule fois, si le jeu tourne dans WSL : `pnpm phones` laisse les téléphones entrer (Windows demande une autorisation). `pnpm phones off` referme l'accès.
+3. L'ordinateur et les téléphones se mettent sur le même Wi-Fi ; chacun scanne le code affiché, entre son nom, et c'est parti.
+
+Le premier qui buzze coupe la musique et répond à voix haute. L'ordre des chansons change à chaque partie. Les téléphones n'ont accès qu'au buzzer : ni aux lots, ni aux réponses.
+
+| Touche | Action |
+| --- | --- |
+| 1 | Bonne réponse, 1 point |
+| 2 | Titre et artiste, 2 points |
+| 0 | Raté : la musique reprend sans ce joueur |
+| Espace | Chanson suivante |
+| F | Plein écran |
 
 ## Les voix (ElevenLabs)
 
