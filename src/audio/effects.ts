@@ -1,0 +1,101 @@
+import { CAROLS } from "./carols";
+
+/** Where effects are played: a context, and the node they are sent to. */
+export interface Stage { context: BaseAudioContext; output: AudioNode; noise: AudioBuffer }
+
+export function createStage(context: BaseAudioContext, output: AudioNode): Stage {
+  const noise = context.createBuffer(1, context.sampleRate, context.sampleRate);
+  const samples = noise.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+  return { context, output, noise };
+}
+
+const hertz = (note: number) => 440 * 2 ** ((note - 69) / 12);
+
+interface Tone { pitch: number; at: number; length: number; volume: number; type?: OscillatorType }
+
+function tone({ context, output }: Stage, { pitch, at, length, volume, type = "sine" }: Tone): void {
+  const start = context.currentTime + at;
+  const oscillator = context.createOscillator();
+  const gain = context.createGain();
+  oscillator.type = type;
+  oscillator.frequency.value = pitch;
+  gain.gain.setValueAtTime(0, start);
+  gain.gain.linearRampToValueAtTime(volume, start + 0.004);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
+  oscillator.connect(gain).connect(output);
+  oscillator.start(start);
+  oscillator.stop(start + length);
+}
+
+/** A small wooden or soft sound, cut out of noise around one pitch. */
+function knock({ context, output, noise }: Stage, at: number, pitch: number, length: number, volume: number, ring = 6): void {
+  const start = context.currentTime + at;
+  const source = context.createBufferSource();
+  const filter = context.createBiquadFilter();
+  const gain = context.createGain();
+  source.buffer = noise;
+  filter.type = "bandpass";
+  filter.frequency.value = pitch;
+  filter.Q.value = ring;
+  // A narrow or low band keeps little of the noise: make up for it.
+  gain.gain.setValueAtTime(volume * 0.6 * Math.sqrt((context.sampleRate * ring) / (2 * pitch)), start);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
+  source.connect(filter).connect(gain).connect(output);
+  source.start(start, Math.random() * 0.5, length);
+}
+
+/** Note of a music box: a pure tone with a short bright start. */
+function musicBox(stage: Stage, note: number, at: number, volume: number): void {
+  tone(stage, { pitch: hertz(note), at, length: 1.1, volume });
+  tone(stage, { pitch: hertz(note + 12), at, length: 0.5, volume: volume * 0.3 });
+  tone(stage, { pitch: hertz(note + 28), at, length: 0.12, volume: volume * 0.16 });
+}
+
+/** Wooden balls tumbling in the cage, then one falls through the funnel and rolls down the ramp. */
+export function tumble(stage: Stage, seconds: number): void {
+  const turning = seconds * 0.6;
+  for (let t = 0.08; t < turning; t += 0.03 + Math.random() * 0.07) {
+    const swell = Math.sin((Math.PI * t) / turning) ** 0.6;
+    knock(stage, t, 500 + Math.random() * 900, 0.05, 0.22 * swell * (0.4 + Math.random() * 0.6));
+  }
+  const funnel = seconds * 0.82;
+  knock(stage, funnel, 420, 0.12, 0.8);
+  for (let t = funnel + 0.06; t < seconds * 0.94; t += 0.035) knock(stage, t, 330 + Math.random() * 90, 0.05, 0.25);
+}
+
+/** One carol phrase that ends just before the ball drops. */
+export function carol(stage: Stage, index: number, seconds: number): void {
+  const phrase = CAROLS[index % CAROLS.length]!;
+  const beats = phrase.reduce((sum, [, length]) => sum + length, 0);
+  // Never faster than a lively singing pace: the end of a long phrase is left out instead.
+  const beat = Math.max(0.19, (seconds * 0.9) / beats);
+  let at = 0.05;
+  for (const [note, length] of phrase) {
+    if (at > seconds * 0.9) break;
+    musicBox(stage, note, at, 0.11);
+    at += length * beat;
+  }
+}
+
+/** The ball drops into the brass cup. */
+export function cup(stage: Stage, at: number): void {
+  knock(stage, at, 700, 0.08, 0.5);
+  for (const [pitch, volume] of [[1568, 0.1], [2637, 0.045], [4186, 0.02]] as const) tone(stage, { pitch, at, length: 1, volume });
+}
+
+/** Brass-like flourish, sleigh bells and applause. */
+export function fanfare(stage: Stage): void {
+  const chords: [number, number, number[]][] = [
+    [0, 0.22, [60, 64, 67]], [0.2, 0.2, [60, 64, 67]], [0.36, 0.2, [60, 64, 67]], [0.52, 0.5, [65, 69, 72]], [0.98, 0.3, [67, 71, 74]], [1.24, 1.8, [72, 76, 79, 84]],
+  ];
+  for (const [at, length, notes] of chords) {
+    for (const note of notes) tone(stage, { pitch: hertz(note), at, length, volume: 0.075, type: "triangle" });
+    musicBox(stage, notes.at(-1)! + 12, at, 0.06);
+  }
+  for (let t = 1.24; t < 3; t += 0.16) knock(stage, t, 7200, 0.1, 0.16, 3);
+  for (let t = 0.9; t < 4.4; t += 0.006 + Math.random() * 0.016) {
+    const swell = Math.min(1, (t - 0.9) / 0.6) * Math.min(1, (4.4 - t) / 1.6);
+    knock(stage, t, 900 + Math.random() * 1500, 0.035, 0.3 * swell * Math.random(), 1.2);
+  }
+}
