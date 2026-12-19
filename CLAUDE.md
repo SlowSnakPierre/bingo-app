@@ -11,6 +11,7 @@ A web page that replaces a physical loto (bingo) drum for a family Christmas par
 - **What it does**: an animated drum draws a ball at random, shows it large on the screen, and a voice says its number. The balls already drawn stay visible at the side.
 - **Look**: Christmas, festive and pretty. One flat illustrated style for everything (snowy village); glossy 3D objects were tried and refused.
 - **Drum** (chosen by Thibault): Santa turns the crank of an old wooden loto cage. One number per ball, and balls at rest never move.
+- **Show** (chosen by Thibault): the present shakes and opens at each win; a full card adds fireworks and the sleigh, driven by an elf since Santa is at the drum. During the draws, rarely and at random: the sleigh crosses the sky, or the lights go down on the ball. Windows light up as the balls come out, the tree after a full card. Santa wipes his forehead, gets a snowball, or falls asleep after a minute. Surprises for 7, 24, 25 and 90. All of it stays behind the numbers and the buttons.
 - **Stack**: Next.js.
 - It must offer everything needed to run a normal loto from start to finish.
 

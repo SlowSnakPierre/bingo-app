@@ -16,10 +16,13 @@ const BULBS = Array.from({ length: SWAGS * BULBS_PER_SWAG }, (_, i) => {
   };
 });
 
-/** Twinkling lights along the top. A picture of its own, so the landscape is never repainted. */
-export function Garland() {
+/** Calm, running along while the drum turns, then all flashing together when the ball is out. */
+export type Lights = "calm" | "running" | "flashing";
+
+/** Lights along the top. A picture of its own, so the landscape is never repainted. */
+export function Garland({ lights }: { lights: Lights }) {
   return (
-    <svg className="garland" viewBox="0 0 1920 90">
+    <svg className="garland" data-lights={lights} viewBox="0 0 1920 90">
       <defs>
         {BULB_COLORS.map((color, i) => (
           <radialGradient key={color} id={`bulb-${i}`}><stop stopColor={color} stopOpacity="0.55" /><stop offset="1" stopColor={color} stopOpacity="0" /></radialGradient>
@@ -29,7 +32,7 @@ export function Garland() {
         d={Array.from({ length: SWAGS }, (_, i) => `M${i * swagWidth} -6q${swagWidth / 2} 54 ${swagWidth} 0`).join("")} />
       {BULBS.map((b, i) => (
         <g key={i} transform={`translate(${b.x} ${b.y}) rotate(${b.tilt})`}>
-          <g className="bulb" style={{ animationDelay: `${-(i % 4) * 0.7}s` }}>
+          <g className="bulb" style={{ "--i": i, "--step": i % 4 }}>
             <circle cy="20" r="34" fill={`url(#bulb-${i % BULB_COLORS.length})`} />
             <path fill={b.color} d="M-6 9Q-12 20 -5 29Q0 35 5 29Q12 20 6 9Z" />
             <ellipse cx="-3" cy="17" rx="2" ry="4.5" fill="#fff" opacity="0.6" />

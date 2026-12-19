@@ -2,8 +2,10 @@ import { useCallback, useRef } from "react";
 import type { VoiceListener } from "@/audio/sound";
 import { Bow } from "../Bow";
 import { HollyBerries, HollyLeaves } from "../Holly";
+import { BALL_COUNT } from "@/game/engine";
 import { Boulier, type DrumProps } from "./Boulier";
 import { Belt, CageBack, Crank } from "./parts";
+import { reaction, SNOWBALL_AT } from "./reaction";
 import { SantaBody, SantaFreeArm, SantaHead } from "./Santa";
 import type { Layout, Point } from "./simulation";
 
@@ -80,28 +82,40 @@ const SPRIG = (
   </g>
 );
 
+const SPLASH = Array.from({ length: 12 }, (_, i) => ({ "--angle": `${i * 30}deg`, "--far": `${-60 - ((i * 37) % 50)}px` }));
+
 /** Turns of the small wheel for one of the cage. */
 const GEAR = 2.2;
 
-interface Props extends DrumProps { onVoice: (listener: VoiceListener) => () => void }
+interface Props extends DrumProps {
+  onVoice: (listener: VoiceListener) => () => void;
+  /** Nobody has drawn for a while. */
+  asleep: boolean;
+  /** The lights go down before the ball comes out. */
+  suspense: boolean;
+}
 
 /** An old wooden loto cage that Santa turns with a crank. */
-export function SantaBoulier({ onVoice, ...props }: Props) {
+export function SantaBoulier({ onVoice, asleep, suspense, ...props }: Props) {
   const crankRef = useRef<SVGGElement>(null);
   const armRef = useRef<SVGPathElement>(null);
   const armLightRef = useRef<SVGPathElement>(null);
   const handRef = useRef<SVGGElement>(null);
   const headRef = useRef<SVGGElement>(null);
   const bodyRef = useRef<SVGGElement>(null);
+  const spotRef = useRef<SVGGElement>(null);
+  const frontArmRef = useRef<SVGGElement>(null);
 
-  const onTurn = useCallback((turn: number) => {
+  const onTurn = useCallback((turn: number, leaving: Point | null) => {
+    const [spotX, spotY] = leaving ?? [CX, CY + LAYOUT.radius - 60];
+    spotRef.current?.setAttribute("transform", `translate(${spotX} ${spotY})`);
     const angle = turn * GEAR - 0.6;
     const hand: Point = [CRANK[0] + Math.cos(angle) * CRANK_SIZE, CRANK[1] + Math.sin(angle) * CRANK_SIZE];
     // He leans into each turn, pivoting on his boots; the shoulder follows.
     const lean = -1 - Math.cos(angle) * 1.8;
     const shoulder = around(SHOULDER, lean);
     const [ex, ey] = elbow(shoulder, hand);
-    bodyRef.current?.setAttribute("transform", `rotate(${lean} ${FEET.join(" ")})`);
+    for (const part of [bodyRef, frontArmRef]) part.current?.setAttribute("transform", `rotate(${lean} ${FEET.join(" ")})`);
     crankRef.current?.setAttribute("transform", `rotate(${(angle * 180) / Math.PI})`);
     // The sleeve stops at the cuff.
     const reach = 1 - 37 / FOREARM;
@@ -113,9 +127,10 @@ export function SantaBoulier({ onVoice, ...props }: Props) {
     headRef.current?.setAttribute("transform", `translate(${around(HEAD, lean).join(" ")}) rotate(${Math.sin(angle) * 4 - 4})`);
   }, []);
 
-  // Back to rest, he reacts once, in one of three ways: see boulier.css.
+  // Back to rest, he reacts once, in one of the ways of reaction.ts: see boulier.css.
   const front = (
-    <g className="santa" data-turning={props.rollingBall !== null} data-reaction={props.balls.length % 3}>
+    <g className="santa" data-turning={props.rollingBall !== null} data-reaction={asleep ? "sleep" : reaction(BALL_COUNT - props.balls.length)}
+      style={{ "--snowball": `${SNOWBALL_AT}s`, "--roll": `${props.rollMs}ms` }} data-suspense={suspense}>
       {/* Brass funnel */}
       <path d="M240 543Q278 556 316 543L306 588H250Z" fill="#dca233" /><path d="M290 552Q304 548 316 543L306 588H288Z" fill="#a86f0c" />
       <path d="M254 553L258 584" stroke="#ffeab0" strokeWidth="6" strokeLinecap="round" />
@@ -129,7 +144,7 @@ export function SantaBoulier({ onVoice, ...props }: Props) {
       {SPRIG}
       <Crank at={CRANK} size={CRANK_SIZE} ref={crankRef} />
       <ellipse cx="716" cy="756" rx="122" ry="13" fill="#8ea3cb" opacity="0.5" />
-      <g ref={bodyRef}><g transform={SANTA_AT}><SantaBody /><SantaFreeArm /></g></g>
+      <g ref={bodyRef}><g transform={SANTA_AT}><SantaBody /><g className="santa-back-arm"><SantaFreeArm /></g></g></g>
       <path ref={armRef} fill="none" stroke="#9c1523" strokeWidth="42" strokeLinecap="round" strokeLinejoin="round" />
       <path ref={armLightRef} transform="translate(-1 -4)" fill="none" stroke="#dd3a47" strokeWidth="32" strokeLinecap="round" strokeLinejoin="round" />
       <g ref={handRef}>
@@ -141,6 +156,20 @@ export function SantaBoulier({ onVoice, ...props }: Props) {
         <rect x="-41" y="-27" width="23" height="54" rx="11" fill="#cfd7e8" /><rect x="-41" y="-20" width="23" height="47" rx="11" fill="#fffdf8" />
       </g>
       <g ref={headRef}><SantaHead onVoice={onVoice} /></g>
+      {/* To wipe his forehead, his arm passes in front of his face. */}
+      <g ref={frontArmRef}><g transform={SANTA_AT} className="santa-front-arm"><SantaFreeArm /></g></g>
+      <g transform={`translate(${HEAD[0] + 34} ${HEAD[1] - 92})`}>
+        <circle className="snowball" r="21" fill="#fffdf8" stroke="#cfd7e8" strokeWidth="4" />
+        {SPLASH.map((style, i) => <circle key={i} className="splash" r={4 + (i % 3) * 2} style={style} fill="#fffdf8" />)}
+      </g>
+      <g transform={`translate(${HEAD[0] + 62} ${HEAD[1] - 96})`} className="snores">
+        {[26, 36, 48].map((size, i) => <text key={size} x={i * 26} y={i * -40} fontSize={size} style={{ "--i": i }}>z</text>)}
+      </g>
+      {/* A spotlight on the ball, all the rest in the dark */}
+      <defs><radialGradient id="spot" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="150">
+        <stop offset="0.3" stopColor="#ffe9b0" stopOpacity="0.12" /><stop offset="0.5" stopColor="#040a1c" stopOpacity="0.5" /><stop offset="1" stopColor="#040a1c" />
+      </radialGradient></defs>
+      <g ref={spotRef} className="suspense"><rect x="-2600" y="-1600" width="5200" height="3200" fill="url(#spot)" /></g>
     </g>
   );
   return <Boulier {...props} layout={LAYOUT} back={BACK} front={front} onTurn={onTurn} />;

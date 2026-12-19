@@ -33,3 +33,4 @@ body {
 }
 /* Behind the win screen: the next prize must not show yet. */
 .stage[inert] { opacity: 0; }
+.stage { isolation: isolate; }

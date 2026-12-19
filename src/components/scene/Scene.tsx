@@ -1,9 +1,12 @@
 import { memo, type CSSProperties } from "react";
+import { Sleigh } from "../Sleigh";
 import { Fir } from "./Fir";
-import { Garland } from "./Garland";
+import { Garland, type Lights } from "./Garland";
 import { Mountains } from "./Mountains";
 import { round, seeded } from "./random";
-import { Village } from "./Village";
+import { Special } from "./Special";
+import { Village, WINDOWS_AT } from "./Village";
+import { VillageLife } from "./VillageLife";
 
 const random = seeded(2026);
 
@@ -33,10 +36,37 @@ const stops = (...list: [offset: number, color: string, opacity?: number][]) =>
 
 const MOON = { cx: 618, cy: 262 };
 
+interface Props {
+  open: "welcome" | "win" | null;
+  lights: Lights;
+  /** Number of the sleigh's flight: a new one starts each time it changes; 0 for none yet. */
+  flight: number;
+  /** Balls out in this game, and whether a full card has been won: the village lights up. */
+  drawnCount: number;
+  treeLit: boolean;
+  /** Ball that has just come out, if it is to have its surprise. */
+  ball: number | null;
+}
+
 /** The snowy village at night, behind the game. Where nothing covers it (`open`), the moon leaves room for the title. */
-export const Scene = memo(function Scene({ open }: { open: "welcome" | "win" | null }) {
+export function Scene({ open, lights, flight, drawnCount, treeLit, ball }: Props) {
   return (
     <div className="scene" data-open={open ?? undefined} aria-hidden="true">
+      <Landscape litWindows={open ? WINDOWS_AT.length : WINDOWS_AT.filter((count) => drawnCount >= count).length}
+        treeLit={open !== null || treeLit} />
+      <VillageLife treeLit={open !== null || treeLit} />
+      <Special key={ball} ball={open ? null : ball} />
+      {open === "welcome" ? <div className="flight" data-again="true"><Sleigh /></div>
+        : open === null && flight > 0 && <div key={flight} className="flight"><Sleigh /></div>}
+      <Garland lights={lights} />
+      {FLAKES.map((style, i) => <i key={i} style={style} />)}
+    </div>
+  );
+}
+
+/** Drawn again only when a light goes on. */
+const Landscape = memo(function Landscape({ litWindows, treeLit }: { litWindows: number; treeLit: boolean }) {
+  return (
       <svg className="landscape" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMax slice">
         <defs>
           <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
@@ -73,15 +103,12 @@ export const Scene = memo(function Scene({ open }: { open: "welcome" | "win" | n
         <path d="M0 676Q240 640 520 668T1080 662T1920 660V900H0Z" fill="url(#hill)" />
         {NEAR_WOOD.map((tree) => <Fir key={tree.x} {...tree} lit="#356781" shade="#27506b" snow="#dfe9f8" />)}
         <path d="M0 722Q300 690 640 722T1300 716T1920 722V1000H0Z" fill="#d3dff3" />
-        <Village />
+        <Village litWindows={litWindows} treeLit={treeLit} />
         <path d="M0 760Q190 726 430 752T900 758T1420 750T1920 756V1080H0Z" fill="url(#snow)" />
         {/* Drifts in the foreground */}
         <path d="M0 800Q260 768 560 800T1120 806T1920 796V830Q1300 850 900 826T0 838Z" fill="#fff" opacity="0.55" />
         <Fir x={14} y={792} h={250} lit="#1f5f4a" shade="#134334" snow="#f0f5fd" />
         <Fir x={1912} y={800} h={300} lit="#1f5f4a" shade="#134334" snow="#f0f5fd" />
       </svg>
-      <Garland />
-      {FLAKES.map((style, i) => <i key={i} style={style} />)}
-    </div>
   );
 });

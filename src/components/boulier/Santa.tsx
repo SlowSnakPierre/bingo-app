@@ -125,6 +125,13 @@ export function SantaHead({ onVoice }: { onVoice?: (listener: VoiceListener) => 
       <path d="M-56 -46Q0 -62 56 -46" fill="none" stroke="#cfd7e8" strokeWidth="31" strokeLinecap="round" />
       <path d="M-56 -50Q0 -66 56 -50" fill="none" stroke="#fffdf8" strokeWidth="25" strokeLinecap="round" />
       <g ref={brows}><path className="santa-brows" d="M-33 -29Q-22 -37 -11 -31M11 -31Q22 -37 33 -29" fill="none" stroke="#fffdf8" strokeWidth="7" strokeLinecap="round" /></g>
+      <g className="santa-snow" fill="#fffdf8">
+        <path d="M2 -138C14 -152 52 -146 64 -126C74 -112 66 -98 54 -102C48 -92 38 -96 34 -104C24 -96 14 -104 14 -114C2 -114 -6 -128 2 -138Z" />
+        <path d="M14 -114C14 -104 24 -96 34 -104C38 -96 48 -92 54 -102C66 -98 74 -112 64 -126C62 -112 40 -110 14 -114Z" fill="#cfd7e8" />
+      </g>
+      <g className="santa-sweat" fill="#9fd0f5">{[[-64, -44], [70, -30], [-74, -14]].map(([x, y], i) => (
+        <path key={x} transform={`translate(${x} ${y})`} style={{ "--i": i }} d="M0 -11C5 -3 8 1 8 5A8 8 0 0 1 -8 5C-8 1 -5 -3 0 -11Z" />
+      ))}</g>
       <g className="santa-pompom"><circle cx="107" cy="-50" r="18" fill="#cfd7e8" /><circle cx="105" cy="-53" r="15.5" fill="#fffdf8" /></g>
     </g>
   );
@@ -133,7 +140,7 @@ export function SantaHead({ onVoice }: { onVoice?: (listener: VoiceListener) => 
 /** Santa on his own, waving without end. */
 export function SantaStanding({ onVoice }: { onVoice?: (listener: VoiceListener) => () => void }) {
   return (
-    <svg className="santa santa-standing" data-turning="false" data-reaction="0" viewBox="-190 -440 380 460" aria-hidden="true">
+    <svg className="santa santa-standing" data-turning="false" data-reaction="laugh" viewBox="-190 -440 380 460" aria-hidden="true">
       <ellipse cy="4" rx="126" ry="13" fill="#8ea3cb" opacity="0.5" />
       <SantaBody />
       <g className="santa-resting" transform="scale(-1 1)"><SantaFreeArm /></g>

@@ -2,7 +2,14 @@
 /* Their own layers: the twinkling and the snow never repaint the landscape. */
 .scene svg { position: absolute; width: 100%; will-change: transform; }
 .landscape { height: 100%; }
-.scene .bulb { animation: twinkle 2.8s ease-in-out infinite; }
+.bulb { animation: twinkle 2.8s calc(var(--step) * -0.7s) ease-in-out infinite; }
+[data-lights="running"] .bulb { animation: run 0.84s calc(var(--i) * 0.12s - 4.2s) linear infinite; }
+[data-lights="flashing"] .bulb { animation: flash 0.4s 4 ease-in-out, twinkle 2.8s calc(1.6s + var(--step) * 0.7s) ease-in-out infinite; }
+.scene .flight { position: absolute; left: 0; top: 11vh; width: 17vw; animation: fly 8s linear both; }
+.scene .flight[data-again="true"] { top: 5vh; animation: fly-again 45s 6s linear infinite both; }
+.flight svg { position: static; display: block; overflow: visible; }
+.reindeer { animation: gallop 0.55s ease-in-out infinite; }
+g:nth-of-type(even) > .reindeer { animation-delay: -0.28s; }
 .scene i {
   position: absolute;
   top: -2%;
@@ -14,6 +21,21 @@
   animation: fall linear infinite;
 }
 @keyframes fall { to { transform: translate(var(--drift), 106vh); } }
+.pane { transition: fill 1.2s; }
+.smoke { transform-box: fill-box; transform-origin: 50% 50%; animation: smoke 6s linear infinite; }
+.tree-light { transform-box: fill-box; transform-origin: 50% 50%; animation: spark-up 2.2s ease-in-out infinite; }
+.tree-star { transform-origin: 0 -160px; animation: spark-up 3s ease-in-out infinite; }
+.scene .big-flake { animation: big-flake 4s linear both; }
+.shooting-star { position: absolute; left: 4%; top: 30vh; width: 26vw; height: calc(0.7 * var(--u)); border-radius: 99px; background: linear-gradient(90deg, transparent, #fff6d8 85%, #fff); animation: shoot 1.5s 0.5s ease-in both; }
+@keyframes smoke { 0% { opacity: 0; transform: scale(0.6); } 15% { opacity: 0.55; } 100% { opacity: 0; transform: translate(26px, -84px) scale(2.6); } }
+@keyframes spark-up { 0%, 100% { transform: scale(0.35); opacity: 0.5; } 50% { transform: none; opacity: 1; } }
+@keyframes big-flake { 0% { transform: translateY(-20vh); } 100% { transform: translateY(110vh) rotate(240deg); } }
+@keyframes shoot { 0% { opacity: 0; transform: rotate(-16deg) translateX(-20vw); } 20%, 70% { opacity: 1; } 100% { opacity: 0; transform: rotate(-16deg) translateX(46vw); } }
+@keyframes fly { from { transform: translate(-110%, 8vh) rotate(-5deg); } 50% { transform: translate(42vw, 0); } to { transform: translate(101vw, 5vh) rotate(5deg); } }
+@keyframes fly-again { 0% { transform: translate(-110%, 8vh) rotate(-5deg); } 12% { transform: translate(42vw, 0); } 24%, 100% { transform: translate(101vw, 5vh) rotate(5deg); } }
+@keyframes gallop { 50% { transform: translateY(-5px) rotate(-5deg); } }
+@keyframes run { 0%, 100% { opacity: 0.25; } 15%, 35% { opacity: 1; } 60% { opacity: 0.25; } }
+@keyframes flash { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
 @keyframes twinkle { 50% { opacity: 0.45; } }
 .scene[data-open="welcome"] .moon { transform: translate(960px, -50px); }
 .scene[data-open="win"] .moon { opacity: 0; }

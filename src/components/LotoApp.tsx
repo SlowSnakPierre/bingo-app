@@ -13,8 +13,10 @@ import { CheckModal } from "./CheckModal";
 import { ConfirmModal, type Confirmation } from "./ConfirmModal";
 import { Controls, type Correction } from "./Controls";
 import { CurrentBall } from "./CurrentBall";
+import { reaction, SNOWBALL_AT } from "./boulier/reaction";
 import { SantaBoulier } from "./boulier/SantaBoulier";
 import { Scene } from "./scene/Scene";
+import { BURSTS, NINETY_BURSTS, OPENING } from "./show";
 import { SettingsModal } from "./SettingsModal";
 import { TieModal } from "./TieModal";
 import { Tracks } from "./Tracks";
@@ -26,11 +28,17 @@ const SETTINGS_KEY = "loto.settings";
 /** A press this soon after a ball, a dialog or the end of the automatic draw is a nervous one: no new ball. */
 const CALM = 1000;
 
+/** Santa falls asleep when nobody draws for this long. */
+const SLEEP_AFTER = 60_000;
+/** The sleigh crosses the sky: see scene.css. */
+const FLIGHT_SECONDS = 8;
+
 /** Breath between two numbers of a recall. */
 const RECALL_GAP = 250;
 
-const rollDuration = () =>
-  matchMedia("(prefers-reduced-motion: reduce)").matches ? 300 : 3800;
+/** With the suspense, the drum takes its time. */
+const rollDuration = (suspense: boolean) =>
+  matchMedia("(prefers-reduced-motion: reduce)").matches ? 300 : suspense ? 5200 : 3800;
 
 export default function LotoApp() {
   const [evening, dispatch] = useReducer(reduce, null, () =>
@@ -41,9 +49,11 @@ export default function LotoApp() {
   /** False until the browser lets the sound out: after a first click or key. */
   const [awake, setAwake] = useState(false);
   const [recordedCount, setRecordedCount] = useState(0);
-  const [rolling, setRolling] = useState<{ ball: number; ms: number; phrase: boolean } | null>(null);
+  const [rolling, setRolling] = useState<{ ball: number; ms: number; phrase: boolean; suspense: boolean } | null>(null);
   /** Ball that came out of the drum last, as opposed to one found again after a correction or a reload. */
   const [revealed, setRevealed] = useState<number | null>(null);
+  const [asleep, setAsleep] = useState(false);
+  const [flight, setFlight] = useState(0);
   const [auto, setAuto] = useState(false);
   /** Place in the recall of the drawn balls, while it runs. */
   const [recallIndex, setRecallIndex] = useState<number | null>(null);
@@ -56,8 +66,12 @@ export default function LotoApp() {
   const calmUntil = useRef(0);
   /** Draws left before Santa says something again. */
   const drawsToPhrase = useRef(2);
-  /** Santa congratulates once the fanfare is over, unless the host has already gone on. */
-  const praise = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** Ends the sounds of the win screen. */
+  const stopShow = useRef<() => void>(undefined);
+  /** Draws left before the lights go down again for a ball. */
+  const drawsToSuspense = useRef(5);
+  /** Draws left before the sleigh flies by again. */
+  const drawsToFlight = useRef(6);
 
   const { drawn } = currentGame(evening);
   const definition = currentDefinition(evening);
@@ -119,16 +133,26 @@ export default function LotoApp() {
     const ball = pickBall(drawn);
     if (ball === null) return;
     busy.current = true;
-    const ms = rollDuration();
+    drawsToSuspense.current -= 1;
+    const suspense = drawsToSuspense.current <= 0;
+    if (suspense) drawsToSuspense.current = 6 + Math.floor(Math.random() * 4);
+    const ms = rollDuration(suspense);
     setRecallIndex(null);
     dispatch({ type: "draw", ball });
     // Every two to four draws, at random: at each one, it would tire the room.
     drawsToPhrase.current -= 1;
-    const phrase = ms > 1000 && drawsToPhrase.current <= 0;
+    const phrase = ms > 1000 && !suspense && drawsToPhrase.current <= 0;
     if (phrase) drawsToPhrase.current = 2 + Math.floor(Math.random() * 3);
-    setRolling({ ball, ms, phrase });
+    setRolling({ ball, ms, phrase, suspense });
+    // While the drum turns, there is no number to read.
+    drawsToFlight.current -= 1;
+    if (ms > 1000 && !suspense && drawsToFlight.current <= 0) {
+      setFlight((count) => count + 1);
+      if (settings.effects) sound.sleigh(FLIGHT_SECONDS);
+      drawsToFlight.current = 9 + Math.floor(Math.random() * 5);
+    }
     sound.stopSpeaking();
-    sound.roll(ms / 1000, drawn.length, settings.effects);
+    sound.roll(ms / 1000, drawn.length, settings.effects, suspense);
   }, [drawn, overlay, isOver, sound, settings.effects]);
 
   // The reveal follows a timer, not the animation: a slow canvas never holds up the game.
@@ -146,6 +170,26 @@ export default function LotoApp() {
     return () => clearTimeout(timer);
   }, [rolling, sound, calmDown]);
 
+  useEffect(() => {
+    if (rolling || revealed === null || !settings.effects) return;
+    if (revealed === 90) sound.fireworks(NINETY_BURSTS.map((burst) => burst.at));
+    if (reaction(drawn.length) !== "snowball") return;
+    const timer = setTimeout(() => sound.snowball(), SNOWBALL_AT * 1000);
+    return () => clearTimeout(timer);
+  }, [rolling, revealed, drawn.length, settings.effects, sound]);
+
+  useEffect(() => {
+    if (rolling || overlay || recallIndex !== null) return;
+    const timer = setTimeout(() => {
+      setAsleep(true);
+      if (settings.effects) sound.snore();
+    }, SLEEP_AFTER);
+    return () => {
+      clearTimeout(timer);
+      setAsleep(false);
+    };
+  }, [rolling, overlay, recallIndex, settings.effects, sound]);
+
   const autoRunning = auto && !isEmpty && !isOver;
   useEffect(() => {
     if (!autoRunning || rolling || overlay) return;
@@ -155,6 +199,7 @@ export default function LotoApp() {
 
   const repeat = useCallback(() => {
     const last = shown.at(-1);
+    setAsleep(false);
     if (last && !rolling && recallIndex === null) sound.say(last);
   }, [shown, rolling, recallIndex, sound]);
 
@@ -238,15 +283,16 @@ export default function LotoApp() {
     if (!tier || busy.current) return;
     settle();
     dispatch({ type: "win", track });
+    const big = tier === "fullCard" || tier === "winner";
     setWin({
+      big,
       title: TIER_LABELS[tier],
       group: TRACK_LABELS[track],
       prize: settings.prizes[prizeKey(definition.id, track, tier)] || null,
       undo: () => dispatch({ type: "undoWin", track }),
     });
     sound.stopSpeaking();
-    sound.fanfare();
-    praise.current = setTimeout(() => sound.sayPhrase("win"), 2600);
+    stopShow.current = sound.celebrate(OPENING, big ? BURSTS.map((burst) => burst.at) : []);
   };
 
   const ask = (next: Confirmation) => {
@@ -311,7 +357,9 @@ export default function LotoApp() {
 
   return (
     <>
-      <Scene open={started ? win && "win" : "welcome"} />
+      <Scene open={started ? win && "win" : "welcome"} flight={flight} ball={rolling ? null : revealed}
+        drawnCount={shown.length} treeLit={definition.tracks.some((track) => currentTier(evening, track) === null)}
+        lights={rolling ? "running" : revealed ? "flashing" : "calm"} />
       {started && <main className="stage" inert={win !== null}>
         <header className="top">
           <h1>Le loto de Noël</h1>
@@ -326,7 +374,7 @@ export default function LotoApp() {
           </nav>
         </header>
 
-        <SantaBoulier onVoice={sound.onVoice} balls={inDrum} rollingBall={rolling?.ball ?? null} rollMs={rolling?.ms ?? 0} />
+        <SantaBoulier asleep={asleep} suspense={rolling?.suspense ?? false} onVoice={sound.onVoice} balls={inDrum} rollingBall={rolling?.ball ?? null} rollMs={rolling?.ms ?? 0} />
         <CurrentBall drawn={shown} rolling={rolling !== null} fresh={shown.at(-1) === revealed}
           recall={recallIndex === null || recalled === null ? null
             : { ball: recalled, place: recallIndex + 1, count: recallList.length }} />
@@ -352,7 +400,7 @@ export default function LotoApp() {
           onNewEvening={askNewEvening} />
       )}
       {confirmation && <ConfirmModal confirmation={confirmation} onClose={() => setConfirmation(null)} />}
-      {win && <Celebration win={win} onVoice={sound.onVoice} onClose={() => { clearTimeout(praise.current); setWin(null); }} />}
+      {win && <Celebration win={win} onVoice={sound.onVoice} onClose={() => { stopShow.current?.(); setWin(null); }} />}
       {!started && (
         <Welcome startLabel={drawn.length > 0 ? `Reprendre ${definition.title}` : "Commencer"}
           musicOn={musicOn} onStart={() => {

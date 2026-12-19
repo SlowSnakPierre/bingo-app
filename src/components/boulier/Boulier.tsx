@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { BoulierSimulation, type Layout } from "./simulation";
+import { BoulierSimulation, type Layout, type Point } from "./simulation";
 
 export interface DrumProps {
   /** Balls still in; while rolling, the drawn ball is still among them. */
@@ -13,8 +13,8 @@ interface Props extends DrumProps {
   /** Pictures behind and in front of the cage, in the coordinates of the layout. */
   back: ReactNode;
   front: ReactNode;
-  /** Called on every frame with the angle of the cage. */
-  onTurn: (angle: number) => void;
+  /** Called on every frame with the angle of the cage, and the place of the ball on its way out. */
+  onTurn: (angle: number, leaving: Point | null) => void;
 }
 
 export function Boulier({ balls, rollingBall, rollMs, layout, back, front, onTurn }: Props) {
@@ -35,7 +35,7 @@ export function Boulier({ balls, rollingBall, rollMs, layout, back, front, onTur
       context.setTransform(scale, 0, 0, scale,
         (canvas.width - layout.width * scale) / 2, canvas.height - layout.height * scale);
       simulation.draw(context, scale);
-      onTurn(simulation.turn);
+      onTurn(simulation.turn, simulation.leaving);
       // Nothing is computed while the balls lie still.
       frame = moving ? requestAnimationFrame(tick) : 0;
     };

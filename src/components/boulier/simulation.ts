@@ -32,6 +32,8 @@ const LEAVE_AT = 0.58;
 export class BoulierSimulation {
   /** Angle of the cage, in radians. */
   turn = 0;
+  /** Where the drawn ball is, on its way out of the cage. */
+  leaving: Point | null = null;
   private bodies: Body[] = [];
   private parked: Body | null = null;
   private lastRolled: number | null = null;
@@ -87,6 +89,7 @@ export class BoulierSimulation {
     this.turn += TURN_SPEED * this.stir * dt;
 
     const leaving = this.roll && progress >= LEAVE_AT ? this.bodies.find((b) => b.ball === this.roll!.ball) : undefined;
+    this.leaving = leaving ? [leaving.x, leaving.y] : null;
     let fastest = 0;
     for (this.pending += dt; this.pending >= STEP; this.pending -= STEP) fastest = this.step(this.bodies, leaving ?? null);
     if (leaving && this.roll) this.guide(leaving, this.roll, (progress - LEAVE_AT) / (1 - LEAVE_AT));
