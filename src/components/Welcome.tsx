@@ -1,0 +1,23 @@
+import { SantaStanding } from "./boulier/Santa";
+import { Gift } from "./Gift";
+
+interface Props { startLabel: string; musicOn: boolean; onStart: () => void; onToggleMusic: () => void }
+
+/** Title page, on screen while the guests arrive. */
+export function Welcome({ startLabel, musicOn, onStart, onToggleMusic }: Props) {
+  return (
+    <div className="welcome">
+      <h1>Le loto<br />de Noël</h1>
+      <SantaStanding />
+      <svg className="presents" viewBox="-200 -330 400 350" aria-hidden="true">
+        <Gift x={-80} y={-14} w={150} h={190} paper="cream" />
+        <Gift x={78} y={-8} w={180} h={130} paper="red" />
+        <Gift x={-28} y={8} w={120} h={88} paper="green" />
+      </svg>
+      <div>
+        <button type="button" className="primary" onClick={onStart}>{startLabel}</button>
+        <button type="button" onClick={onToggleMusic}>{musicOn ? "Couper la musique" : "Mettre la musique"}</button>
+      </div>
+    </div>
+  );
+}

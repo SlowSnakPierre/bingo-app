@@ -1,0 +1,64 @@
+.boulier { position: relative; min-width: 0; min-height: 0; }
+.boulier > * { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+/* Santa: he looks at the cage while it turns, then laughs and waves when the ball is out. */
+.santa-eyes { transform-origin: 0 -20px; animation: blink 5s infinite; }
+.santa-look { animation: look 11s infinite; }
+.santa-head { animation: breathe 3.6s ease-in-out infinite; }
+.santa-pompom { transform-origin: 92px -78px; animation: sway 3.6s ease-in-out infinite; }
+.santa-upper-arm { transform: rotate(38deg); }
+.santa-forearm { transform: rotate(83deg); }
+/* On the hip the thumb is towards the body; with the palm to the room, on the other side of the hand. */
+.santa-thumb { transform: scaleY(-1); }
+.santa-closed { opacity: 0; }
+
+.santa[data-turning="true"] .santa-look { animation: none; transform: translate(-3.5px, 0.5px); }
+.santa[data-turning="true"] .santa-pompom { animation-duration: 0.95s; }
+
+/* The ball is out: he laughs and waves, */
+.santa[data-turning="false"][data-reaction="0"] {
+  .santa-head { animation: laugh 2.6s ease-in-out, breathe 3.6s ease-in-out 2.6s infinite; }
+  .santa-upper-arm { animation: raise 2.6s ease-in-out; }
+  .santa-forearm { animation: wave 2.6s ease-in-out; }
+  .santa-thumb { animation: palm 2.6s; }
+  .santa-closed { animation: show 2.6s step-end; }
+  .santa-eye { animation: hide 2.6s step-end; }
+}
+/* On the title and win screens, he never stops waving. */
+.santa-standing { overflow: visible; }
+.santa-standing .santa-upper-arm, .santa-standing .santa-forearm, .santa-standing .santa-thumb { animation-iteration-count: infinite !important; animation-duration: 3.6s !important; }
+.santa-resting .santa-upper-arm, .santa-resting .santa-forearm, .santa-resting .santa-thumb { animation: none !important; }
+/* or winks with a nod, */
+.santa[data-turning="false"][data-reaction="1"] {
+  .santa-head { animation: nod 2.4s ease-in-out, breathe 3.6s ease-in-out 2.4s infinite; }
+  .santa-winking { animation: wink-shut 2.4s step-end; }
+  .santa-winking-eye { animation: wink-open 2.4s step-end; }
+  .santa-brows { animation: lift 2.4s ease-in-out; }
+}
+/* or is amazed and throws his arm up. */
+.santa[data-turning="false"][data-reaction="2"] {
+  .santa-head { animation: amazed 2.4s ease-out, breathe 3.6s ease-in-out 2.4s infinite; }
+  .santa-eye { animation: widen 2.4s ease-out; }
+  .santa-brows { animation: lift 2.4s ease-out; }
+  .santa-upper-arm { animation: raise 2.4s ease-out; }
+  .santa-forearm { animation: throw 2.4s ease-out; }
+  .santa-thumb { animation: palm 2.4s; }
+}
+
+@keyframes blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(0.1); } }
+@keyframes look { 0%, 40%, 62%, 100% { transform: none; } 44%, 58% { transform: translate(3px, 0); } 70%, 84% { transform: translate(-3.5px, 0); } }
+@keyframes breathe { 50% { transform: translateY(2.5px); } }
+@keyframes sway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(7deg); } }
+@keyframes laugh { 0%, 12%, 28%, 44%, 60%, 100% { transform: none; } 20%, 36%, 52% { transform: translateY(-6px) rotate(2deg); } }
+@keyframes raise { 0%, 100% { transform: rotate(38deg); } 16%, 78% { transform: rotate(-12deg); } }
+@keyframes wave { 0%, 100% { transform: rotate(83deg); } 16%, 42%, 68% { transform: rotate(-50deg); } 29%, 55%, 78% { transform: rotate(-88deg); } }
+@keyframes palm { 0%, 5%, 93%, 100% { transform: scaleY(-1); } 12%, 84% { transform: none; } }
+@keyframes show { 0%, 85% { opacity: 0; } 8% { opacity: 1; } }
+@keyframes hide { 0%, 85% { opacity: 1; } 8% { opacity: 0; } }
+@keyframes nod { 0%, 100% { transform: none; } 18%, 62% { transform: rotate(8deg) translateY(2px); } 32% { transform: rotate(8deg) translateY(7px); } 46% { transform: rotate(8deg); } }
+@keyframes wink-shut { 0%, 62% { opacity: 0; } 22% { opacity: 1; } }
+@keyframes wink-open { 0%, 62% { opacity: 1; } 22% { opacity: 0; } }
+@keyframes lift { 0%, 100% { transform: none; } 14%, 70% { transform: translateY(-6px); } }
+@keyframes widen { 0%, 100% { transform: none; } 14%, 70% { transform: scale(1.4); } }
+@keyframes amazed { 0%, 100% { transform: none; } 12% { transform: translateY(-9px) rotate(-3deg); } 24%, 70% { transform: translateY(-5px) rotate(-3deg); } }
+@keyframes throw { 0%, 100% { transform: rotate(83deg); } 14%, 75% { transform: rotate(-66deg); } }

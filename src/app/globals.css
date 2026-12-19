@@ -1,0 +1,35 @@
+:root {
+  --navy: #1b2e58;
+  /* Follows the screen: the same layout on a laptop and on the projector. */
+  --u: min(1vh, 0.5625vw);
+  --title: "Bevan", "Rockwell", serif;
+  --text: "Alegreya Sans", "Segoe UI", sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; }
+ol { list-style: none; padding: 0; }
+body {
+  height: 100dvh;
+  overflow: hidden;
+  color: #fffaf0;
+  background: #081430;
+  font: 500 calc(2.1 * var(--u)) / 1.25 var(--text);
+  font-variant-numeric: lining-nums;
+}
+
+.stage {
+  position: relative;
+  height: 100dvh;
+  padding: calc(5.8 * var(--u)) calc(3 * var(--u)) calc(2.2 * var(--u));
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto auto / 37fr 22fr 41fr;
+  gap: calc(1.7 * var(--u)) calc(2.4 * var(--u));
+}
+.top { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; }
+.top h1 { font: 400 calc(4.4 * var(--u)) / 1 var(--title); text-shadow: 0 calc(0.4 * var(--u)) 0 #a51a28; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before { animation: none !important; }
+}
+/* Behind the win screen: the next prize must not show yet. */
+.stage[inert] { opacity: 0; }

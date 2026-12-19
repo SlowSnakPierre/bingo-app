@@ -1,0 +1,53 @@
+button {
+  padding: calc(1 * var(--u)) calc(1.8 * var(--u)) calc(0.9 * var(--u));
+  border: 0;
+  border-radius: calc(0.8 * var(--u));
+  background: #fffdf7;
+  color: var(--navy);
+  font: 800 calc(2.1 * var(--u)) / 1.1 var(--text);
+  white-space: nowrap;
+  box-shadow: 0 calc(0.45 * var(--u)) 0 #93a6cb;
+  cursor: pointer;
+}
+button:hover:not(:disabled) { filter: brightness(1.06); }
+button:active:not(:disabled) { translate: 0 calc(0.3 * var(--u)); }
+button:disabled { opacity: 0.5; cursor: default; }
+button[aria-pressed="true"] { background: var(--navy); color: #fffaf0; box-shadow: 0 calc(0.45 * var(--u)) 0 #0a1530; }
+button.primary {
+  padding: calc(1.2 * var(--u)) calc(2.8 * var(--u));
+  background: linear-gradient(#d93544, #b01c2b);
+  color: #fffaf0;
+  font: 400 calc(2.5 * var(--u)) / 1.1 var(--title);
+  box-shadow: 0 calc(0.6 * var(--u)) 0 #6d0c18, 0 calc(1.2 * var(--u)) calc(1.4 * var(--u)) rgb(50 65 110 / 0.4);
+}
+button.primary:disabled { opacity: 1; background: #c98a92; box-shadow: 0 calc(0.6 * var(--u)) 0 #a16c76; }
+button.quiet { padding-inline: calc(1.1 * var(--u)); background: none; box-shadow: none; font-size: calc(1.95 * var(--u)); }
+button.quiet:hover:not(:disabled) { background: rgb(27 46 88 / 0.12); }
+:focus-visible { outline: calc(0.35 * var(--u)) solid #ffb92e; outline-offset: 2px; }
+
+.controls { grid-column: 1 / -1; display: flex; align-items: center; gap: calc(1.3 * var(--u)); }
+.secondary { margin-left: auto; display: flex; }
+#corrections {
+  inset: auto calc(3 * var(--u)) calc(9 * var(--u)) auto;
+  padding: calc(1 * var(--u));
+  border: 0;
+  border-radius: calc(1 * var(--u));
+  background: #fffdf7;
+  box-shadow: 0 calc(1.2 * var(--u)) calc(4 * var(--u)) rgb(10 25 60 / 0.45);
+}
+#corrections button { display: block; width: 100%; text-align: left; }
+
+/* The games of the evening, as tickets. */
+.top nav { display: flex; gap: calc(1 * var(--u)); }
+.top nav button {
+  padding-inline: calc(2.6 * var(--u));
+  border-radius: 0;
+  box-shadow: none;
+  background: #4d6797;
+  color: #fff;
+  mask: radial-gradient(circle calc(0.8 * var(--u)) at 0 50%, transparent 97%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle calc(0.8 * var(--u)) at 100% 50%, transparent 97%, #000) right / 51% 100% no-repeat;
+}
+.top nav button[aria-pressed="true"] { background: #ffdb8a; color: #6b0f1c; }
+.top nav button:disabled { opacity: 1; }
+.top nav button:focus-visible { outline-offset: calc(-0.6 * var(--u)); outline-color: #6b0f1c; }
