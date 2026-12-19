@@ -1,5 +1,6 @@
 import { buzzer, createStage, fanfare, jingle, trombone, type Stage } from "./effects";
 import { evenGain } from "./evenGain";
+import { Music } from "./music";
 
 /** Decoded at a low rate, which is enough to know its level. */
 async function measure(blob: Blob): Promise<number> {
@@ -16,11 +17,14 @@ interface Ready { url: string; gain: number }
 
 /** Songs fetched ahead, for a weak connection. */
 const AHEAD = 3;
+/** Low enough to talk over, while the players sign up. */
+const BACKGROUND = 0.45;
 
 export class BlindTestSound {
   private context: AudioContext | null = null;
   private stage: Stage | null = null;
   private player: HTMLAudioElement | null = null;
+  private music: Music | null = null;
   private gain: GainNode | null = null;
   /** Songs already fetched, by place: the next one is always ready. */
   private readonly songs = new Map<number, Promise<Ready | null>>();
@@ -38,9 +42,12 @@ export class BlindTestSound {
     this.player.loop = true;
     this.gain = context.createGain();
     context.createMediaElementSource(this.player).connect(this.gain).connect(even);
+    this.music = new Music(context, context.destination);
+    void this.music.load();
     const awake = () => {
       if (context.state !== "running") return;
       onAwake();
+      this.music?.start();
       if (this.wanted) void this.player?.play().catch(() => undefined);
     };
     context.addEventListener("statechange", awake);
@@ -49,6 +56,11 @@ export class BlindTestSound {
 
   wake(): void {
     void this.context?.resume();
+  }
+
+  /** Christmas music while waiting, never during the songs to guess. */
+  background(on: boolean): void {
+    this.music?.setVolume(on ? BACKGROUND : 0);
   }
 
   private song(index: number): Promise<Ready | null> {
@@ -111,11 +123,12 @@ export class BlindTestSound {
   buzz(voice: number): void { if (this.stage) buzzer(this.stage, voice); }
   right(): void { if (this.stage) jingle(this.stage); }
   wrong(): void { if (this.stage) trombone(this.stage); }
-  podium(): void { if (this.stage) fanfare(this.stage, 0.3); }
+  podium(): void { if (this.stage) fanfare(this.stage, 0.3); this.music?.duck(5); }
 
   close(): void {
     this.reset();
+    this.music?.close();
     void this.context?.close();
-    this.context = this.stage = this.player = this.gain = null;
+    this.context = this.stage = this.player = this.gain = this.music = null;
   }
 }

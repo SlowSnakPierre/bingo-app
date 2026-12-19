@@ -29,6 +29,7 @@ export function BlindTest() {
   const { view, online } = useLive<LiveView>("/api/blindtest/events");
   const [sound] = useState(() => new BlindTestSound());
   const [awake, setAwake] = useState(false);
+  const [music, setMusic] = useState(true);
   const [editing, setEditing] = useState(false);
   const [problem, setProblem] = useState<"start" | "song" | null>(null);
   const [starting, setStarting] = useState(false);
@@ -52,6 +53,10 @@ export function BlindTest() {
   const first = answering?.id ?? null;
   const waiting = view?.queue.slice(1).flatMap((id) => view.players.find((player) => player.id === id)?.name ?? []) ?? [];
   const voice = answering ? answering.name.length * 3 + answering.name.charCodeAt(0) : 0;
+
+  const waitingRoom = phase === "lobby" || phase === "over";
+  useEffect(() => sound.background(waitingRoom && music), [sound, waitingRoom, music]);
+  const musicOn = awake && music;
 
   const playSong = useCallback(async (place: number, total: number) => {
     setProblem((await sound.play(place, total)) ? null : "song");
@@ -96,6 +101,7 @@ export function BlindTest() {
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
       const actions: Record<string, () => void> = {
         f: toggleFullscreen,
+        ...(waitingRoom && { n: () => setMusic(!musicOn) }),
         ...(phase === "reveal" && { " ": () => order({ type: "next" }) }),
         ...(phase === "buzzed" && {
           "1": () => order({ type: "right", points: 1 }), "2": () => order({ type: "right", points: 2 }), "0": () => order({ type: "wrong" }),
@@ -114,7 +120,7 @@ export function BlindTest() {
       removeEventListener("keydown", onKey);
       removeEventListener("keyup", onKeyUp);
     };
-  }, [phase, confirmation]);
+  }, [phase, waitingRoom, musicOn, confirmation]);
 
   const winners = view?.players.slice(0, 3) ?? [];
   const last = view !== null && index + 1 >= view.count;
@@ -201,6 +207,7 @@ export function BlindTest() {
               })}>Terminer</button>
             </>}
             {phase === "over" && <button type="button" className="quiet" onClick={() => order({ type: "lobby" })}>Changer les réglages</button>}
+            {waitingRoom && <button type="button" className="quiet" onClick={() => setMusic(!musicOn)}>{musicOn ? "Couper la musique" : "Mettre la musique"}</button>}
             <button type="button" className="quiet" onClick={toggleFullscreen}>Plein écran</button>
             <Link className="quiet" href="/">Menu</Link>
           </div>

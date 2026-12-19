@@ -53,6 +53,7 @@ Le premier qui buzze coupe la musique et répond à voix haute. Les autres peuve
 | 2 | Titre et artiste, 2 points |
 | 0 | Raté : au suivant dans la file, ou la musique reprend sans ce joueur |
 | Espace | Chanson suivante |
+| N | Couper ou remettre la musique d'attente (inscription et podium) |
 | F | Plein écran |
 
 ## Les voix (ElevenLabs)
