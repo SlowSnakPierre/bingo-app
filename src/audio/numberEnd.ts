@@ -17,7 +17,7 @@ export function numberEnd(samples: Float32Array, rate: number): number | null {
     let length = 0;
     while (i + length < levels.length && levels[i + length]! < quiet) length++;
     // A run up to the last sample is the end of the file, not a pause.
-    if (length > longest && length >= 10 && i + length < levels.length) {
+    if (length > longest && length >= 6 && i + length < levels.length) {
       longest = length;
       end = i / 100;
     }

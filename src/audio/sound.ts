@@ -24,7 +24,7 @@ export class Sound {
   private context: AudioContext | null = null;
   private output: GainNode | null = null;
   private voiceMeter: AnalyserNode | null = null;
-  private voiceListener: VoiceListener | null = null;
+  private readonly voiceListeners = new Set<VoiceListener>();
   private stage: Stage | null = null;
   private music: Music | null = null;
   private musicVolume = 0;
@@ -154,11 +154,11 @@ export class Sound {
     this.followVoice(source, context.currentTime + seconds);
   }
 
-  /** One listener at a time; returns how to stop listening. */
+  /** Returns how to stop listening. */
   onVoice = (listener: VoiceListener): (() => void) => {
-    this.voiceListener = listener;
+    this.voiceListeners.add(listener);
     return () => {
-      this.voiceListener = null;
+      this.voiceListeners.delete(listener);
     };
   };
 
@@ -174,7 +174,9 @@ export class Sound {
         requestAnimationFrame(frame);
       }
       // Another number may already be speaking: it then has its own loop.
-      if (talking || this.speaking === source || !this.speaking) this.voiceListener?.(talking ? level : 0);
+      if (talking || this.speaking === source || !this.speaking) {
+        for (const listener of this.voiceListeners) listener(talking ? level : 0);
+      }
     };
     requestAnimationFrame(frame);
   }
