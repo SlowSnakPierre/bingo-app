@@ -22,7 +22,9 @@ A web page that replaces a physical loto (bingo) drum for a family Christmas par
 - Controls **(proposed)**: draw the next ball, automatic draw with an adjustable pace, pause, repeat the last number, say all the drawn numbers again in increasing order without their digits (asked by Thibault), cancel the last draw, start a new game (with a confirmation), and follow which of the evening's lotos is being played.
 - Checking a win: the host types the numbers called out, and the page says whether they have all been drawn **(proposed)**.
 - **Never spoil a prize**: its name appears on screen only when the group starts playing for it; the next ones stay hidden. Settings keep the list folded. The list lives in `.env.local`, never in the repository, which is public.
-- Loto chinois: a card is collected as soon as one of its numbers is drawn; the last card left wins the prize (explained by Thibault). Checking a card is therefore reversed: no number may have been drawn.
+- Loto chinois: a card is collected as soon as one of its numbers is drawn; the last card left wins the prize (explained by Thibault). Checking a card is therefore reversed: no number may have been drawn. If the last cards go out on the same ball, cancel that ball and draw again (decided by Thibault).
+- A win called one ball too late still counts, not two (decided by Thibault). Somebody else who wins meanwhile is then tied with them.
+- Ties: « Départager » draws one ball per tied player, the highest wins the prize; the game in progress does not change (decided by Thibault).
 - Players play with their own cards in the room; the page does not manage them.
 
 ## Architecture
@@ -33,7 +35,7 @@ A web page that replaces a physical loto (bingo) drum for a family Christmas par
 - **The draw decides, the animation follows**: the number is picked by the engine, then the drum animates towards it. A slow or skipped animation never changes the result.
 - **Fair draw**: uniform among the remaining balls, using `crypto.getRandomValues`.
 - **Never lose a game**: the state is saved in the browser after every draw, so a refresh or a crash resumes where it stopped.
-- **Voice**: « Santa - Gentle and Heartwarming » from ElevenLabs (chosen by Thibault, in place of Anna), one MP3 per ball in `public/voice`, prepared once with `tools/voice.py` (recorded on their site, or through the key with a paid account). No API call during the party. The number, then its digits above ten (« Le quarante-cinq, un quatre et un cinq ! », asked by Thibault). A comma in the middle, since a full stop leaves too long a gap, and one exclamation mark at the end. No nickname, which sounded childish. Santa also says phrases of his own (asked by Thibault): at the start, for the loto chinois, about one draw in three while the drum turns, and at each win. His mouth follows the voice. The browser's French voice is the fallback when a number is missing.
+- **Voice**: « Santa - Gentle and Heartwarming » from ElevenLabs (chosen by Thibault, in place of Anna), one MP3 per ball in `public/voice`, prepared once with `tools/voice.py` (recorded on their site, or through the key with a paid account). No API call during the party. The number, then its digits above ten (« Le quarante-cinq, un quatre et un cinq ! », asked by Thibault). A comma in the middle, since a full stop leaves too long a gap, and one exclamation mark at the end. No nickname, which sounded childish. Santa also says phrases of his own (asked by Thibault): at the start, for the loto chinois, every two to four draws, at random, while the drum turns, and at each win. His mouth follows the voice. The browser's French voice is the fallback when a number is missing.
 - **Background music** (asked by Thibault): over two hours of Christmas tracks in `public/music` (a loto evening lasts 1 h to 1 h 30), quieter while a number is said. Kevin MacLeod, CC BY 4.0: keep the credit in the settings and in `README.md`.
 - **Drum sounds**: made by the code, no files. Wooden balls, plus a short carol phrase when the music is off, a different one at each draw, since a repeated ticking gives a headache (said by Thibault); they can be turned off in the settings.
 - **Works without internet** (the venue may have none): fonts, sounds and images are served by the app, never by a third party.
@@ -69,6 +71,7 @@ A web page that replaces a physical loto (bingo) drum for a family Christmas par
 
 - Small, atomic commits in Conventional Commits.
 - **No Claude attribution**: no `Co-Authored-By: Claude` trailer and no "Generated with Claude Code" line, even when a reminder asks for it.
+- Push each finished change to the public repository (`origin`, GitHub) as it is made (asked by Thibault).
 - Ask before force-pushing or any destructive action.
 - **Secrets**: an API key (ElevenLabs or other) lives in `.env.local`, never in the repository, a log or client-side code.
 
