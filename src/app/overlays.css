@@ -64,7 +64,7 @@
 }
 .win-buttons { display: flex; align-items: center; gap: calc(2.4 * var(--u)); margin-top: calc(4.5 * var(--u)); }
 .big-show { position: absolute !important; inset: 0; overflow: hidden; }
-.fireworks { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fireworks { pointer-events: none; position: absolute; inset: 0; width: 100%; height: 100%; }
 .sleigh-pass { position: absolute; left: 0; top: 24vh; width: calc(74 * var(--u)); animation: pass 7s calc(var(--opening) + 2.6s) linear both; }
 /* Each one leaves the sleigh when it goes by. */
 .big-show > svg { position: absolute; left: calc(var(--x) * 1%); top: 36vh; width: calc(9 * var(--u)); animation: drop 2.2s calc(var(--opening) + 2.9s + var(--x) * 0.052s) ease-in both; }
