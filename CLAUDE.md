@@ -14,7 +14,7 @@ A web page that replaces a physical loto (bingo) drum for a family Christmas par
 - **Show** (chosen by Thibault): the present shakes and opens at each win; a full card adds fireworks and the sleigh, driven by an elf since Santa is at the drum. During the draws, rarely and at random: the sleigh crosses the sky, or the lights go down on the ball. Windows light up as the balls come out, the tree after a full card. Santa wipes his forehead, gets a snowball, or falls asleep after a minute. Surprises for 7, 24, 25 and 90. All of it stays behind the numbers and the buttons.
 - **Stack**: Next.js.
 - It must offer everything needed to run a normal loto from start to finish.
-- **Other games of the evening** (asked by Thibault): a blind test with the phones as buzzers, and a karaoke, which must cost nothing (no subscription, no paid video). The menu is at `/`, the loto at `/loto`, the blind test at `/blindtest`.
+- **Other games of the evening** (asked by Thibault): a blind test with the phones as buzzers. The karaoke will probably be done on YouTube or Spotify, outside this page (said by Thibault): nothing to build for it. The menu is at `/`, the loto at `/loto`, the blind test at `/blindtest`.
 
 ## Game rules
 
