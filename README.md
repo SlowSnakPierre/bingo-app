@@ -4,6 +4,7 @@ Les jeux d'une soirée en famille, à projeter sur grand écran :
 
 - **Le loto** : un boulier animé tire les boules de 1 à 90, les annonce et garde le tableau des boules sorties.
 - **Le blind test** : les téléphones des invités servent de buzzers.
+- **Le quiz** : des questions de culture générale à quatre réponses, chacun répond sur son téléphone.
 
 ## Le jour J
 
@@ -55,6 +56,22 @@ Le premier qui buzze coupe la musique et répond à voix haute. Les autres peuve
 | Espace | Chanson suivante |
 | N | Couper ou remettre la musique d'attente (inscription et podium) |
 | F | Plein écran |
+
+## Le quiz
+
+Même principe que le blind test pour les téléphones (`pnpm phones`, puis le code à scanner) : les joueurs déjà inscrits dans un jeu passent à l'autre sans rien faire.
+
+1. Choisir le nombre de manches, le temps pour répondre et les thèmes, puis « Commencer ».
+2. La question et ses quatre réponses s'affichent, tout le monde répond en même temps. Seule la première réponse compte.
+3. La bonne réponse apparaît quand tout le monde a répondu ou à la fin du temps : 100 points, et jusqu'à 50 de plus pour les rapides.
+
+| Touche | Action |
+| --- | --- |
+| Espace | Montrer la réponse, puis question suivante |
+| N | Couper ou remettre la musique |
+| F | Plein écran |
+
+Les questions sont dans `src/quiz/questions.json` : question, bonne réponse, trois mauvaises, anecdote. Aucune connexion internet n'est nécessaire, et une question déjà posée ne revient que si le thème est épuisé.
 
 ## Les voix (ElevenLabs)
 

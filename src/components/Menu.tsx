@@ -9,6 +9,7 @@ import { Scene } from "./scene/Scene";
 const GAMES = [
   { href: "/loto", title: "Le loto", paper: "red" },
   { href: "/blindtest", title: "Le blind test", paper: "green" },
+  { href: "/quiz", title: "Le quiz", paper: "cream" },
 ] as const;
 
 /** First page: the games of the evening, one present each. */

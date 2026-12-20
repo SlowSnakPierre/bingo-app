@@ -155,3 +155,13 @@ export function trombone(stage: Stage): void {
     for (const [step, volume] of [[0, 0.16], [12, 0.05]] as const) tone(stage, { pitch: hertz(note + step), at: i * 0.26, length: i === 2 ? 0.9 : 0.3, volume, type: "sawtooth" });
   });
 }
+
+/** A new question: two bells. */
+export function chime(stage: Stage): void {
+  [79, 84].forEach((note, i) => musicBox(stage, note, i * 0.14, 0.16));
+}
+
+/** One of the last seconds to answer; the last one is higher. */
+export function tick(stage: Stage, last: boolean): void {
+  tone(stage, { pitch: hertz(last ? 84 : 72), at: 0, length: 0.12, volume: 0.14, type: "triangle" });
+}

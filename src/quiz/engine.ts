@@ -1,0 +1,174 @@
+/** Rules of the quiz, apart from the network and the screens. Everybody answers at the same time. */
+import { alreadyPlayed, type Item, type Setup } from "@/room/pick";
+import { addScore, join, rankOf, ranking, withoutPoints, type Join, type Player } from "@/room/players";
+
+export interface Question extends Item {
+  text: string;
+  /** In the order shown. */
+  choices: string[];
+  /** Place of the right answer among the choices. */
+  right: number;
+  note: string;
+}
+
+export interface QuizSetup extends Setup { seconds: number }
+
+export interface Quiz extends QuizSetup {
+  players: Player[];
+  questions: Question[];
+  /** Questions already asked in the earlier games of the evening. */
+  asked: Item["source"][];
+  index: number;
+  phase: "lobby" | "question" | "reveal" | "over";
+  /** When the question appeared, in milliseconds. */
+  since: number;
+  /** By player: the first answer counts. */
+  answers: Record<string, { choice: number; after: number }>;
+  /** Points won on the question, once the answer is shown. */
+  gains: Record<string, number>;
+}
+
+export type PlayerAction = ({ type: "join" } & Join) | { type: "answer"; id: string; index: number; choice: number; now: number };
+
+export type HostAction =
+  | { type: "setup"; setup: Partial<QuizSetup> }
+  | { type: "start"; questions: Question[]; now: number }
+  /** Time is up, or everybody has answered; `index` keeps a late order from closing the next question. */
+  | { type: "reveal"; index: number }
+  | { type: "next"; now: number }
+  | { type: "finish" }
+  | { type: "score"; id: string; by: number }
+  | { type: "remove"; id: string }
+  | { type: "lobby" };
+
+export const SECONDS = [10, 20, 30] as const;
+export const POINTS = 100;
+/** For an immediate answer; nothing is left of it at the end of the time. */
+export const SPEED_BONUS = 50;
+/** For an answer sent at the last moment, on a slow Wi-Fi. */
+const GRACE = 600;
+
+export const newQuiz = (): Quiz => ({
+  players: [], rounds: 15, genres: null, seconds: 20, questions: [], asked: [], index: 0, phase: "lobby", since: 0, answers: {}, gains: {},
+});
+
+export const alreadyAsked = (state: Quiz): Item["source"][] => alreadyPlayed(state.asked, state.questions, state.index);
+
+const points = (after: number, seconds: number): number =>
+  POINTS + Math.round(SPEED_BONUS * Math.max(0, 1 - after / (seconds * 1000)));
+
+const ask = (index: number, now: number): Pick<Quiz, "phase" | "index" | "since" | "answers" | "gains"> =>
+  ({ phase: "question", index, since: now, answers: {}, gains: {} });
+
+const without = <T>(record: Record<string, T>, id: string): Record<string, T> =>
+  Object.fromEntries(Object.entries(record).filter(([key]) => key !== id));
+
+const renamed = <T>(record: Record<string, T>, from: string, to: string): Record<string, T> =>
+  Object.fromEntries(Object.entries(record).map(([key, value]) => [key === from ? to : key, value]));
+
+export function reduce(state: Quiz, action: PlayerAction | HostAction): Quiz {
+  switch (action.type) {
+    case "join": {
+      const joined = join(state.players, action);
+      if (!joined) return state;
+      const { players, replaced } = joined;
+      return replaced === null ? { ...state, players }
+        : { ...state, players, answers: renamed(state.answers, replaced, action.id), gains: renamed(state.gains, replaced, action.id) };
+    }
+    case "answer": {
+      const after = action.now - state.since;
+      if (state.phase !== "question" || action.index !== state.index || state.answers[action.id] || after > state.seconds * 1000 + GRACE) return state;
+      if (!state.questions[state.index]!.choices[action.choice] || !state.players.some((player) => player.id === action.id)) return state;
+      return { ...state, answers: { ...state.answers, [action.id]: { choice: action.choice, after } } };
+    }
+    case "setup":
+      return state.phase === "lobby" ? { ...state, ...action.setup } : state;
+    case "start":
+      if (action.questions.length === 0) return state;
+      return { ...state, asked: alreadyAsked(state), questions: action.questions, players: withoutPoints(state.players), ...ask(0, action.now) };
+    case "reveal": {
+      if (state.phase !== "question" || action.index !== state.index) return state;
+      const { right } = state.questions[state.index]!;
+      const gains = Object.fromEntries(Object.entries(state.answers)
+        .filter(([, { choice }]) => choice === right).map(([id, { after }]) => [id, points(after, state.seconds)]));
+      return { ...state, phase: "reveal", gains, players: state.players.map((player) => ({ ...player, score: player.score + (gains[player.id] ?? 0) })) };
+    }
+    case "next":
+      if (state.phase !== "reveal") return state;
+      return state.index + 1 >= state.questions.length ? { ...state, phase: "over" } : { ...state, ...ask(state.index + 1, action.now) };
+    case "finish":
+      return state.phase === "lobby" ? state : { ...state, phase: "over" };
+    case "score":
+      return { ...state, players: addScore(state.players, action.id, action.by) };
+    case "remove":
+      return {
+        ...state, players: state.players.filter((player) => player.id !== action.id),
+        answers: without(state.answers, action.id), gains: without(state.gains, action.id),
+      };
+    case "lobby":
+      return {
+        ...newQuiz(), rounds: state.rounds, genres: state.genres, seconds: state.seconds, asked: alreadyAsked(state),
+        players: withoutPoints(state.players),
+      };
+  }
+}
+
+/** What the big screen receives. The right answer is only there once it is shown: the room sees this screen. */
+export interface HostView extends QuizSetup {
+  phase: Quiz["phase"];
+  players: (Player & { connected: boolean; answered: boolean; gain: number })[];
+  index: number;
+  count: number;
+  question: Pick<Question, "genre" | "text" | "choices"> | null;
+  /** Milliseconds left to answer. */
+  left: number;
+  solution: {
+    right: number;
+    note: string;
+    /** How many players gave each answer. */
+    tally: number[];
+  } | null;
+}
+
+export function hostView(state: Quiz, connected: (id: string) => boolean, now: number): HostView {
+  const question = state.phase === "question" || state.phase === "reveal" ? state.questions[state.index]! : null;
+  const answers = Object.values(state.answers);
+  return {
+    phase: state.phase, rounds: state.rounds, genres: state.genres, seconds: state.seconds,
+    players: ranking(state.players).map((player) => ({
+      ...player, connected: connected(player.id), answered: player.id in state.answers, gain: state.gains[player.id] ?? 0,
+    })),
+    index: state.index,
+    count: state.questions.length,
+    question: question && { genre: question.genre, text: question.text, choices: question.choices },
+    left: state.phase === "question" ? Math.max(0, state.since + state.seconds * 1000 - now) : 0,
+    solution: question && state.phase === "reveal" ? {
+      right: question.right, note: question.note,
+      tally: question.choices.map((_, choice) => answers.filter((answer) => answer.choice === choice).length),
+    } : null,
+  };
+}
+
+/** What a phone receives: the right answer only once the big screen shows it. */
+export interface PlayerView {
+  phase: Quiz["phase"];
+  index: number;
+  choices: string[];
+  right: number | null;
+  me: { name: string; score: number; rank: number; choice: number | null; gain: number } | null;
+}
+
+export function playerView(state: Quiz, id: string): PlayerView {
+  const me = state.players.find((player) => player.id === id);
+  const question = state.phase === "question" || state.phase === "reveal" ? state.questions[state.index]! : null;
+  return {
+    phase: state.phase,
+    index: state.index,
+    choices: question?.choices ?? [],
+    right: question && state.phase === "reveal" ? question.right : null,
+    me: me ? {
+      name: me.name, score: me.score, rank: rankOf(me, state.players),
+      choice: state.answers[id]?.choice ?? null, gain: state.gains[id] ?? 0,
+    } : null,
+  };
+}

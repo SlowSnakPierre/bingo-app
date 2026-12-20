@@ -14,7 +14,7 @@ A web page that replaces a physical loto (bingo) drum for a family Christmas par
 - **Show** (chosen by Thibault): the present shakes and opens at each win; a full card adds fireworks and the sleigh, driven by an elf since Santa is at the drum. During the draws, rarely and at random: the sleigh crosses the sky, or the lights go down on the ball. Windows light up as the balls come out, the tree after a full card. Santa wipes his forehead, gets a snowball, or falls asleep after a minute. Surprises for 7, 24, 25 and 90. All of it stays behind the numbers and the buttons.
 - **Stack**: Next.js.
 - It must offer everything needed to run a normal loto from start to finish.
-- **Other games of the evening** (asked by Thibault): a blind test with the phones as buzzers. The karaoke will probably be done on YouTube or Spotify, outside this page (said by Thibault): nothing to build for it. The menu is at `/`, the loto at `/loto`, the blind test at `/blindtest`.
+- **Other games of the evening** (asked by Thibault): a blind test with the phones as buzzers. The karaoke will probably be done on YouTube or Spotify, outside this page (said by Thibault): nothing to build for it. The menu is at `/`, the loto at `/loto`, the blind test at `/blindtest`, the general-knowledge quiz at `/quiz` (asked by Thibault).
 
 ## Game rules
 
@@ -37,10 +37,16 @@ A web page that replaces a physical loto (bingo) drum for a family Christmas par
 - The host chooses the number of rounds and the genres (asked by Thibault); the rounds are shared between the genres, and a song already heard in the evening comes back last.
 - A player who comes back, even from another phone, finds their points again with their name.
 
+## Quiz rules **(proposed)**
+
+- Four choices, everybody answers at the same time on their phone, first answer only. Right: 100 points, plus up to 50 for speed; points show only with the answer.
+- The host chooses rounds, time and themes. At least 3000 questions (asked by Thibault), each with one indisputable answer that does not go out of date, and nothing that spoils Santa Claus for the children.
+- The players follow from one phone game to the other without signing up again.
+
 ## Architecture
 
 - **No backend, no database, no accounts, no hosting**: one page, run locally by one host, on one screen.
-- **The blind test is the one exception**: the Next.js server of the same computer holds its state (`src/blindtest/store.ts`, saved in `.blindtest.json`) and sends it live to the phones over the local Wi-Fi, without internet. `src/proxy.ts` lets the phones open the buzzer only, never the prizes or the answers. The songs are 30-second extracts from the public Deezer API, fetched while playing, or all before the party with `pnpm songs` into `.extracts/` (asked by Thibault), never in the repository and deleted afterwards with `pnpm songs off`. `src/blindtest/catalogue.ts` holds only track numbers and names, 1571 songs (about 1500 wished by Thibault). MP3 files of the host, in `blindtest/<genre>/`, never in the repository, are added to them and still work offline.
+- **The games on phones are the one exception**: the Next.js server of the same computer holds their state (`src/room/store.ts`, saved in `.evening.json`) and sends it live to the phones over the local Wi-Fi, without internet. `src/proxy.ts` lets the phones open their own page only, never the prizes or the answers. Each game is a pure engine (`src/blindtest`, `src/quiz`); what they share is in `src/room`. The songs are 30-second extracts from the public Deezer API, fetched while playing, or all before the party with `pnpm songs` into `.extracts/` (asked by Thibault), never in the repository and deleted afterwards with `pnpm songs off`. `src/blindtest/catalogue.ts` holds only track numbers and names, 1571 songs (about 1500 wished by Thibault). MP3 files of the host, in `blindtest/<genre>/`, never in the repository, are added to them and still work offline.
 - **The game engine is pure TypeScript**, separate from React: draw, cancel, win check, reset. The components display its state and send it actions.
 - **One source of truth**: the drawn balls, in order. The last ball, the remaining balls and the board are derived from it, never stored separately.
 - **The draw decides, the animation follows**: the number is picked by the engine, then the drum animates towards it. A slow or skipped animation never changes the result.

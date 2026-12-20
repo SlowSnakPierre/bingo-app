@@ -1,12 +1,12 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { renderSVG } from "uqr";
-import type { HostView } from "@/blindtest/engine";
+import type { Player } from "@/room/players";
 
 /** How to join: the code to scan, the address to type, and the names as they come in. */
-export function Lobby({ players, onRemove, children }: { players: HostView["players"]; onRemove: (id: string) => void; children: ReactNode }) {
+export function Lobby({ players, onRemove, children }: { players: readonly (Player & { connected: boolean })[]; onRemove: (id: string) => void; children: ReactNode }) {
   const [url, setUrl] = useState<string | null | undefined>(undefined);
   useEffect(() => {
-    void fetch("/api/blindtest/address").then((response) => response.json())
+    void fetch("/api/address").then((response) => response.json())
       .then((answer: { url: string | null }) => setUrl(answer.url), () => setUrl(null));
   }, []);
   return (

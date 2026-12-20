@@ -1,0 +1,42 @@
+import { useEffect, useState } from "react";
+
+const WARNED = 5;
+
+interface Props {
+  /** Milliseconds left when the question appears. */
+  left: number;
+  seconds: number;
+  onTick: (last: boolean) => void;
+  onEnd: () => void;
+}
+
+/** Time left to answer, for one question: shown afresh at the next one. */
+export function Countdown({ left, seconds, onTick, onEnd }: Props) {
+  const [total] = useState(left);
+  const [remaining, setRemaining] = useState(Math.ceil(left / 1000));
+  useEffect(() => {
+    const end = performance.now() + total;
+    let shown = Math.ceil(total / 1000);
+    const timer = setInterval(() => {
+      const now = Math.max(0, Math.ceil((end - performance.now()) / 1000));
+      if (now === shown) return;
+      shown = now;
+      setRemaining(now);
+      if (now === 0) {
+        clearInterval(timer);
+        onEnd();
+      } else if (now <= WARNED) onTick(now === 1);
+    }, 50);
+    return () => clearInterval(timer);
+  }, [total, onTick, onEnd]);
+  return (
+    <div className="countdown" data-short={remaining <= WARNED} role="timer">
+      <svg viewBox="-60 -60 120 120" aria-hidden="true">
+        <circle r="52" fill="#0c1c3a" stroke="#fffdf7" strokeWidth="5" />
+        <circle className="countdown-ring" r="44" fill="none" strokeWidth="9" pathLength="100"
+          style={{ animationDuration: `${seconds}s`, animationDelay: `${total / 1000 - seconds}s` }} />
+      </svg>
+      <strong>{remaining}</strong>
+    </div>
+  );
+}

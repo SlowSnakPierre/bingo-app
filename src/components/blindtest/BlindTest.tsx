@@ -6,16 +6,18 @@ import { BlindTestSound } from "@/audio/blindTestSound";
 import type { HostAction, HostView } from "@/blindtest/engine";
 import { SantaStanding } from "../boulier/Santa";
 import { ConfirmModal, type Confirmation } from "../ConfirmModal";
-import { Fireworks } from "../Fireworks";
 import { toggleFullscreen } from "../fullscreen";
 import { Present } from "../Present";
+import { Lobby } from "../room/Lobby";
+import { Podium } from "../room/Podium";
+import { Ranking } from "../room/Ranking";
+import { countChosen, Setup } from "../room/Setup";
+import { useGameSound, useKeys } from "../room/useHost";
+import { useLive } from "../room/useLive";
 import { Scene } from "../scene/Scene";
-import { BURSTS } from "../show";
-import { Lobby } from "./Lobby";
-import { Ranking } from "./Ranking";
-import { Setup } from "./Setup";
-import { useLive } from "./useLive";
 
+/** Volume of the Christmas music while the players sign up: low enough to talk over. */
+const BACKGROUND = 0.45;
 /** As many names as fit on two lines. */
 const WAITING = 5;
 
@@ -28,25 +30,13 @@ const order = (action: HostAction | { type: "start" }) =>
 export function BlindTest() {
   const { view, online } = useLive<LiveView>("/api/blindtest/events");
   const [sound] = useState(() => new BlindTestSound());
-  const [awake, setAwake] = useState(false);
+  const awake = useGameSound(sound);
   const [music, setMusic] = useState(true);
   const [editing, setEditing] = useState(false);
   const [problem, setProblem] = useState<"start" | "song" | null>(null);
   const [starting, setStarting] = useState(false);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const before = useRef<{ phase: HostView["phase"] | null; first: string | null }>({ phase: null, first: null });
-
-  useEffect(() => {
-    sound.prepare(() => setAwake(true));
-    const wake = () => sound.wake();
-    addEventListener("click", wake);
-    addEventListener("keyup", wake);
-    return () => {
-      removeEventListener("click", wake);
-      removeEventListener("keyup", wake);
-      sound.close();
-    };
-  }, [sound]);
 
   const phase = view?.phase ?? null, index = view?.index ?? 0, count = view?.count ?? 0;
   const answering = view?.players.find((player) => player.id === view.queue[0]) ?? null;
@@ -55,7 +45,7 @@ export function BlindTest() {
   const voice = answering ? answering.name.length * 3 + answering.name.charCodeAt(0) : 0;
 
   const waitingRoom = phase === "lobby" || phase === "over";
-  useEffect(() => sound.background(waitingRoom && music), [sound, waitingRoom, music]);
+  useEffect(() => sound.background(waitingRoom && music ? BACKGROUND : 0), [sound, waitingRoom, music]);
   const musicOn = awake && music;
 
   const playSong = useCallback(async (place: number, total: number) => {
@@ -86,7 +76,7 @@ export function BlindTest() {
     if (phase === "over" && previous !== null) sound.podium();
   }, [phase, first, index, count, voice, sound, playSong]);
 
-  const available = Object.entries(view?.library ?? {}).reduce((sum, [genre, songs]) => sum + (view?.genres?.includes(genre) ?? true ? songs : 0), 0);
+  const available = view ? countChosen(view.library, view.genres) : 0;
   const canStart = available > 0 && (view?.players.length ?? 0) > 0 && !starting;
   const start = async () => {
     setStarting(true);
@@ -95,46 +85,29 @@ export function BlindTest() {
     setProblem(response?.ok ? null : "start");
   };
 
-  useEffect(() => {
-    if (confirmation) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
-      const actions: Record<string, () => void> = {
-        f: toggleFullscreen,
-        ...(waitingRoom && { n: () => setMusic(!musicOn) }),
-        ...(phase === "reveal" && { " ": () => order({ type: "next" }) }),
-        ...(phase === "buzzed" && {
-          "1": () => order({ type: "right", points: 1 }), "2": () => order({ type: "right", points: 2 }), "0": () => order({ type: "wrong" }),
-        }),
-      };
-      const action = actions[event.key.toLowerCase()];
-      // Space must not press the focused button as well.
-      if (action || event.key === " ") event.preventDefault();
-      action?.();
-    };
-    // A button is pressed by Space when the key comes back up.
-    const onKeyUp = (event: KeyboardEvent) => { if (event.key === " ") event.preventDefault(); };
-    addEventListener("keydown", onKey);
-    addEventListener("keyup", onKeyUp);
-    return () => {
-      removeEventListener("keydown", onKey);
-      removeEventListener("keyup", onKeyUp);
-    };
-  }, [phase, waitingRoom, musicOn, confirmation]);
+  useKeys({
+    f: toggleFullscreen,
+    ...(waitingRoom && { n: () => setMusic(!musicOn) }),
+    ...(phase === "reveal" && { " ": () => void order({ type: "next" }) }),
+    ...(phase === "buzzed" && {
+      "1": () => void order({ type: "right", points: 1 }), "2": () => void order({ type: "right", points: 2 }), "0": () => void order({ type: "wrong" }),
+    }),
+  }, confirmation !== null);
 
-  const winners = view?.players.slice(0, 3) ?? [];
   const last = view !== null && index + 1 >= view.count;
 
   return (
     <>
       <Scene open="win" lights={phase === "playing" ? "running" : "calm"} flight={0} drawnCount={0} treeLit ball={null} />
-      <main className="blind" data-phase={phase ?? undefined}>
+      <main className="game" data-phase={phase ?? undefined}>
         <header>
           <h1>Le blind test de Noël</h1>
           {phase !== "lobby" && phase !== "over" && view && <p>{view.genre}<i>·</i>Manche <strong>{index + 1}</strong> sur {view.count}</p>}
         </header>
 
-        {view && phase === "lobby" && <Lobby players={view.players} onRemove={(id) => void order({ type: "remove", id })}><Setup rounds={view.rounds} genres={view.genres} library={view.library} onOrder={(action) => void order(action)} /></Lobby>}
+        {view && phase === "lobby" && <Lobby players={view.players} onRemove={(id) => void order({ type: "remove", id })}>
+          <Setup title="Genres" rounds={view.rounds} genres={view.genres} library={view.library} onChange={(setup) => void order({ type: "setup", setup })} />
+        </Lobby>}
 
         {view && phase !== "lobby" && phase !== "over" && (
           <div className="round">
@@ -157,27 +130,12 @@ export function BlindTest() {
                   : <Present key={index} opening={0} />}
               </div>
             </div>
-            <Ranking players={view.players} editing={editing} onOrder={(action) => void order(action)} />
+            <Ranking players={view.players} editing={editing} step={1}
+              onScore={(id, by) => void order({ type: "score", id, by })} onRemove={(id) => void order({ type: "remove", id })} />
           </div>
         )}
 
-        {view && phase === "over" && (
-          <div className="podium">
-            <Fireworks bursts={BURSTS} />
-            {[1, 0, 2].map((place) => {
-              const player = winners[place];
-              if (!player) return null;
-              // Players level on points stand on the same step.
-              const rank = 1 + winners.filter((other) => other.score > player.score).length;
-              return (
-                <section key={player.id} data-place={rank}>
-                  <header><h2>{player.name}</h2><p>{player.score} {player.score > 1 ? "points" : "point"}</p></header>
-                  <div>{rank}</div>
-                </section>
-              );
-            })}
-          </div>
-        )}
+        {view && phase === "over" && <Podium players={view.players} />}
 
         <footer className="controls">
           {(phase === "lobby" || phase === "over") && (

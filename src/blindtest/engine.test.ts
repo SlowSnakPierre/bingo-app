@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { alreadyHeard, hostView, newBlindTest, parseSong, pickSongs, playerView, reduce, type Song, type BlindTest, type HostAction, type PlayerAction } from "./engine";
+import { alreadyHeard, hostView, newBlindTest, parseSong, playerView, reduce, type Song, type BlindTest, type HostAction, type PlayerAction } from "./engine";
+import { pick as pickItems } from "@/room/pick";
 
 const play = (...actions: (PlayerAction | HostAction)[]): BlindTest => actions.reduce(reduce, newBlindTest());
 const join = (id: string, name = id): PlayerAction => ({ type: "join", id, name });
@@ -76,7 +77,7 @@ describe("views", () => {
 
 describe("choice of songs", () => {
   const library = [...Array(10)].map((_, i) => song("Rock", i)).concat([...Array(3)].map((_, i) => song("Disco", 100 + i)), song("Noël", 200));
-  const pick = (rounds: number, genres: string[] | null, heard: number[] = []) => pickSongs(library, { rounds, genres }, heard, (items) => [...items]);
+  const pick = (rounds: number, genres: string[] | null, heard: number[] = []) => pickItems(library, { rounds, genres }, heard, (items) => [...items]);
 
   it("shares the rounds between the genres, and completes with those that have more", () => {
     const count = (songs: Song[], genre: string) => songs.filter((one) => one.genre === genre).length;

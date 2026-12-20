@@ -1,0 +1,61 @@
+import { useState, type FormEvent } from "react";
+import type { PhoneView } from "@/app/api/player/events/route";
+import { NAME_LENGTH } from "@/room/players";
+import { useLive } from "../room/useLive";
+import { Buzzer } from "./Buzzer";
+import { QuizPad } from "./QuizPad";
+
+const ID_KEY = "player.id", NAME_KEY = "player.name";
+
+/** Kept by the phone: after a refresh or a nap, the player finds their points again. */
+function playerId(): string {
+  const saved = localStorage.getItem(ID_KEY);
+  if (saved) return saved;
+  // crypto.randomUUID() does not exist on a page opened without https.
+  const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  localStorage.setItem(ID_KEY, id);
+  return id;
+}
+
+const post = (body: object) => fetch("/api/player", { method: "POST", body: JSON.stringify(body), keepalive: true });
+
+/** Page of the guests: their name once, then whatever the game on the big screen needs. */
+export function Phone() {
+  const [id] = useState(playerId);
+  const { view, online } = useLive<PhoneView>(`/api/player/events?id=${id}`);
+  const [name, setName] = useState(() => localStorage.getItem(NAME_KEY) ?? "");
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const join = (event: FormEvent) => {
+    event.preventDefault();
+    localStorage.setItem(NAME_KEY, name);
+    post({ type: "join", id, name }).then(
+      (response) => setProblem(response.ok ? null : "Ce nom est déjà pris, choisis-en un autre."),
+      () => setProblem("Pas de réponse : vérifie que tu es sur le bon Wi-Fi."),
+    );
+  };
+
+  if (!view) return <main className="phone"><p className="phone-status">Connexion…</p></main>;
+  if (!view.me) return (
+    <main className="phone">
+      <h1>La soirée de Noël</h1>
+      <form onSubmit={join}>
+        <label>
+          Ton prénom ou celui de ton équipe
+          <input value={name} maxLength={NAME_LENGTH} autoComplete="off" required onChange={(event) => setName(event.target.value)} />
+        </label>
+        {problem && <p role="alert">{problem}</p>}
+        <button type="submit" className="primary">Jouer</button>
+      </form>
+    </main>
+  );
+
+  // On the way down, not on release: every instant counts.
+  const press = (action: object) => {
+    navigator.vibrate?.(60);
+    void post({ ...action, id }).catch(() => undefined);
+  };
+  return view.game === "quiz"
+    ? <QuizPad view={view} me={view.me} online={online} onAnswer={(choice) => press({ type: "answer", index: view.index, choice })} />
+    : <Buzzer view={view} me={view.me} online={online} onBuzz={() => press({ type: "buzz" })} />;
+}

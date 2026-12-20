@@ -1,0 +1,39 @@
+import { rankOf, type Player } from "@/room/players";
+
+/** As many as the panel can show without scrolling. */
+const SHOWN = 11;
+
+interface Props {
+  /** `gain`: points just won. */
+  players: readonly (Player & { connected: boolean; out?: boolean; gain?: number })[];
+  editing: boolean;
+  /** Points added or removed by one press. */
+  step: number;
+  onScore: (id: string, by: number) => void;
+  onRemove: (id: string) => void;
+}
+
+export function Ranking({ players, editing, step, onScore, onRemove }: Props) {
+  const hidden = players.length - SHOWN;
+  return (
+    <section className="ranking" data-editing={editing} aria-label="Classement">
+      <h2>Classement</h2>
+      <ol>
+        {(editing ? players : players.slice(0, SHOWN)).map((player) => (
+          <li key={player.id} data-out={player.out} data-away={!player.connected}>
+            <b>{rankOf(player, players)}</b>
+            <span>{player.name}{!player.connected && <small> (déconnecté)</small>}</span>
+            {!editing && Boolean(player.gain) && <em>+{player.gain}</em>}
+            {editing && <button type="button" aria-label={`Retirer des points à ${player.name}`} onClick={() => onScore(player.id, -step)}>−</button>}
+            <strong>{player.score}</strong>
+            {editing && <>
+              <button type="button" aria-label={`Ajouter des points à ${player.name}`} onClick={() => onScore(player.id, step)}>+</button>
+              <button type="button" aria-label={`Retirer ${player.name} du jeu`} onClick={() => onRemove(player.id)}>×</button>
+            </>}
+          </li>
+        ))}
+      </ol>
+      {!editing && hidden > 0 && <p>et {hidden} {hidden === 1 ? "autre" : "autres"}</p>}
+    </section>
+  );
+}

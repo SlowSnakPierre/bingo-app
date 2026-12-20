@@ -1,0 +1,149 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { QuizSound } from "@/audio/quizSound";
+import { SECONDS, type HostAction, type HostView } from "@/quiz/engine";
+import { SantaStanding } from "../boulier/Santa";
+import { ConfirmModal, type Confirmation } from "../ConfirmModal";
+import { toggleFullscreen } from "../fullscreen";
+import { Lobby } from "../room/Lobby";
+import { Podium } from "../room/Podium";
+import { Ranking } from "../room/Ranking";
+import { Choice, countChosen, Setup } from "../room/Setup";
+import { useLive } from "../room/useLive";
+import { useGameSound, useKeys } from "../room/useHost";
+import { Scene } from "../scene/Scene";
+import { Countdown } from "./Countdown";
+
+type LiveView = HostView & { library: Record<string, number> };
+
+/** Volumes of the Christmas music: while waiting, and under the questions. */
+const WAITING = 0.45, THINKING = 0.18;
+/** Everybody has answered: time to see one's own answer leave. */
+const ALL_IN = 900;
+const POINTS_STEP = 50;
+
+const order = (action: Exclude<HostAction, { type: "start" | "next" }> | { type: "start" } | { type: "next" }) =>
+  void fetch("/api/quiz/host", { method: "POST", body: JSON.stringify(action) });
+
+/** Big screen of the quiz. The state comes from the server of this computer, which also receives the answers. */
+export function Quiz() {
+  const { view, online } = useLive<LiveView>("/api/quiz/events");
+  const [sound] = useState(() => new QuizSound());
+  const awake = useGameSound(sound);
+  const [music, setMusic] = useState(true);
+  const [editing, setEditing] = useState(false);
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const before = useRef<HostView["phase"] | null>(null);
+
+  const phase = view?.phase ?? null, index = view?.index ?? 0;
+  const waitingRoom = phase === "lobby" || phase === "over", musicOn = awake && music;
+  useEffect(() => sound.background(music ? (waitingRoom ? WAITING : THINKING) : 0), [sound, waitingRoom, music]);
+
+  useEffect(() => {
+    const previous = before.current;
+    before.current = phase;
+    if (previous === null) return;
+    if (phase === "question") sound.question();
+    if (phase === "reveal") sound.right();
+    if (phase === "over") sound.podium();
+  }, [phase, index, sound]);
+
+  const reveal = useCallback(() => order({ type: "reveal", index }), [index]);
+  const tick = useCallback((last: boolean) => sound.tick(last), [sound]);
+
+  const present = view?.players.filter((player) => player.connected) ?? [];
+  const answered = view?.players.filter((player) => player.answered).length ?? 0;
+  const allIn = phase === "question" && present.length > 0 && present.every((player) => player.answered);
+  useEffect(() => {
+    if (!allIn) return;
+    const timer = setTimeout(reveal, ALL_IN);
+    return () => clearTimeout(timer);
+  }, [allIn, reveal]);
+
+  const available = view ? countChosen(view.library, view.genres) : 0;
+  const toggleMusic = () => setMusic(!musicOn);
+  const last = view !== null && index + 1 >= view.count;
+
+  useKeys({
+    f: toggleFullscreen,
+    n: toggleMusic,
+    ...(phase === "question" && { " ": reveal }),
+    ...(phase === "reveal" && { " ": () => order({ type: "next" }) }),
+  }, confirmation !== null);
+
+  return (
+    <>
+      <Scene open="win" lights={phase === "question" ? "running" : "calm"} flight={0} drawnCount={0} treeLit ball={null} />
+      <main className="game quiz" data-phase={phase ?? undefined}>
+        <header>
+          <h1>Le quiz de Noël</h1>
+          {view?.question && <p>{view.question.genre}<i>·</i>Question <strong>{index + 1}</strong> sur {view.count}</p>}
+        </header>
+
+        {view && phase === "lobby" && (
+          <Lobby players={view.players} onRemove={(id) => order({ type: "remove", id })}>
+            <Setup title="Thèmes" rounds={view.rounds} genres={view.genres} library={view.library} onChange={(setup) => order({ type: "setup", setup })}>
+              <Choice title="Temps pour répondre" name="seconds" values={SECONDS} value={view.seconds} unit=" s"
+                onChange={(seconds) => order({ type: "setup", setup: { seconds } })} />
+            </Setup>
+          </Lobby>
+        )}
+
+        {view?.question && (
+          <div className="round">
+            <div className="question" key={index}>
+              <h2>{view.question.text}</h2>
+              <ol>
+                {view.question.choices.map((choice, i) => (
+                  <li key={choice} data-choice={i} data-right={view.solution ? view.solution.right === i : undefined}>
+                    <b>{"ABCD"[i]}</b>
+                    <span>{choice}</span>
+                    {view.solution && <small>{view.solution.tally[i]}</small>}
+                  </li>
+                ))}
+              </ol>
+              <p className="note" data-shown={view.solution !== null}>{view.solution?.note}</p>
+            </div>
+            {phase === "question" ? (
+              <aside>
+                <Countdown key={index} left={view.left} seconds={view.seconds} onTick={tick} onEnd={reveal} />
+                <p><strong>{answered}</strong> {answered > 1 ? "réponses" : "réponse"} sur {Math.max(present.length, answered)}</p>
+                <SantaStanding />
+              </aside>
+            ) : (
+              <Ranking players={view.players} editing={editing} step={POINTS_STEP}
+                onScore={(id, by) => order({ type: "score", id, by })} onRemove={(id) => order({ type: "remove", id })} />
+            )}
+          </div>
+        )}
+
+        {view && phase === "over" && <Podium players={view.players} />}
+
+        <footer className="controls">
+          {waitingRoom && view && (
+            <button type="button" className="primary" disabled={available === 0 || view.players.length === 0} onClick={() => order({ type: "start" })}>
+              {phase === "over" ? "Rejouer" : "Commencer"}
+            </button>
+          )}
+          {view && phase === "lobby" && <p>{Math.min(view.rounds, available)} manches, parmi {available} questions</p>}
+          {phase === "question" && <button type="button" onClick={reveal}>Montrer la réponse</button>}
+          {phase === "reveal" && <button type="button" className="primary" onClick={() => order({ type: "next" })}>{last ? "Voir le podium" : "Question suivante"}</button>}
+          {view && !online && <p className="warning">Connexion perdue avec le jeu…</p>}
+          <div className="secondary">
+            {phase === "reveal" && <button type="button" className="quiet" aria-pressed={editing} onClick={() => setEditing(!editing)}>{editing ? "Fermer la correction" : "Corriger ou retirer"}</button>}
+            {!waitingRoom && <button type="button" className="quiet" onClick={() => setConfirmation({
+              title: "Terminer le quiz ?", detail: "On passe au podium avec les points actuels.", action: "Voir le podium", run: () => order({ type: "finish" }),
+            })}>Terminer</button>}
+            {phase === "over" && <button type="button" className="quiet" onClick={() => order({ type: "lobby" })}>Changer les réglages</button>}
+            <button type="button" className="quiet" onClick={toggleMusic}>{musicOn ? "Couper la musique" : "Mettre la musique"}</button>
+            <button type="button" className="quiet" onClick={toggleFullscreen}>Plein écran</button>
+            <Link className="quiet" href="/">Menu</Link>
+          </div>
+        </footer>
+      </main>
+      {confirmation && <ConfirmModal confirmation={confirmation} onClose={() => setConfirmation(null)} />}
+    </>
+  );
+}

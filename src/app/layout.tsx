@@ -11,7 +11,8 @@ import "./tracks.css";
 import "./controls.css";
 import "./overlays.css";
 import "./boulier.css";
-import "./blindtest.css";
+import "./games.css";
+import "./quiz.css";
 
 export const metadata: Metadata = { title: "La soirée de Noël" };
 
