@@ -57,5 +57,5 @@ export function Phone() {
   };
   return view.game === "quiz"
     ? <QuizPad view={view} me={view.me} online={online} onAnswer={(choice) => press({ type: "answer", index: view.index, choice })} />
-    : <Buzzer view={view} me={view.me} online={online} onBuzz={() => press({ type: "buzz" })} />;
+    : <Buzzer view={view} me={view.me} online={online} onBuzz={() => press({ type: "buzz" })} onGuess={(guess) => press({ type: "guess", ...guess })} />;
 }

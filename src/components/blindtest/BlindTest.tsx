@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BlindTestSound } from "@/audio/blindTestSound";
-import type { HostAction, HostView } from "@/blindtest/engine";
+import { ANSWER_SECONDS, type HostAction, type HostView } from "@/blindtest/engine";
 import { SantaStanding } from "../boulier/Santa";
 import { ConfirmModal, type Confirmation } from "../ConfirmModal";
 import { toggleFullscreen } from "../fullscreen";
@@ -20,6 +20,8 @@ import { Scene } from "../scene/Scene";
 const BACKGROUND = 0.45;
 /** As many names as fit on two lines. */
 const WAITING = 5;
+/** Answers kept on screen. */
+const TRIES = 4;
 
 type LiveView = HostView & { library: Record<string, number>; offline: boolean };
 
@@ -76,6 +78,13 @@ export function BlindTest() {
     if (phase === "over" && previous !== null) sound.podium();
   }, [phase, first, index, count, voice, sound, playSong]);
 
+  // Nobody keeps the room waiting.
+  useEffect(() => {
+    if (phase !== "buzzed" || first === null) return;
+    const timer = setTimeout(() => void order({ type: "pass", id: first }), ANSWER_SECONDS * 1000);
+    return () => clearTimeout(timer);
+  }, [phase, first]);
+
   const available = view ? countChosen(view.library, view.genres) : 0;
   const canStart = available > 0 && (view?.players.length ?? 0) > 0 && !starting;
   const start = async () => {
@@ -89,11 +98,9 @@ export function BlindTest() {
     f: toggleFullscreen,
     ...(waitingRoom && { n: () => setMusic(!musicOn) }),
     ...(phase === "reveal" && { " ": () => void order({ type: "next" }) }),
-    ...(phase === "buzzed" && {
-      "1": () => void order({ type: "right", points: 1 }), "2": () => void order({ type: "right", points: 2 }), "0": () => void order({ type: "wrong" }),
-    }),
   }, confirmation !== null);
 
+  const tries = view?.tries.slice(-TRIES) ?? [], won = view?.tries.at(-1)?.points ?? 0;
   const last = view !== null && index + 1 >= view.count;
 
   return (
@@ -115,13 +122,14 @@ export function BlindTest() {
               {phase === "playing" && <p className="call">Buzzez dès que vous reconnaissez&nbsp;!</p>}
               {phase === "buzzed" && answering && (
                 <div className="answering" key={answering.id}>
-                  <p>À toi de répondre</p>
+                  <p>Écris ta réponse sur ton téléphone</p>
                   <h2>{answering.name}</h2>
-                  <svg viewBox="0 0 400 14" aria-hidden="true"><rect width="400" height="14" rx="7" fill="#0c1c3a" opacity="0.5" /><rect className="answer-time" width="400" height="14" rx="7" fill="#ffd45e" /></svg>
+                  <svg viewBox="0 0 400 14" aria-hidden="true"><rect width="400" height="14" rx="7" fill="#0c1c3a" opacity="0.5" /><rect className="answer-time" style={{ animationDuration: `${ANSWER_SECONDS}s` }} width="400" height="14" rx="7" fill="#ffd45e" /></svg>
                   {waiting.length > 0 && <p className="waiting">Ensuite : {waiting.slice(0, WAITING).map((name) => <b key={name}>{name}</b>)}{waiting.length > WAITING && `+ ${waiting.length - WAITING}`}</p>}
                 </div>
               )}
-              {phase === "reveal" && <p className="call">{answering ? <>Bravo <strong>{answering.name}</strong>&nbsp;!</> : "C’était…"}</p>}
+              {phase === "reveal" && <p className="call">{answering ? <>Bravo <strong>{answering.name}</strong>, {won} {won > 1 ? "points" : "point"}&nbsp;!</> : "C’était…"}</p>}
+              {tries.length > 0 && <ul className="tries">{tries.map(({ name, text, points }) => <li key={name} data-right={points > 0}><b>{name}</b> « {text} »</li>)}</ul>}
               <div className="round-scene">
                 <div className="dancer"><SantaStanding /></div>
                 <div className="notes" aria-hidden="true">{["♪", "♫", "♪", "♬", "♫"].map((note, i) => <i key={i} style={{ "--i": i }}>{note}</i>)}</div>
@@ -145,11 +153,7 @@ export function BlindTest() {
           )}
           {phase === "lobby" && <p>{Math.min(view?.rounds ?? 0, available)} manches, parmi {available} chansons{view?.offline && ", sans Internet"}</p>}
           {phase === "playing" && <button type="button" onClick={() => order({ type: "reveal" })}>Personne ne trouve</button>}
-          {phase === "buzzed" && <>
-            <button type="button" className="primary" onClick={() => order({ type: "right", points: 1 })}>Bonne réponse, 1 point</button>
-            <button type="button" className="primary" onClick={() => order({ type: "right", points: 2 })}>Titre et artiste, 2 points</button>
-            <button type="button" onClick={() => order({ type: "wrong" })}>Raté</button>
-          </>}
+          {phase === "buzzed" && first && <button type="button" onClick={() => order({ type: "pass", id: first })}>Passer son tour</button>}
           {phase === "reveal" && <button type="button" className="primary" onClick={() => order({ type: "next" })}>{last ? "Voir le podium" : "Chanson suivante"}</button>}
           {problem === "start" && (phase === "lobby" || phase === "over") && <p className="warning">Pas d’Internet : les chansons n’arrivent pas.</p>}
           {problem === "song" && phase === "playing" && <p className="warning">
