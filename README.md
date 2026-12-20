@@ -36,7 +36,7 @@ La liste des lots n'est pas dans le dépôt, pour ne rien dévoiler aux invités
 
 ## Le blind test
 
-1. Une seule fois, si le jeu tourne dans WSL : `pnpm phones` laisse les téléphones entrer (Windows demande une autorisation). `pnpm phones off` referme l'accès.
+1. Une seule fois, si le jeu tourne dans WSL : `pnpm phones` laisse les téléphones entrer (Windows demande une autorisation). `pnpm phones off` referme l'accès. Si un téléphone n'ouvre pas la page, `pnpm phones check` dit ce qui bloque, sans rien changer.
 2. L'ordinateur et les téléphones se mettent sur le même Wi-Fi ; chacun scanne le code affiché et entre son nom.
 3. Choisir le nombre de manches et les genres, puis « Commencer ».
 
