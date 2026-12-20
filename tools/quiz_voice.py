@@ -34,8 +34,8 @@ CUT_LIST = FOLDER / "decoupes.json"
 PAUSE = "\n\n[long pause]\n\n"
 # The tone is said again now and then, so that it does not fade along the way.
 TONE_EVERY = 15
-# Characters in a text, unless told otherwise.
-LONGEST = 12_200
+# Characters in a text, unless told otherwise: the site takes 10 000 at once.
+LONGEST = 9_900
 SOUNDS = (".mp3", ".wav", ".m4a")
 # Of the recordings, once decoded to be listened to.
 RATE = 16_000

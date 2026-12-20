@@ -92,7 +92,7 @@ Les phrases se changent dans `tools/voice.py`.
 
 Le Père Noël lit la question et ses quatre réponses quand elles ont été enregistrées ; le temps pour répondre démarre après la lecture. Le quiz pose d'abord les questions enregistrées, donc quelques textes suffisent.
 
-1. `pnpm quiz-voice text` écrit les textes dans `.voice/questions/` (environ 90 questions chacun, tous les thèmes mélangés ; `pnpm quiz-voice text 9000` les raccourcit si le site les refuse).
+1. `pnpm quiz-voice text` écrit les textes dans `.voice/questions/` (environ 75 questions chacun, tous les thèmes mélangés ; `pnpm quiz-voice text 9000` les raccourcit si le site les refuse).
 2. Sur le site d'ElevenLabs, même voix et même modèle que pour le loto : coller un texte, générer, télécharger.
 3. Mettre les enregistrements dans `.voice/questions/`, quel que soit leur nom, puis `pnpm quiz-voice split` : le programme les écoute, les reconnaît, les découpe, et signale les questions à refaire. Les fichiers vont dans `public/questions`.
 
