@@ -5,6 +5,7 @@
 """Santa reads the questions of the quiz: from ElevenLabs, once, then without internet.
 
   pnpm quiz-voice text               write the texts to paste on the ElevenLabs site, in .voice/questions/
+  pnpm quiz-voice text 9000          the same, with at most 9000 characters in each
   pnpm quiz-voice split              cut every MP3 put in that folder, whatever its name, into the game's files
   pnpm quiz-voice fetch VOICE_ID 1 5 with a paid account and its key: record texts 1 to 5, then cut them
 
@@ -29,11 +30,13 @@ from voice import MODEL, ROOT, TONE, call
 
 FOLDER = ROOT / ".voice/questions"
 GAME = ROOT / "public/questions"
+CUT_LIST = FOLDER / "decoupes.json"
 PAUSE = "\n\n[long pause]\n\n"
 # The tone is said again now and then, so that it does not fade along the way.
 TONE_EVERY = 15
-# What the site accepts at once, whatever the model.
-LONGEST = 4900
+# Characters in a text, unless told otherwise.
+LONGEST = 12_200
+SOUNDS = (".mp3", ".wav", ".m4a")
 # Of the recordings, once decoded to be listened to.
 RATE = 16_000
 # Share of the letters that must be recognised: names are often misspelt.
@@ -57,15 +60,17 @@ def questions() -> dict[str, str]:
     return said
 
 
-def write_texts() -> None:
+def write_texts(longest: int = LONGEST) -> None:
     FOLDER.mkdir(parents=True, exist_ok=True)
-    if any(FOLDER.glob("texte-*.txt")):
-        sys.exit(f"Les textes existent déjà dans {FOLDER} : les refaire changerait ceux déjà enregistrés.")
+    if any(file.suffix.lower() in SOUNDS and file.name not in already_cut() for file in FOLDER.iterdir()):
+        sys.exit("Il y a des enregistrements à découper d'abord : pnpm quiz-voice split")
+    for old in FOLDER.glob("texte-*.txt"):
+        old.unlink()
     texts: list[list[str]] = [[]]
     for said, name in questions().items():
         if (GAME / f"{name}.ogg").exists():
             continue
-        if len(script([*texts[-1], said])) > LONGEST:
+        if len(script([*texts[-1], said])) > longest:
             texts.append([])
         texts[-1].append(said)
     for number, lines in enumerate(texts, 1):
@@ -147,19 +152,23 @@ def cut(sound: np.ndarray, heard: Heard, lines: list[str]) -> list[tuple[float, 
     return [piece if abs(pace / usual - 1) < STEADY else None for piece, pace in zip(pieces, paces)]
 
 
+def already_cut() -> dict[str, int]:
+    """Name and size of the recordings already in the game."""
+    return json.loads(CUT_LIST.read_text()) if CUT_LIST.exists() else {}
+
+
 def split() -> None:
     from faster_whisper import WhisperModel
     from imageio_ffmpeg import get_ffmpeg_exe
 
     texts = {file.stem: read_text(file) for file in sorted(FOLDER.glob("texte-*.txt"))}
-    recordings = sorted(file for file in FOLDER.iterdir() if file.suffix.lower() in (".mp3", ".wav", ".m4a"))
+    recordings = sorted(file for file in FOLDER.iterdir() if file.suffix.lower() in SOUNDS)
     if not texts or not recordings:
         sys.exit(f"Il faut les textes et leurs enregistrements dans {FOLDER}.")
     GAME.mkdir(parents=True, exist_ok=True)
     names = questions()
     vocabulary = {name: set(words(" ".join(lines))) for name, lines in texts.items()}
-    done_list = FOLDER / "decoupes.json"
-    done: dict[str, int] = json.loads(done_list.read_text()) if done_list.exists() else {}
+    done = already_cut()
     model = None
     for source in recordings:
         if done.get(source.name) == source.stat().st_size:
@@ -188,7 +197,7 @@ def split() -> None:
             if piece is None:
                 print(f"    à refaire : {line}")
         done[source.name] = source.stat().st_size
-        done_list.write_text(json.dumps(done))
+        CUT_LIST.write_text(json.dumps(done))
     ready = sum(file.stem in names.values() for file in GAME.glob("*.ogg"))
     print(f"{ready} questions sur {len(names)} ont leur voix.")
 
@@ -209,6 +218,8 @@ if __name__ == "__main__":
     match sys.argv[1:]:
         case ["text"]:
             write_texts()
+        case ["text", longest] if longest.isdigit():
+            write_texts(int(longest))
         case ["split"]:
             split()
         case ["fetch", voice, first, last] if first.isdigit() and last.isdigit():
