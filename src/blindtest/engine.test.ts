@@ -89,6 +89,11 @@ it("shows the room what was typed, until the next song", () => {
   expect(([{ type: "reveal" }, { type: "next" }] as HostAction[]).reduce(reduce, wrong).tries).toEqual([]);
 });
 
+it("keeps the settings from one game to the next", () => {
+  const state = play({ type: "setup", setup: { rounds: 5, seconds: 45 } }, join("a"), start, { type: "finish" }, { type: "lobby" });
+  expect(state).toMatchObject({ phase: "lobby", rounds: 5, seconds: 45 });
+});
+
 describe("choice of songs", () => {
   const library = [...Array(10)].map((_, i) => song("Rock", i)).concat([...Array(3)].map((_, i) => song("Disco", 100 + i)), song("Noël", 200));
   const pick = (rounds: number, genres: string[] | null, heard: number[] = []) => pickItems(library, { rounds, genres }, heard, (items) => [...items]);

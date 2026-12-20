@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BlindTestSound } from "@/audio/blindTestSound";
 import { WAITING_VOLUME } from "@/audio/gameSound";
-import { ANSWER_SECONDS, type HostAction, type HostView } from "@/blindtest/engine";
+import { SECONDS, type HostAction, type HostView } from "@/blindtest/engine";
 import { SantaStanding } from "../boulier/Santa";
 import { ConfirmModal, type Confirmation } from "../ConfirmModal";
 import { toggleFullscreen } from "../fullscreen";
@@ -12,7 +12,7 @@ import { Present } from "../Present";
 import { Lobby } from "../room/Lobby";
 import { Podium } from "../room/Podium";
 import { Ranking } from "../room/Ranking";
-import { countChosen, Setup } from "../room/Setup";
+import { Choice, countChosen, Setup } from "../room/Setup";
 import { useGameSound, useKeys } from "../room/useHost";
 import { useLive } from "../room/useLive";
 import { Scene } from "../scene/Scene";
@@ -78,11 +78,12 @@ export function BlindTest() {
   }, [phase, first, index, count, voice, sound, playSong]);
 
   // Nobody keeps the room waiting.
+  const seconds = view?.seconds ?? 0;
   useEffect(() => {
     if (phase !== "buzzed" || first === null) return;
-    const timer = setTimeout(() => void order({ type: "pass", id: first }), ANSWER_SECONDS * 1000);
+    const timer = setTimeout(() => void order({ type: "pass", id: first }), seconds * 1000);
     return () => clearTimeout(timer);
-  }, [phase, first]);
+  }, [phase, first, seconds]);
 
   const available = view ? countChosen(view.library, view.genres) : 0;
   const canStart = available > 0 && (view?.players.length ?? 0) > 0 && !starting;
@@ -112,7 +113,10 @@ export function BlindTest() {
         </header>
 
         {view && phase === "lobby" && <Lobby players={view.players} onRemove={(id) => void order({ type: "remove", id })}>
-          <Setup title="Genres" rounds={view.rounds} genres={view.genres} library={view.library} onChange={(setup) => void order({ type: "setup", setup })} />
+          <Setup title="Genres" rounds={view.rounds} genres={view.genres} library={view.library} onChange={(setup) => void order({ type: "setup", setup })}>
+            <Choice title="Temps pour répondre" name="seconds" values={SECONDS} value={view.seconds} unit=" s"
+              onChange={(value) => void order({ type: "setup", setup: { seconds: value } })} />
+          </Setup>
         </Lobby>}
 
         {view && phase !== "lobby" && phase !== "over" && (
@@ -123,7 +127,7 @@ export function BlindTest() {
                 <div className="answering" key={answering.id}>
                   <p>Écris ta réponse sur ton téléphone</p>
                   <h2>{answering.name}</h2>
-                  <svg viewBox="0 0 400 14" aria-hidden="true"><rect width="400" height="14" rx="7" fill="#0c1c3a" opacity="0.5" /><rect className="answer-time" style={{ animationDuration: `${ANSWER_SECONDS}s` }} width="400" height="14" rx="7" fill="#ffd45e" /></svg>
+                  <svg viewBox="0 0 400 14" aria-hidden="true"><rect width="400" height="14" rx="7" fill="#0c1c3a" opacity="0.5" /><rect className="answer-time" style={{ animationDuration: `${seconds}s` }} width="400" height="14" rx="7" fill="#ffd45e" /></svg>
                   {waiting.length > 0 && <p className="waiting">Ensuite : {waiting.slice(0, WAITING).map((name) => <b key={name}>{name}</b>)}{waiting.length > WAITING && `+ ${waiting.length - WAITING}`}</p>}
                 </div>
               )}

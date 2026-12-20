@@ -9,7 +9,12 @@ export interface Song extends Item {
   title: string;
 }
 
-export interface BlindTest extends Setup {
+/** To type an answer; then it is the turn of the next one. */
+export const SECONDS = [15, 30, 45, 60] as const;
+
+export interface BlindTestSetup extends Setup { seconds: (typeof SECONDS)[number] }
+
+export interface BlindTest extends BlindTestSetup {
   players: Player[];
   /** In the order they are played. */
   songs: Song[];
@@ -27,14 +32,12 @@ export interface BlindTest extends Setup {
 
 export interface Try { id: string; text: string; points: number }
 
-/** To type an answer; then it is the turn of the next one. */
-export const ANSWER_SECONDS = 30;
 const LONGEST = 80;
 
 export type PlayerAction = ({ type: "join" } & Join) | { type: "buzz"; id: string } | ({ type: "guess"; id: string } & Guess);
 
 export type HostAction =
-  | { type: "setup"; setup: Partial<Setup> }
+  | { type: "setup"; setup: Partial<BlindTestSetup> }
   | { type: "start"; songs: Song[] }
   /** Out of time, or the host passes. With the name, so that an order that comes late makes nobody else lose their turn. */
   | { type: "pass"; id: string }
@@ -46,7 +49,7 @@ export type HostAction =
   | { type: "lobby" };
 
 export const newBlindTest = (): BlindTest => ({
-  players: [], rounds: 15, genres: null, songs: [], heard: [], index: 0, phase: "lobby", queue: [], out: [], tries: [],
+  players: [], rounds: 15, genres: null, seconds: 30, songs: [], heard: [], index: 0, phase: "lobby", queue: [], out: [], tries: [],
 });
 
 export const alreadyHeard = (state: BlindTest): Song["source"][] => alreadyPlayed(state.heard, state.songs, state.index);
@@ -104,7 +107,7 @@ export function reduce(state: BlindTest, action: PlayerAction | HostAction): Bli
     }
     case "lobby":
       return {
-        ...newBlindTest(), rounds: state.rounds, genres: state.genres, heard: alreadyHeard(state),
+        ...newBlindTest(), rounds: state.rounds, genres: state.genres, seconds: state.seconds, heard: alreadyHeard(state),
         players: withoutPoints(state.players),
       };
   }
@@ -120,7 +123,7 @@ export function parseSong(file: string): { artist: string | null; title: string 
 }
 
 /** What the big screen receives. The answer is only there once it is revealed: the room sees this screen. */
-export interface HostView extends Setup {
+export interface HostView extends BlindTestSetup {
   phase: BlindTest["phase"];
   players: (Player & { connected: boolean; out: boolean })[];
   queue: string[];
@@ -151,6 +154,7 @@ export const hostView = (state: BlindTest, connected: (id: string) => boolean): 
   phase: state.phase,
   rounds: state.rounds,
   genres: state.genres,
+  seconds: state.seconds,
   players: ranking(state.players).map((player) => ({ ...player, connected: connected(player.id), out: state.out.includes(player.id) })),
   queue: state.queue,
   index: state.index,
