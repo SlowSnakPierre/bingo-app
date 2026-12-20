@@ -91,14 +91,14 @@ def api_key() -> str:
     return found[1]
 
 
-def call(path: str, body: dict | None = None) -> bytes:
+def call(path: str, body: dict | None = None, timeout: int = 60) -> bytes:
     request = urllib.request.Request(
         API + path,
         data=json.dumps(body).encode() if body else None,
         headers={"xi-api-key": api_key(), "Content-Type": "application/json", "User-Agent": "loto-voice"},
     )
     try:
-        with urllib.request.urlopen(request, timeout=60) as response:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
             return response.read()
     except urllib.error.HTTPError as error:
         sys.exit(f"ElevenLabs a refusé ({error.code}) : {error.read().decode(errors='replace')[:400]}")

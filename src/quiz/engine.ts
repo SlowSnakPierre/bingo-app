@@ -1,5 +1,6 @@
 /** Rules of the quiz, apart from the network and the screens. Everybody answers at the same time. */
 import { alreadyPlayed, type Item, type Setup } from "@/room/pick";
+import type { Voice } from "./voice";
 import { addScore, join, rankOf, ranking, withoutPoints, type Join, type Player } from "@/room/players";
 
 export interface Question extends Item {
@@ -9,6 +10,8 @@ export interface Question extends Item {
   /** Place of the right answer among the choices. */
   right: number;
   note: string;
+  /** Santa reads it aloud, when it has been recorded; the time to answer starts after that. */
+  voice?: Voice | null;
 }
 
 export interface QuizSetup extends Setup { seconds: number }
@@ -23,7 +26,7 @@ export interface Quiz extends QuizSetup {
   /** When the question appeared, in milliseconds. */
   since: number;
   /** By player: the first answer counts. */
-  answers: Record<string, { choice: number; after: number }>;
+  answers: Record<string, { choice: number; /** Milliseconds since the end of the reading. */ after: number }>;
   /** Points won on the question, once the answer is shown. */
   gains: Record<string, number>;
 }
@@ -54,6 +57,9 @@ export const newQuiz = (): Quiz => ({
 
 export const alreadyAsked = (state: Quiz): Item["source"][] => alreadyPlayed(state.asked, state.questions, state.index);
 
+/** Milliseconds between the question and the end of its time. */
+const timeFor = (state: Quiz): number => (state.questions[state.index]!.voice?.length ?? 0) + state.seconds * 1000;
+
 const points = (after: number, seconds: number): number =>
   POINTS + Math.round(SPEED_BONUS * Math.max(0, 1 - after / (seconds * 1000)));
 
@@ -76,8 +82,9 @@ export function reduce(state: Quiz, action: PlayerAction | HostAction): Quiz {
         : { ...state, players, answers: renamed(state.answers, replaced, action.id), gains: renamed(state.gains, replaced, action.id) };
     }
     case "answer": {
-      const after = action.now - state.since;
-      if (state.phase !== "question" || action.index !== state.index || state.answers[action.id] || after > state.seconds * 1000 + GRACE) return state;
+      if (state.phase !== "question" || action.index !== state.index || state.answers[action.id]) return state;
+      const left = state.since + timeFor(state) - action.now, after = Math.max(0, state.seconds * 1000 - left);
+      if (left < -GRACE) return state;
       if (!state.questions[state.index]!.choices[action.choice] || !state.players.some((player) => player.id === action.id)) return state;
       return { ...state, answers: { ...state.answers, [action.id]: { choice: action.choice, after } } };
     }
@@ -119,7 +126,7 @@ export interface HostView extends QuizSetup {
   players: (Player & { connected: boolean; answered: boolean; gain: number })[];
   index: number;
   count: number;
-  question: Pick<Question, "genre" | "text" | "choices"> | null;
+  question: Pick<Question, "genre" | "text" | "choices"> & { voice: string | null } | null;
   /** Milliseconds left to answer. */
   left: number;
   solution: {
@@ -140,8 +147,8 @@ export function hostView(state: Quiz, connected: (id: string) => boolean, now: n
     })),
     index: state.index,
     count: state.questions.length,
-    question: question && { genre: question.genre, text: question.text, choices: question.choices },
-    left: state.phase === "question" ? Math.max(0, state.since + state.seconds * 1000 - now) : 0,
+    question: question && { genre: question.genre, text: question.text, choices: question.choices, voice: question.voice?.file ?? null },
+    left: state.phase === "question" ? Math.max(0, state.since + timeFor(state) - now) : 0,
     solution: question && state.phase === "reveal" ? {
       right: question.right, note: question.note,
       tally: question.choices.map((_, choice) => answers.filter((answer) => answer.choice === choice).length),

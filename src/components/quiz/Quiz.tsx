@@ -38,18 +38,19 @@ export function Quiz() {
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const before = useRef<HostView["phase"] | null>(null);
 
-  const phase = view?.phase ?? null, index = view?.index ?? 0;
+  const phase = view?.phase ?? null, index = view?.index ?? 0, voice = view?.question?.voice ?? null;
   const waitingRoom = phase === "lobby" || phase === "over", musicOn = awake && music;
   useEffect(() => sound.background(music ? (waitingRoom ? WAITING_VOLUME : THINKING) : 0), [sound, waitingRoom, music]);
 
   useEffect(() => {
     const previous = before.current;
     before.current = phase;
+    if (phase !== "question") sound.stopReading();
     if (previous === null) return;
-    if (phase === "question") sound.question();
+    if (phase === "question") void sound.question(voice);
     if (phase === "reveal") sound.right();
     if (phase === "over") sound.podium();
-  }, [phase, index, sound]);
+  }, [phase, index, voice, sound]);
 
   const reveal = useCallback(() => order({ type: "reveal", index }), [index]);
   const tick = useCallback((last: boolean) => sound.tick(last), [sound]);

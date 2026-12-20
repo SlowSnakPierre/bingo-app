@@ -12,6 +12,7 @@
     "lint": "eslint --max-warnings 0 .",
     "test": "vitest run",
     "voice": "uv run tools/voice.py",
+    "quiz-voice": "uv run tools/quiz_voice.py",
     "phones": "bash tools/phones.sh",
     "songs": "node tools/songs.mjs"
   },

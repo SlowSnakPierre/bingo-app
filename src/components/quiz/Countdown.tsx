@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 const WARNED = 5;
 
 interface Props {
-  /** Milliseconds left when the question appears. */
+  /** Milliseconds left when the question appears, more than `seconds` while it is read aloud. */
   left: number;
   seconds: number;
   onTick: (last: boolean) => void;
@@ -13,12 +13,12 @@ interface Props {
 /** Time left to answer, for one question: shown afresh at the next one. */
 export function Countdown({ left, seconds, onTick, onEnd }: Props) {
   const [total] = useState(left);
-  const [remaining, setRemaining] = useState(Math.ceil(left / 1000));
+  const [remaining, setRemaining] = useState(Math.min(seconds, Math.ceil(left / 1000)));
   useEffect(() => {
     const end = performance.now() + total;
-    let shown = Math.ceil(total / 1000);
+    let shown = Math.min(seconds, Math.ceil(total / 1000));
     const timer = setInterval(() => {
-      const now = Math.max(0, Math.ceil((end - performance.now()) / 1000));
+      const now = Math.min(seconds, Math.max(0, Math.ceil((end - performance.now()) / 1000)));
       if (now === shown) return;
       shown = now;
       setRemaining(now);
@@ -28,7 +28,7 @@ export function Countdown({ left, seconds, onTick, onEnd }: Props) {
       } else if (now <= WARNED) onTick(now === 1);
     }, 50);
     return () => clearInterval(timer);
-  }, [total, onTick, onEnd]);
+  }, [total, seconds, onTick, onEnd]);
   return (
     <div className="countdown" data-short={remaining <= WARNED} role="timer">
       <svg viewBox="-60 -60 120 120" aria-hidden="true">

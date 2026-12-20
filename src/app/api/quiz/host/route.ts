@@ -1,5 +1,6 @@
 import { alreadyAsked, type HostAction } from "@/quiz/engine";
 import { library } from "@/quiz/questions";
+import { voiceOf } from "@/quiz/voice";
 import { pick } from "@/room/pick";
 import { apply, store } from "@/room/store";
 import { shuffled } from "@/audio/shuffled";
@@ -8,8 +9,10 @@ import { shuffled } from "@/audio/shuffled";
 export async function POST(request: Request): Promise<Response> {
   const action = (await request.json()) as Exclude<HostAction, { type: "start" | "next" }> | { type: "start" } | { type: "next" };
   const game = store.games.quiz, now = Date.now();
-  if (action.type === "start") apply("quiz", { type: "start", questions: pick(library(), game, alreadyAsked(game), shuffled), now });
-  else if (action.type === "next") apply("quiz", { type: "next", now });
+  if (action.type === "start") {
+    const questions = library().map((question) => ({ ...question, voice: voiceOf(question) }));
+    apply("quiz", { type: "start", questions: pick(questions, game, alreadyAsked(game), shuffled, ({ voice }) => voice !== null), now });
+  } else if (action.type === "next") apply("quiz", { type: "next", now });
   else apply("quiz", action);
   return new Response(null, { status: 204 });
 }

@@ -12,12 +12,13 @@ export const ROUNDS = [5, 10, 15, 20, 30, 40] as const;
 
 type Shuffle = <T>(items: readonly T[]) => T[];
 
-/** As many of each chosen genre as possible, those not played yet first. */
-export function pick<T extends Item>(library: readonly T[], { rounds, genres }: Setup, played: readonly Item["source"][], shuffle: Shuffle): T[] {
+/** As many of each chosen genre as possible, those not played yet first, and among them those that are `better`. */
+export function pick<T extends Item>(library: readonly T[], { rounds, genres }: Setup, played: readonly Item["source"][], shuffle: Shuffle, better: (item: T) => boolean = () => false): T[] {
   const known = new Set(played);
+  const last = (item: T) => Number(known.has(item.source)) * 2 - Number(better(item));
   const piles = shuffle([...new Set(library.map((item) => item.genre))].filter((genre) => genres?.includes(genre) ?? true))
     .map((genre) => shuffle(library.filter((item) => item.genre === genre))
-      .sort((a, b) => Number(known.has(a.source)) - Number(known.has(b.source))));
+      .sort((a, b) => last(a) - last(b)));
   const picked: T[] = [];
   for (let depth = 0; picked.length < rounds && piles.some((pile) => pile.length > depth); depth++) {
     picked.push(...piles.flatMap((pile) => pile.slice(depth, depth + 1)).slice(0, rounds - picked.length));

@@ -8,7 +8,7 @@ export const WAITING_VOLUME = 0.45;
 export class GameSound {
   protected context: AudioContext | null = null;
   protected stage: Stage | null = null;
-  private music: Music | null = null;
+  protected music: Music | null = null;
 
   prepare(onAwake: () => void): void {
     const context = new AudioContext();

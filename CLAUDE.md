@@ -42,6 +42,7 @@ A web page that replaces a physical loto (bingo) drum for a family Christmas par
 
 - Four choices, everybody answers at the same time on their phone, first answer only. Right: 100 points, plus up to 50 for speed; points show only with the answer.
 - The host chooses rounds, time and themes. At least 3000 questions (asked by Thibault), each with one indisputable answer that does not go out of date, and nothing that spoils Santa Claus for the children.
+- Santa reads the question, then its four choices (asked by Thibault, who records them himself on ElevenLabs with `pnpm quiz-voice`); the clock starts after the reading, and recorded questions are asked first. So the order of the choices never changes for a question. No robot voice for the others: they are simply not read.
 - The last page shows the podium and the three losers (asked by Thibault), in the blind test as well.
 - The players follow from one phone game to the other without signing up again.
 
