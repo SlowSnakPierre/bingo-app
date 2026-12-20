@@ -1,0 +1,14 @@
+import { expect, it } from "vitest";
+import questions from "./questions.json";
+
+const all = Object.values(questions).flat();
+
+it("has at least 3000 questions, each asked once", () => {
+  expect(all.length).toBeGreaterThanOrEqual(3000);
+  expect(new Set(all.map(([text]) => text)).size).toBe(all.length);
+});
+
+it("gives each question four different answers and a note", () => {
+  const broken = all.filter((line) => line.length !== 6 || line.some((part) => !part.trim()) || new Set(line.slice(1, 5)).size !== 4);
+  expect(broken).toEqual([]);
+});
