@@ -1,3 +1,4 @@
+import { fetchSound } from "./fetchSound";
 import { BALL_COUNT } from "@/game/engine";
 import {
   carol, createStage, cup, drumRoll, fanfare, firework, sleighBells, snore, splat, tumble, type Stage,
@@ -71,9 +72,9 @@ export class Sound {
           Array.from({ length: count }, (_, i) => `${kind}-${i + 1}`)),
       ].map(async (name) => {
         try {
-          const response = await fetch(`/voice/${name}.mp3`);
-          if (!response.ok) return;
-          const buffer = await context.decodeAudioData(await response.arrayBuffer());
+          const voice = await fetchSound(`/sound/voice/${name}`);
+          if (!voice) return;
+          const buffer = await context.decodeAudioData(await voice.arrayBuffer());
           this.voices.set(name, buffer);
           // Up to ten, no digits follow: there is nothing to leave out.
           const end = Number(name) > 10 ? numberEnd(buffer.getChannelData(0), buffer.sampleRate) : null;

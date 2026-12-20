@@ -1,3 +1,4 @@
+import { fetchSound } from "./fetchSound";
 import { shuffled } from "./shuffled";
 
 /** Files of public/music, already at the same loudness. Credits: README.md. */
@@ -41,9 +42,9 @@ export class Music {
     for (const name of shuffled(TRACKS)) {
       if (this.closed) return;
       try {
-        const response = await fetch(`/music/${name}.mp3`);
-        if (!response.ok) continue;
-        this.queue.push(URL.createObjectURL(await response.blob()));
+        const track = await fetchSound(`/sound/music/${name}`);
+        if (!track) continue;
+        this.queue.push(URL.createObjectURL(track));
         if (this.queue.length === 1) this.start();
       } catch {
         // A missing track is skipped: the others go on.

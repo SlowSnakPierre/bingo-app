@@ -1,5 +1,6 @@
 import { buzzer } from "./effects";
 import { evenGain } from "./evenGain";
+import { fetchSound } from "./fetchSound";
 import { GameSound } from "./gameSound";
 
 /** Decoded at a low rate, which is enough to know its level. */
@@ -45,10 +46,9 @@ export class BlindTestSound extends GameSound {
   private song(index: number): Promise<Ready | null> {
     let song = this.songs.get(index);
     if (!song) {
-      song = fetch(`/api/blindtest/songs/${index}`)
-        .then(async (response) => {
-          if (!response.ok) return null;
-          const blob = await response.blob();
+      song = fetchSound(`/api/blindtest/songs/${index}`)
+        .then(async (blob) => {
+          if (!blob) return null;
           return { url: URL.createObjectURL(blob), gain: await measure(blob) };
         }).catch(() => null);
       this.songs.set(index, song);
