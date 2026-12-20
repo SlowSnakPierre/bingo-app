@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BlindTestSound } from "@/audio/blindTestSound";
+import { WAITING_VOLUME } from "@/audio/gameSound";
 import { ANSWER_SECONDS, type HostAction, type HostView } from "@/blindtest/engine";
 import { SantaStanding } from "../boulier/Santa";
 import { ConfirmModal, type Confirmation } from "../ConfirmModal";
@@ -16,8 +17,6 @@ import { useGameSound, useKeys } from "../room/useHost";
 import { useLive } from "../room/useLive";
 import { Scene } from "../scene/Scene";
 
-/** Volume of the Christmas music while the players sign up: low enough to talk over. */
-const BACKGROUND = 0.45;
 /** As many names as fit on two lines. */
 const WAITING = 5;
 /** Answers kept on screen. */
@@ -47,7 +46,7 @@ export function BlindTest() {
   const voice = answering ? answering.name.length * 3 + answering.name.charCodeAt(0) : 0;
 
   const waitingRoom = phase === "lobby" || phase === "over";
-  useEffect(() => sound.background(waitingRoom && music ? BACKGROUND : 0), [sound, waitingRoom, music]);
+  useEffect(() => sound.background(waitingRoom && music ? WAITING_VOLUME : 0), [sound, waitingRoom, music]);
   const musicOn = awake && music;
 
   const playSong = useCallback(async (place: number, total: number) => {

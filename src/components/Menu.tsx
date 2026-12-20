@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { GameSound, WAITING_VOLUME } from "@/audio/gameSound";
 import { SantaStanding } from "./boulier/Santa";
 import { toggleFullscreen } from "./fullscreen";
 import { Gift } from "./Gift";
+import { useGameSound, useKeys } from "./room/useHost";
 import { Scene } from "./scene/Scene";
 
 const GAMES = [
@@ -14,6 +17,14 @@ const GAMES = [
 
 /** First page: the games of the evening, one present each. */
 export function Menu() {
+  const [sound] = useState(() => new GameSound());
+  const awake = useGameSound(sound);
+  const [music, setMusic] = useState(true);
+  useEffect(() => sound.background(music ? WAITING_VOLUME : 0), [sound, music]);
+  const musicOn = awake && music;
+  const toggleMusic = () => setMusic(!musicOn);
+  useKeys({ f: toggleFullscreen, n: toggleMusic }, false);
+
   return (
     <>
       <Scene open="win" lights="calm" flight={0} drawnCount={0} treeLit ball={null} />
@@ -28,7 +39,10 @@ export function Menu() {
             </Link>
           ))}
         </nav>
-        <button type="button" onClick={toggleFullscreen}>Plein écran</button>
+        <div className="menu-buttons">
+          <button type="button" onClick={toggleMusic}>{musicOn ? "Couper la musique" : "Mettre la musique"}</button>
+          <button type="button" onClick={toggleFullscreen}>Plein écran</button>
+        </div>
       </main>
     </>
   );

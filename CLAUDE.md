@@ -64,7 +64,7 @@ A web page that replaces a physical loto (bingo) drum for a family Christmas par
 - **Made for a big screen seen from across the room** (projector, 1920 × 1080): the current ball is huge, the board of drawn balls is readable from the back, contrast is strong. It also has to fit a 1280 × 800 laptop without scrolling.
 - The drawn balls and the last few numbers stay on screen at all times, including during the animation.
 - The host can run everything from the keyboard (space to draw), and a double press never draws two balls.
-- Sound starts only after a click or a key (browser rule). The welcome page plays the music too, for the arrival of the guests (asked by Thibault). A mute button is always available.
+- Sound starts only after a click or a key (browser rule). The menu and the welcome page play the music too, for the arrival of the guests (asked by Thibault). A mute button is always available.
 - Animations stay smooth on an ordinary laptop for a whole evening; respect `prefers-reduced-motion`.
 - Christmas decoration (snow, lights, garlands) never gets in the way of reading the numbers.
 - **Never `alert`, `confirm` or `prompt`**: they leave full screen. Use our own modal (`ConfirmModal`).

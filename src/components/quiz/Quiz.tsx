@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { WAITING_VOLUME } from "@/audio/gameSound";
 import { QuizSound } from "@/audio/quizSound";
 import { SECONDS, type HostAction, type HostView } from "@/quiz/engine";
 import { SantaStanding } from "../boulier/Santa";
@@ -18,8 +19,8 @@ import { Countdown } from "./Countdown";
 
 type LiveView = HostView & { library: Record<string, number> };
 
-/** Volumes of the Christmas music: while waiting, and under the questions. */
-const WAITING = 0.45, THINKING = 0.18;
+/** Volume of the Christmas music under the questions. */
+const THINKING = 0.18;
 /** Everybody has answered: time to see one's own answer leave. */
 const ALL_IN = 900;
 const POINTS_STEP = 50;
@@ -39,7 +40,7 @@ export function Quiz() {
 
   const phase = view?.phase ?? null, index = view?.index ?? 0;
   const waitingRoom = phase === "lobby" || phase === "over", musicOn = awake && music;
-  useEffect(() => sound.background(music ? (waitingRoom ? WAITING : THINKING) : 0), [sound, waitingRoom, music]);
+  useEffect(() => sound.background(music ? (waitingRoom ? WAITING_VOLUME : THINKING) : 0), [sound, waitingRoom, music]);
 
   useEffect(() => {
     const previous = before.current;

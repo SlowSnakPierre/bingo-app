@@ -5,6 +5,7 @@
 .menu a { display: grid; justify-items: center; gap: calc(1.6 * var(--u)); color: #7a0f1f; text-decoration: none; transition: transform 0.2s; }
 .menu a:is(:hover, :focus-visible) { transform: translateY(calc(-1.4 * var(--u))); }
 .menu nav svg { width: calc(38 * var(--u)); overflow: visible; }
+.menu-buttons { display: flex; gap: calc(2 * var(--u)); }
 .menu strong { padding: calc(1.1 * var(--u)) calc(3 * var(--u)); border: calc(0.4 * var(--u)) solid #f0b93c; border-radius: calc(1 * var(--u)); background: #fffaf0; font: 400 calc(4.4 * var(--u)) / 1.1 var(--title); }
 
 .game { position: relative; height: 100dvh; padding: calc(6.4 * var(--u)) calc(4 * var(--u)) calc(2.6 * var(--u)); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: calc(2 * var(--u)); }

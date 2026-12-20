@@ -1,6 +1,9 @@
 import { createStage, fanfare, jingle, trombone, type Stage } from "./effects";
 import { Music } from "./music";
 
+/** Volume of the Christmas music while nothing is played: low enough to talk over. */
+export const WAITING_VOLUME = 0.45;
+
 /** Christmas music and noises of the games played on the phones. */
 export class GameSound {
   protected context: AudioContext | null = null;
