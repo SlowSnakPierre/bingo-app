@@ -1,8 +1,21 @@
-import { expect, it } from "vitest";
-import { arrivals } from "./players";
+import { describe, expect, it } from "vitest";
+import { arrivals, losers } from "./players";
 
 it("brings the players from one game to the next, with the points they have there", () => {
   const quiz = [{ id: "a", name: "Léa", score: 150 }, { id: "gone", name: "Max", score: 10 }];
   const blindTest = [{ id: "a", name: "Léa B.", score: 3 }, { id: "b", name: "Zoé", score: 2 }];
   expect(arrivals(quiz, blindTest)).toEqual([{ id: "a", name: "Léa B.", score: 150 }, { id: "b", name: "Zoé", score: 0 }]);
+});
+
+describe("losers", () => {
+  const players = (...scores: number[]) => scores.map((score, i) => ({ id: String(i), name: String(i), score }));
+  const names = (...scores: number[]) => losers(players(...scores)).last.map((player) => player.name);
+
+  it("are the last three, the very last first", () => expect(names(9, 1, 8, 2, 7, 3)).toEqual(["1", "3", "5"]));
+  it("never stand on the podium too, nor level with it", () => {
+    expect(names(9, 8, 7, 1)).toEqual(["3"]);
+    expect(names(9, 8, 7)).toEqual([]);
+    expect(names(9, 0, 0, 0, 0)).toEqual([]);
+  });
+  it("count those level with them who are not shown", () => expect(losers(players(9, 8, 7, 0, 0, 0, 0, 0)).level).toBe(2));
 });

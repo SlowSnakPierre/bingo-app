@@ -48,3 +48,15 @@ export const rankOf = (player: Player, players: readonly Player[]): number =>
 /** The players of another game, with the points they already have in this one. */
 export const arrivals = (players: readonly Player[], from: readonly Player[]): Player[] =>
   from.map((player) => ({ ...player, score: players.find((one) => one.id === player.id)?.score ?? 0 }));
+
+const ON_PODIUM = 3;
+
+/** The podium upside down, the last one first. Nobody is in both: those level with the podium are no losers. */
+export function losers(players: readonly Player[]): { last: Player[]; level: number } {
+  const ranked = ranking(players), bar = ranked[ON_PODIUM - 1]?.score ?? 0;
+  const below = ranked.slice(ON_PODIUM).filter((player) => player.score < bar).reverse();
+  const last = below.slice(0, ON_PODIUM);
+  // Left out although they have no more points than those shown.
+  const level = below.slice(ON_PODIUM).filter((player) => player.score === last.at(-1)!.score).length;
+  return { last, level };
+}
