@@ -145,7 +145,10 @@ def alike(a: list[str], b: list[str]) -> float:
 
 def weight(line: str) -> int:
     """How long it takes to say, in letters: « 1789 » is much longer than it looks, and each choice comes after a pause."""
-    return 20 + sum(5 if c.isdigit() else 1 for c in line if c.isalnum())
+    # « °C » is said « degrés Celsius », and a short symbol such as « Fe » letter by letter.
+    line = line.replace("°C", "degrés Celsius")
+    spelt = sum(3 * len(word) for word in re.findall(r"\b[A-Z][A-Za-z]?\b", line))
+    return 20 + spelt + sum(5 if c.isdigit() else 1 for c in line if c.isalnum())
 
 
 def decode(source: Path) -> np.ndarray:
