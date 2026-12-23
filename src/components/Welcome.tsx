@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SantaStanding } from "./boulier/Santa";
 import { Gift } from "./Gift";
+import { Key } from "./Key";
 
 interface Props {
   startLabel: string;
@@ -25,7 +26,7 @@ export function Welcome({ startLabel, musicOn, onStart, onToggleMusic, onNewEven
       <div>
         <button type="button" className="primary" onClick={onStart}>{startLabel}</button>
         {onNewEvening && <button type="button" onClick={onNewEvening}>Nouvelle soirée</button>}
-        <button type="button" onClick={onToggleMusic}>{musicOn ? "Couper la musique" : "Mettre la musique"}</button>
+        <button type="button" onClick={onToggleMusic}>{musicOn ? "Couper la musique" : "Mettre la musique"}<Key name="N" /></button>
         <Link className="quiet" href="/">Menu</Link>
       </div>
     </div>

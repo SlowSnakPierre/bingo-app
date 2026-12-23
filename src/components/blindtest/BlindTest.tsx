@@ -99,7 +99,7 @@ export function BlindTest() {
 
   useKeys({
     f: toggleFullscreen,
-    n: () => setMusic(!musicOn),
+    ...(waitingRoom && { n: () => setMusic(!musicOn) }),
     m: () => setMuted(!muted),
     ...(waitingRoom && canStart && { enter: () => void start() }),
     ...(phase === "reveal" && { " ": () => void order({ type: "next" }) }),
@@ -119,7 +119,7 @@ export function BlindTest() {
 
         {view && phase === "lobby" && <Lobby players={view.players} onRemove={(id) => void order({ type: "remove", id })}>
           <Setup title="Genres" rounds={view.rounds} genres={view.genres} library={view.library} onChange={(setup) => void order({ type: "setup", setup })}>
-            <Choice title="Temps pour répondre" name="seconds" values={SECONDS} value={view.seconds} unit=" s"
+            <Choice title="Temps pour répondre" name="seconds" values={SECONDS} value={view.seconds} unit={"\u00a0s"}
               onChange={(value) => void order({ type: "setup", setup: { seconds: value } })} />
           </Setup>
         </Lobby>}
@@ -131,16 +131,16 @@ export function BlindTest() {
               {phase === "playing" && <p className="call">Buzzez dès que vous reconnaissez&nbsp;!</p>}
               {phase === "buzzed" && answering && (
                 <div className="answering" key={answering.id}>
-                  <p>Écris ta réponse sur ton téléphone</p>
+                  <p>Réponse sur son téléphone</p>
                   <h2>{answering.name}</h2>
                   <svg viewBox="0 0 400 14" aria-hidden="true"><rect width="400" height="14" rx="7" fill="#0c1c3a" opacity="0.5" /><rect className="answer-time" style={{ animationDuration: `${seconds}s` }} width="400" height="14" rx="7" fill="#ffd45e" /></svg>
-                  {waiting.length > 0 && <p className="waiting">Ensuite : {waiting.slice(0, WAITING).map((name) => <b key={name}>{name}</b>)}{waiting.length > WAITING && `+ ${waiting.length - WAITING}`}</p>}
+                  {waiting.length > 0 && <p className="waiting">Ensuite&nbsp;: {waiting.slice(0, WAITING).map((name) => <b key={name}>{name}</b>)}{waiting.length > WAITING && ` et ${waiting.length - WAITING}\u00a0autres`}</p>}
                 </div>
               )}
               {phase === "reveal" && <p className="call">{answering ? <>Bravo <strong>{answering.name}</strong>, {won} {won > 1 ? "points" : "point"}&nbsp;!</> : "C’était…"}</p>}
               {tries.length > 0 && <ul className="tries">{tries.map(({ id, name, text, points }) => (
                 <li key={id} data-right={points > 0}>
-                  <b>{name}</b> « {text} »
+                  <b>{name}</b> «&nbsp;{text}&nbsp;»
                   {points === 0 && <span className="accept">
                     Accepter quand même&nbsp;:
                     <button type="button" onClick={() => void order({ type: "accept", id, points: 1 })}>1 point</button>
@@ -173,7 +173,7 @@ export function BlindTest() {
           {phase === "playing" && <button type="button" onClick={() => order({ type: "reveal" })}>Personne ne trouve</button>}
           {phase === "buzzed" && first && <button type="button" onClick={() => order({ type: "pass", id: first })}>Passer son tour</button>}
           {phase === "reveal" && <button type="button" className="primary" onClick={() => order({ type: "next" })}>{last ? "Voir le podium" : "Chanson suivante"}<Key name="Espace" /></button>}
-          {problem === "start" && (phase === "lobby" || phase === "over") && <p className="warning">Pas d’Internet : les chansons n’arrivent pas.</p>}
+          {problem === "start" && (phase === "lobby" || phase === "over") && <p className="warning">Pas d’Internet&nbsp;: les chansons n’arrivent pas.</p>}
           {problem === "song" && phase === "playing" && <p className="warning">
             Cette chanson n’arrive pas. <button type="button" onClick={() => void playSong(index, count)}>Réessayer</button>
           </p>}
@@ -183,7 +183,7 @@ export function BlindTest() {
             {phase !== "lobby" && phase !== "over" && <>
               <button type="button" className="quiet" aria-pressed={editing} onClick={() => setEditing(!editing)}>{editing ? "Fermer la correction" : "Corriger ou retirer"}</button>
               <button type="button" className="quiet" onClick={() => setConfirmation({
-                title: "Terminer le blind test ?", detail: "On passe au podium avec les points actuels.", action: "Voir le podium", run: () => order({ type: "finish" }),
+                title: "Terminer le blind test\u00a0?", detail: "On passe au podium avec les points actuels.", action: "Voir le podium", run: () => order({ type: "finish" }),
               })}>Terminer</button>
             </>}
             {phase === "over" && <button type="button" className="quiet" onClick={() => order({ type: "lobby" })}>Changer les réglages</button>}
