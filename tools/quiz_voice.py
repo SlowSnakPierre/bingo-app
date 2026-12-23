@@ -82,7 +82,7 @@ def write_texts(longest: int = LONGEST) -> None:
     for old in FOLDER.glob("texte-*.txt"):
         old.unlink()
     if not LETTER_FILES[0].exists():
-        (FOLDER / "lettres.txt").write_text(f"{TONE} {LETTERS}\n", encoding="utf-8")
+        (FOLDER / "lettres.txt").write_text(f"{TONE}{LETTERS}\n", encoding="utf-8")
     texts: list[list[str]] = [[]]
     # Questions already in the game are left out, so that the ones to say again come first.
     for said, (name, parts) in questions().items():
@@ -97,7 +97,7 @@ def write_texts(longest: int = LONGEST) -> None:
 
 
 def script(lines: list[str]) -> str:
-    return PAUSE.join(f"{TONE} {line}" if i % TONE_EVERY == 0 else line for i, line in enumerate(lines))
+    return PAUSE.join(f"{TONE}{line}" if i % TONE_EVERY == 0 else line for i, line in enumerate(lines))
 
 
 def read_text(file: Path) -> list[str]:
