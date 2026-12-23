@@ -81,6 +81,17 @@ describe("a typed answer is right", () => {
       title("jingle bell", "Jingle Bells")]).toEqual([true, true, true, true]);
   });
 
+  it("with a short word that makes it another song of the catalogue", () => {
+    const by = (typed: string, wanted: string) => judge({ title: typed, artist: "" }, SONGS.find((song) => song.title === wanted)!).title;
+    expect([by("dragon ball z", "Dragon Ball Z"), by("dragon ball", "Dragon Ball"), by("shrek", "Shrek"), by("shrek 2", "Shrek 2"), by("vaiana", "Vaiana"),
+      by("la boum", "La Boum"), by("la reine des neiges", "La Reine des neiges"), by("our house", "Our House"), by("jump", "Jump"), by("pump it", "Pump It")])
+      .toEqual([true, true, true, true, true, true, true, true, true, true]);
+  });
+
+  it("with a short title typed as it sounds", () => {
+    expect([title("yeah", "Yeah!"), title("yea", "Yeah!"), title("yeh", "Yeah!")]).toEqual([true, true, true]);
+  });
+
   it("with the artist known by one name only, or by the surname", () => {
     expect([artist("sia", "Sia"), artist("dion", "Céline Dion"), artist("brel", "Jacques Brel"), artist("jackson", "The Jackson 5")]).toEqual([true, true, true, true]);
   });
@@ -142,6 +153,21 @@ describe("a typed answer is wrong", () => {
     expect(title("jingle bell rock", "Jingle Bells")).toBe(false);
     expect(title("jingle bell", "Jingle Bell Rock")).toBe(false);
     expect(judge({ title: "jingle bells bobby helms", artist: "" }, { title: "Jingle Bell Rock", artist: "Bobby Helms" }).title).toBe(false);
+  });
+
+  it("when a short word makes it another song of the catalogue", () => {
+    const by = (typed: string, wanted: string, artist: string) => judge({ title: typed, artist: "" }, { title: wanted, artist }).title;
+    const tries = [
+      ["dragon ball", "Dragon Ball Z", "Ariane"], ["dragon ball ariane", "Dragon Ball Z", "Ariane"], ["dragon ball z", "Dragon Ball", "Ariane"],
+      ["shrek 2", "Shrek", "All Star, Smash Mouth"], ["shrek 2 smash mouth", "Shrek", "All Star, Smash Mouth"], ["vaiana 2", "Vaiana", "Le bleu lumière"],
+      ["la boum 2", "La Boum", "Reality, Richard Sanderson"], ["la reine des neiges 2", "La Reine des neiges", "Libérée, délivrée"],
+      ["dr house", "Our House", "Madness"], ["pump it", "Jump", "Van Halen"], ["so what", "Le chat", "Pow woW"],
+    ] as const;
+    expect(tries.filter(([typed, wanted, artist]) => by(typed, wanted, artist))).toEqual([]);
+  });
+
+  it("when one letter only sounds like the title", () => {
+    expect([title("y", "Yeah!"), title("i", "Yeah!")]).toEqual([false, false]);
   });
 
   it("when it is another song, nearly always", () => {

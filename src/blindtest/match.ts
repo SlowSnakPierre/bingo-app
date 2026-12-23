@@ -26,19 +26,19 @@ function words(text: string): string[] {
   return telling.length > 0 ? telling : all;
 }
 
-/** Small words glued to the next one, as some names write them: « Fréro Delavega », « La Zarra » typed « lazarra », « J'en ai marre ». */
+/** Small words, but not numbers (« Shrek 2 »), glued to the next one, as some names write them: « Fréro Delavega », « La Zarra » typed « lazarra », « J'en ai marre ». */
 function glued(text: string): string[] {
   const list: string[] = [];
   let small = "";
   for (const word of every(text)) {
-    if (EMPTY.has(word) || word.length <= 2) small += word;
+    if (EMPTY.has(word) || (word.length <= 2 && !/\d/.test(word))) small += word;
     else {
       list.push(small + word);
       small = "";
     }
   }
-  if (small === "") return list;
-  return list.length > 0 ? [...list.slice(0, -1), list.at(-1) + small] : [small];
+  // Left over at the end, they stay a word of their own: « Dragon Ball Z » is not « Dragon Ballz », which sounds like « Dragon Ball ».
+  return small === "" ? list : [...list, small];
 }
 
 /** One way to cut a text into words: `words` or `glued`. */
@@ -93,7 +93,8 @@ const near = (a: string, b: string, short: number, share: number): boolean => {
 interface Spelled { letters: string; sounds: string }
 const spell = (name: readonly string[]): Spelled => ({ letters: name.join(""), sounds: name.map(sound).join("") });
 
-const alike = (a: Spelled, b: Spelled): boolean => near(a.letters, b.letters, 3, 0.25) || near(a.sounds, b.sounds, 4, 0.2);
+/** By sound only from three typed letters: « y » sounds like « Yeah! » but tells nothing. */
+const alike = (a: Spelled, b: Spelled): boolean => near(a.letters, b.letters, 3, 0.25) || (a.letters.length >= 3 && near(a.sounds, b.sounds, 4, 0.2));
 
 /** For a part of the answer or of the name, where chance helps more. */
 const same = (a: Spelled, b: Spelled): boolean => near(a.letters, b.letters, 5, 0.15) || (a.sounds.length >= 4 && a.sounds === b.sounds);
@@ -134,6 +135,13 @@ function besides(typed: readonly string[], other: Half): boolean {
 /** A name of a person: its first word or words alone are not enough, since many people share them. */
 const surnamed = (name: readonly string[]): boolean => name.length > 1 && name.at(-1)!.length >= 4;
 
+/** A piece with the short words around it, which may make it another title: « shrek 2 », « dr house », « pump it ». */
+function widened(typed: readonly string[], from: number, to: number): readonly string[] {
+  while (from > 0 && typed[from - 1]!.length <= 2) from--;
+  while (to < typed.length && typed[to]!.length <= 2) to++;
+  return typed.slice(from, to);
+}
+
 /** `foreign` tells a piece that is rather the name of another song, or of the artist. */
 function says(typed: readonly string[], wanted: readonly string[], other: Half, person: boolean,
   foreign: (piece: readonly string[]) => boolean): boolean {
@@ -157,7 +165,9 @@ function says(typed: readonly string[], wanted: readonly string[], other: Half, 
   for (let from = 0; from < typed.length; from++) {
     for (let to = from + 1; to <= typed.length; to++) {
       const piece = typed.slice(from, to);
-      if (named(piece) && aside(before, from, typed.slice(0, from)) && aside(after, to, typed.slice(to)) && !foreign(piece)) return true;
+      if (!named(piece) || !aside(before, from, typed.slice(0, from)) || !aside(after, to, typed.slice(to)) || foreign(piece)) continue;
+      const wide = widened(typed, from, to);
+      if (wide.length === piece.length || !foreign(wide)) return true;
     }
   }
   return false;
