@@ -160,6 +160,7 @@ export function hostView(state: Quiz, connected: (id: string) => boolean, now: n
 export interface PlayerView {
   phase: Quiz["phase"];
   index: number;
+  genre: string | null;
   choices: string[];
   right: number | null;
   me: { name: string; score: number; rank: number; choice: number | null; gain: number } | null;
@@ -171,6 +172,7 @@ export function playerView(state: Quiz, id: string): PlayerView {
   return {
     phase: state.phase,
     index: state.index,
+    genre: question?.genre ?? null,
     choices: question?.choices ?? [],
     right: question && state.phase === "reveal" ? question.right : null,
     me: me ? {

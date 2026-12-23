@@ -81,7 +81,7 @@ export function Quiz() {
       <main className="game quiz" data-phase={phase ?? undefined}>
         <header>
           <h1>Le quiz de Noël</h1>
-          {view?.question && <p>{view.question.genre}<i>·</i>Question <strong>{index + 1}</strong> sur {view.count}</p>}
+          {view?.question && <p>Question <strong>{index + 1}</strong> sur {view.count}</p>}
         </header>
 
         {view && phase === "lobby" && (
@@ -96,7 +96,7 @@ export function Quiz() {
         {view?.question && (
           <div className="round">
             <div className="question" key={index}>
-              <h2>{view.question.text}</h2>
+              <h2><span className="theme">{view.question.genre}</span>{view.question.text}</h2>
               <ol>
                 {view.question.choices.map((choice, i) => (
                   <li key={choice} data-choice={i} data-right={view.solution ? view.solution.right === i : undefined}>

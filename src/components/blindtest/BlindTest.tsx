@@ -109,7 +109,7 @@ export function BlindTest() {
       <main className="game" data-phase={phase ?? undefined}>
         <header>
           <h1>Le blind test de Noël</h1>
-          {phase !== "lobby" && phase !== "over" && view && <p>{view.genre}<i>·</i>Manche <strong>{index + 1}</strong> sur {view.count}</p>}
+          {phase !== "lobby" && phase !== "over" && view && <p>Manche <strong>{index + 1}</strong> sur {view.count}</p>}
         </header>
 
         {view && phase === "lobby" && <Lobby players={view.players} onRemove={(id) => void order({ type: "remove", id })}>
@@ -122,6 +122,7 @@ export function BlindTest() {
         {view && phase !== "lobby" && phase !== "over" && (
           <div className="round">
             <div className="round-stage">
+              {view.genre && <p className="theme">{view.genre}</p>}
               {phase === "playing" && <p className="call">Buzzez dès que vous reconnaissez&nbsp;!</p>}
               {phase === "buzzed" && answering && (
                 <div className="answering" key={answering.id}>

@@ -23,6 +23,7 @@ export function Buzzer({ view: { phase, answering, genre, index }, me, online, o
   return (
     <main className="phone" data-won={((typing && turn) || me.points > 0) && online}>
       <PhoneHeader me={me} />
+      {(song || phase === "reveal") && genre && <p className="phone-theme">{genre}</p>}
       {typing ? (
         // Kept while the turn comes, with what has already been typed.
         <form key={index} className="guess" onSubmit={(event) => {

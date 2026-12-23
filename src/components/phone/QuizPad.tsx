@@ -4,7 +4,7 @@ import { PhoneHeader, waitingStatus } from "./common";
 interface Props { view: PlayerView; me: NonNullable<PlayerView["me"]>; online: boolean; onAnswer: (choice: number) => void }
 
 /** The phone during the quiz: the four answers, in the colours of the big screen. */
-export function QuizPad({ view: { phase, choices, right }, me, online, onAnswer }: Props) {
+export function QuizPad({ view: { phase, genre, choices, right }, me, online, onAnswer }: Props) {
   const status = waitingStatus(phase, me.rank, online)
     ?? (right === null ? (me.choice === null ? "Choisis ta réponse !" : "C’est envoyé !")
     : me.choice === null ? "Trop tard, dommage !"
@@ -13,6 +13,7 @@ export function QuizPad({ view: { phase, choices, right }, me, online, onAnswer 
   return (
     <main className="phone" data-won={right !== null && me.choice === right && online}>
       <PhoneHeader me={me} />
+      {genre && <p className="phone-theme">{genre}</p>}
       {choices.length > 0 && (
         <div className="pad">
           {choices.map((choice, i) => (

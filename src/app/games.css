@@ -49,6 +49,9 @@ a.quiet:hover { background: rgb(27 46 88 / 0.12); }
 
 .round { display: grid; grid-template-columns: minmax(0, 1fr) calc(46 * var(--u)); gap: calc(4 * var(--u)); }
 .round-stage { display: flex; flex-direction: column; justify-content: space-between; min-height: 0; text-align: center; }
+/* The theme of the song or the question, asked for by the guests. */
+.theme { align-self: center; justify-self: center; width: max-content; max-width: 90%; padding: calc(0.7 * var(--u)) calc(2.4 * var(--u)) calc(0.6 * var(--u)); border: calc(0.4 * var(--u)) solid #fffaf0; border-radius: 99px; background: #c8202f; color: #fffaf0; font: 400 calc(3 * var(--u)) / 1.1 var(--title); white-space: nowrap; box-shadow: 0 calc(0.6 * var(--u)) calc(1.5 * var(--u)) rgb(5 14 34 / 0.45); }
+.phone-theme { align-self: center; padding: 0.25em 0.9em; border-radius: 99px; background: #c8202f; color: #fffaf0; font: 400 calc(5 * var(--s)) / 1.2 var(--title); }
 .call { padding-top: calc(3 * var(--u)); font: 400 calc(5 * var(--u)) / 1.15 var(--title); text-shadow: 0 calc(0.4 * var(--u)) 0 rgb(8 20 45 / 0.6); }
 .call strong { color: #ffd45e; font-weight: 400; }
 .round-scene { position: relative; display: flex; justify-content: center; align-items: flex-end; gap: calc(1 * var(--u)); }
