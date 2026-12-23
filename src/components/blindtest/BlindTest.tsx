@@ -4,16 +4,18 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BlindTestSound } from "@/audio/blindTestSound";
 import { WAITING_VOLUME } from "@/audio/gameSound";
-import { SECONDS, type HostAction, type HostView } from "@/blindtest/engine";
+import type { HostAction, HostView } from "@/blindtest/engine";
+import { SECONDS } from "@/blindtest/seconds";
 import { SantaStanding } from "../boulier/Santa";
 import { ConfirmModal, type Confirmation } from "../ConfirmModal";
 import { toggleFullscreen } from "../fullscreen";
+import { Key } from "../Key";
 import { Present } from "../Present";
 import { Lobby } from "../room/Lobby";
 import { Podium } from "../room/Podium";
 import { Ranking } from "../room/Ranking";
 import { Choice, countChosen, Setup } from "../room/Setup";
-import { useGameSound, useKeys, useScreenAwake } from "../room/useHost";
+import { useGameSound, useKeys, useScreenAwake, useSoundChoices } from "../room/useHost";
 import { useLive } from "../room/useLive";
 import { Scene } from "../scene/Scene";
 
@@ -33,9 +35,7 @@ export function BlindTest() {
   const [sound] = useState(() => new BlindTestSound());
   const awake = useGameSound(sound);
   useScreenAwake();
-  const [music, setMusic] = useState(true);
-  const [muted, setMuted] = useState(false);
-  useEffect(() => sound.mute(muted), [sound, muted]);
+  const { music, setMusic, muted, setMuted } = useSoundChoices(sound);
   const [editing, setEditing] = useState(false);
   const [problem, setProblem] = useState<"start" | "song" | null>(null);
   const [starting, setStarting] = useState(false);
@@ -99,12 +99,13 @@ export function BlindTest() {
 
   useKeys({
     f: toggleFullscreen,
-    ...(waitingRoom && { n: () => setMusic(!musicOn) }),
+    n: () => setMusic(!musicOn),
     m: () => setMuted(!muted),
+    ...(waitingRoom && canStart && { enter: () => void start() }),
     ...(phase === "reveal" && { " ": () => void order({ type: "next" }) }),
   }, confirmation !== null);
 
-  const tries = view?.tries.slice(-TRIES) ?? [], won = view?.tries.at(-1)?.points ?? 0;
+  const tries = view?.tries.slice(-TRIES) ?? [], won = view?.tries.find((one) => one.id === first)?.points ?? 0;
   const last = view !== null && index + 1 >= view.count;
 
   return (
@@ -137,13 +138,13 @@ export function BlindTest() {
                 </div>
               )}
               {phase === "reveal" && <p className="call">{answering ? <>Bravo <strong>{answering.name}</strong>, {won} {won > 1 ? "points" : "point"}&nbsp;!</> : "C’était…"}</p>}
-              {tries.length > 0 && <ul className="tries">{tries.map(({ name, text, points }, i) => (
-                <li key={name} data-right={points > 0}>
+              {tries.length > 0 && <ul className="tries">{tries.map(({ id, name, text, points }) => (
+                <li key={id} data-right={points > 0}>
                   <b>{name}</b> « {text} »
-                  {i === tries.length - 1 && points === 0 && (phase === "playing" || phase === "buzzed") && <span className="accept">
+                  {points === 0 && <span className="accept">
                     Accepter quand même&nbsp;:
-                    <button type="button" onClick={() => void order({ type: "accept", points: 1 })}>1 point</button>
-                    <button type="button" onClick={() => void order({ type: "accept", points: 2 })}>2 points</button>
+                    <button type="button" onClick={() => void order({ type: "accept", id, points: 1 })}>1 point</button>
+                    <button type="button" onClick={() => void order({ type: "accept", id, points: 2 })}>2 points</button>
                   </span>}
                 </li>
               ))}</ul>}
@@ -165,13 +166,13 @@ export function BlindTest() {
         <footer className="controls">
           {(phase === "lobby" || phase === "over") && (
             <button type="button" className="primary" disabled={!canStart} onClick={() => void start()}>
-              {starting ? "C’est parti…" : phase === "over" ? "Rejouer" : "Commencer"}
+              {starting ? "C’est parti…" : phase === "over" ? "Rejouer" : "Commencer"}<Key name="Entrée" />
             </button>
           )}
           {phase === "lobby" && <p>{Math.min(view?.rounds ?? 0, available)} manches, parmi {available} chansons{view?.offline && ", sans Internet"}</p>}
           {phase === "playing" && <button type="button" onClick={() => order({ type: "reveal" })}>Personne ne trouve</button>}
           {phase === "buzzed" && first && <button type="button" onClick={() => order({ type: "pass", id: first })}>Passer son tour</button>}
-          {phase === "reveal" && <button type="button" className="primary" onClick={() => order({ type: "next" })}>{last ? "Voir le podium" : "Chanson suivante"}</button>}
+          {phase === "reveal" && <button type="button" className="primary" onClick={() => order({ type: "next" })}>{last ? "Voir le podium" : "Chanson suivante"}<Key name="Espace" /></button>}
           {problem === "start" && (phase === "lobby" || phase === "over") && <p className="warning">Pas d’Internet : les chansons n’arrivent pas.</p>}
           {problem === "song" && phase === "playing" && <p className="warning">
             Cette chanson n’arrive pas. <button type="button" onClick={() => void playSong(index, count)}>Réessayer</button>
@@ -186,9 +187,9 @@ export function BlindTest() {
               })}>Terminer</button>
             </>}
             {phase === "over" && <button type="button" className="quiet" onClick={() => order({ type: "lobby" })}>Changer les réglages</button>}
-            <button type="button" className="quiet" aria-pressed={muted} onClick={() => setMuted(!muted)}>{muted ? "Remettre le son" : "Couper le son"}</button>
-            {waitingRoom && <button type="button" className="quiet" onClick={() => setMusic(!musicOn)}>{musicOn ? "Couper la musique" : "Mettre la musique"}</button>}
-            <button type="button" className="quiet" onClick={toggleFullscreen}>Plein écran</button>
+            <button type="button" className="quiet" aria-pressed={muted} onClick={() => setMuted(!muted)}>{muted ? "Remettre le son" : "Couper le son"}<Key name="M" /></button>
+            {waitingRoom && <button type="button" className="quiet" onClick={() => setMusic(!musicOn)}>{musicOn ? "Couper la musique" : "Mettre la musique"}<Key name="N" /></button>}
+            <button type="button" className="quiet" onClick={toggleFullscreen}>Plein écran<Key name="F" /></button>
             <Link className="quiet" href="/">Menu</Link>
           </div>
         </footer>

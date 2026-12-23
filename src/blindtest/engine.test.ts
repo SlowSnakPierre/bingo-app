@@ -29,10 +29,31 @@ describe("buzzers", () => {
 
   it("let the host accept a refused answer, once", () => {
     const refused = play(join("a"), join("b"), start, buzz("a"), buzz("b"), guess("a", "Thriller"));
-    const accepted = reduce(refused, { type: "accept", points: 2 });
+    const accepted = reduce(refused, { type: "accept", id: "a", points: 2 });
     expect(accepted).toMatchObject({ phase: "reveal", queue: ["a"], out: [], players: [{ id: "a", score: 2 }, { id: "b", score: 0 }] });
     expect(accepted.tries.at(-1)?.points).toBe(2);
-    expect(reduce(accepted, { type: "accept", points: 2 })).toBe(accepted);
+    expect(reduce(accepted, { type: "accept", id: "a", points: 2 })).toBe(accepted);
+  });
+
+  it("let the host accept the answer of the player chosen, even when another one answered since", () => {
+    const both = play(join("a"), join("b"), start, buzz("a"), buzz("b"), guess("a", "Thriller"), guess("b", "Imagine"));
+    const accepted = reduce(both, { type: "accept", id: "a", points: 1 });
+    expect(accepted).toMatchObject({ phase: "reveal", queue: ["a"], players: [{ id: "a", score: 1 }, { id: "b", score: 0 }] });
+    expect(accepted.tries.map((one) => one.points)).toEqual([1, 0]);
+    expect(reduce(both, { type: "accept", id: "c", points: 1 })).toBe(both);
+  });
+
+  it("let the host accept a refused answer once the title is shown, without changing who found it", () => {
+    const found = play(join("a"), join("b"), start, buzz("a"), guess("a", "Thriller"), buzz("b"), guess("b", "Waterloo"));
+    const accepted = reduce(found, { type: "accept", id: "a", points: 1 });
+    expect(accepted).toMatchObject({ phase: "reveal", queue: ["b"], players: [{ id: "a", score: 1 }, { id: "b", score: 1 }] });
+    expect(reduce(accepted, { type: "accept", id: "a", points: 1 })).toBe(accepted);
+    expect(reduce(accepted, { type: "accept", id: "b", points: 2 })).toBe(accepted);
+  });
+
+  it("refuse to accept the answer of a player removed", () => {
+    const removed = play(join("a"), join("b"), start, buzz("a"), guess("a", "Thriller"), { type: "remove", id: "a" });
+    expect(reduce(removed, { type: "accept", id: "a", points: 1 })).toBe(removed);
   });
 
   it("tell each phone its place", () => {
@@ -93,7 +114,7 @@ describe("views", () => {
 
 it("shows the room what was typed, until the next song", () => {
   const wrong = play(join("a"), start, buzz("a"), guess("a", "Thriller", "Queen"));
-  expect(hostView(wrong, () => true).tries).toEqual([{ name: "a", text: "Thriller, Queen", points: 0 }]);
+  expect(hostView(wrong, () => true).tries).toEqual([{ id: "a", name: "a", text: "Thriller, Queen", points: 0 }]);
   expect(([{ type: "reveal" }, { type: "next" }] as HostAction[]).reduce(reduce, wrong).tries).toEqual([]);
 });
 

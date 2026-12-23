@@ -1,4 +1,5 @@
 /** Judges an answer typed in a hurry on a phone: spelling mistakes, and titles written as they are heard, count as right. */
+import { CATALOGUE } from "./catalogue";
 import type { Song } from "./engine";
 
 export interface Guess { title: string; artist: string }
@@ -72,16 +73,40 @@ const runs = (list: readonly string[]): string[][] =>
 const ENOUGH = 0.6;
 /** Found in many titles, so not enough alone: « Christmas » is not « Last Christmas ». */
 const COMMON = new Set(["christmas", "xmas", "noel", "love", "amour", "santa", "claus", "merry", "joyeux", "happy", "baby"]);
-/** Words that may come with the answer: the other box typed in this one. More is a list of guesses. */
-const AROUND = 6;
+/** Words that may come around the answer without being a guess: « la chanson c’est… », and initials such as « JJ ». */
+const FILLER = new Set("c est cest chanson titre song it is its by par".split(" "));
+const FILLERS = 3;
 
-function says(typed: readonly string[], wanted: readonly string[]): boolean {
+/** What is typed beside the answer: nothing, a few filler words, or the other half of the answer. A list of guesses is not. */
+function besides(typed: readonly string[], other: readonly (readonly string[])[]): boolean {
+  const kept = typed.filter((word) => !FILLER.has(word) && word.length > 2);
+  if (typed.length - kept.length > FILLERS) return false;
+  return kept.length === 0 || other.some((name) => alike(kept, name) || runs(name).some((run) => same(kept, run)));
+}
+
+/** A name of a person: its first word or words alone are not enough, since many people share them. */
+const surnamed = (name: readonly string[]): boolean => name.length > 1 && name.at(-1)!.length >= 4;
+
+/** `other` is the other half of the answer, which may be typed in the same box. */
+function says(typed: readonly string[], wanted: readonly string[], other: readonly (readonly string[])[], person: boolean): boolean {
   if (typed.length === 0 || wanted.length === 0) return false;
   if (alike(typed, wanted)) return true;
-  // More than the name was typed: it has to be in there, a short one word for word.
-  if (typed.length - wanted.length <= AROUND && runs(typed).some((run) => size(wanted) >= 4 ? same(run, wanted) : run.join("") === wanted.join(""))) return true;
-  return runs(wanted).some((run) => size(run) >= Math.max(4, size(wanted) * ENOUGH) && run.some((word) => !COMMON.has(word)) && same(typed, run));
+  // More than the name was typed: it has to be in there, a short one word for word, and nothing else but the other half.
+  const named = (run: readonly string[]) => size(wanted) >= 4 ? same(run, wanted) : run.join("") === wanted.join("");
+  for (let from = 0; from < typed.length; from++) {
+    for (let to = from + 1; to <= typed.length; to++) {
+      if (named(typed.slice(from, to)) && besides(typed.slice(0, from), other) && besides(typed.slice(to), other)) return true;
+    }
+  }
+  // Less: a good part of the name, not only common words, and not only the first name.
+  const whole = person && surnamed(wanted);
+  return runs(wanted).some((run) => size(run) >= Math.max(4, size(wanted) * ENOUGH) && run.some((word) => !COMMON.has(word))
+    && !(whole && run.at(-1) !== wanted.at(-1)) && same(typed, run));
 }
+
+/** One common word, taken from a longer name, tells nothing: « Love » of Darlene Love. */
+const telling = ([name, ...parts]: string[][]): string[][] =>
+  [name!, ...parts.filter((part) => part.length > 1 || !COMMON.has(part[0]!))];
 
 /** A name with what is between brackets, without it, and that alone; then each side of a « / ». */
 function forms(name: string): string[][] {
@@ -92,13 +117,22 @@ function forms(name: string): string[][] {
 /** Artists who sing together, or the song and its singer for a film: one of them is enough, and so is a surname. */
 function artists(name: string): string[][] {
   const each = name.split(/\s*(?:,|&|\/|\bet\b|\bfeat\.?|\bavec\b)\s*/i).filter((part) => part.length > 2);
-  const surnames = each.map(words).filter((one) => one.length > 1 && one.at(-1)!.length >= 4).map((one) => one.slice(-1));
-  return [...forms(name), ...each.flatMap(forms), ...surnames];
+  const surnames = each.map(words).filter(surnamed).map((one) => one.slice(-1));
+  return telling([...forms(name), ...each.flatMap(forms), ...surnames]);
 }
+
+let titles: Set<string> | null = null;
+/** Every title of the catalogue, to know « Jingle Bells » from « Jingle Bell Rock ». */
+const known = (): Set<string> => titles ??= new Set(Object.values(CATALOGUE).flat().map(([, , title]) => words(title).join(" ")));
 
 /** The two boxes may be mixed up, or everything typed in one. */
 export function judge(guess: Guess, song: Pick<Song, "title" | "artist">): Verdict {
   const typed = [words(guess.title), words(guess.artist)];
-  const found = (names: string[][]) => names.some((name) => typed.some((one) => says(one, name)));
-  return { title: found(forms(song.title)), artist: song.artist !== null && found(artists(song.artist)) };
+  const title = telling(forms(song.title)), artist = song.artist === null ? [] : artists(song.artist);
+  // The exact title of another song is another song, even if this one starts the same.
+  const other = (one: string[]) => known().has(one.join(" ")) && !title.some((name) => name.join(" ") === one.join(" "));
+  return {
+    title: title.some((name) => typed.some((one) => !other(one) && says(one, name, artist, false))),
+    artist: artist.some((name) => typed.some((one) => says(one, name, title, true))),
+  };
 }

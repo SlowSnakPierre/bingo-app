@@ -28,10 +28,16 @@ describe("a typed answer is right", () => {
     expect(judge({ title: "envole moi goldman", artist: "" }, song)).toEqual({ title: true, artist: true });
     expect(judge({ title: "bad michael jackson", artist: "" }, { title: "Bad", artist: "Michael Jackson" })).toEqual({ title: true, artist: true });
     expect(judge({ title: "chandelier sia", artist: "" }, { title: "Chandelier", artist: "Sia" })).toEqual({ title: true, artist: true });
+    expect(judge({ title: "michael jackson bad", artist: "" }, { title: "Bad", artist: "Michael Jackson" })).toEqual({ title: true, artist: true });
+    expect(judge({ title: "billie jean de michael", artist: "" }, { title: "Billie Jean", artist: "Michael Jackson" }).title).toBe(true);
+  });
+
+  it("with the artist known by one name only, or by the surname", () => {
+    expect([artist("sia", "Sia"), artist("dion", "Céline Dion"), artist("brel", "Jacques Brel"), artist("jackson", "The Jackson 5")]).toEqual([true, true, true, true]);
   });
 
   it("when typed exactly, for every song of the catalogue", () => {
-    expect(SONGS.filter((song) => { const { title, artist } = judge(song, song); return !title || !artist; })).toEqual([]);
+    expect(SONGS.filter((song) => { const { title, artist } = judge({ title: song.title, artist: song.artist ?? "" }, song); return !title || (song.artist !== null && !artist); })).toEqual([]);
   });
 });
 
@@ -41,11 +47,29 @@ describe("a typed answer is wrong", () => {
     ["christmas", "Last Christmas"], ["christmas", "White Christmas"], ["merry christmas", "The Christmas Song"],
   ])("« %s » for « %s »", (typed, wanted) => expect(title(typed, wanted)).toBe(false));
 
-  it.each([["michael", "Michael Jackson"], ["jean", "Jean-Jacques Goldman"], ["les", "Les Inconnus"], ["patrick bruel", "Jacques Brel"], ["michael jackson", "Eddy Mitchell"]])(
+  it.each([
+    ["michael", "Michael Jackson"], ["jean", "Jean-Jacques Goldman"], ["jean jacques", "Jean-Jacques Goldman"], ["jacques", "Jacques Brel"], ["celine", "Céline Dion"],
+    ["les", "Les Inconnus"], ["patrick bruel", "Jacques Brel"], ["michael jackson", "Eddy Mitchell"],
+  ])(
     "« %s » for « %s »", (typed, wanted) => expect(artist(typed, wanted)).toBe(false));
 
   it("when it is a list of guesses", () => {
     expect(artist("goldman sardou dion cabrel hallyday piaf aznavour brel", "Johnny Hallyday")).toBe(false);
+    expect(artist("goldman sardou dion cabrel hallyday piaf", "Johnny Hallyday")).toBe(false);
+    expect(artist("sardou ou goldman", "Michel Sardou")).toBe(false);
+    expect(title("bad thriller beat it billie jean", "Billie Jean")).toBe(false);
+    expect(judge({ title: "billie jean thriller", artist: "" }, { title: "Billie Jean", artist: "Michael Jackson" }).title).toBe(false);
+  });
+
+  it("when a Christmas word is only in the name of the artist", () => {
+    const tries = [["joyeux noel", "L'as-tu vu ?", null], ["petit papa noel", "L'as-tu vu ?", null], ["i will always love you", "Christmas (Baby Please Come Home)", "Darlene Love"]] as const;
+    for (const [typed, wanted, by] of tries) expect(judge({ title: typed, artist: "" }, { title: wanted, artist: by })).toEqual({ title: false, artist: false });
+    expect(artist("love", "Darlene Love")).toBe(false);
+  });
+
+  it("when it is the title of another song that starts the same", () => {
+    expect(title("jingle bells", "Jingle Bell Rock")).toBe(false);
+    expect(title("jingle bell rock", "Jingle Bells")).toBe(false);
   });
 
   it("when it is another song, nearly always", () => {

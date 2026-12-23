@@ -24,7 +24,10 @@ export class BlindTestSound extends GameSound {
   private gain: GainNode | null = null;
   /** Songs already fetched, by place: the next one is always ready. */
   private readonly songs = new Map<number, Promise<Ready | null>>();
+  /** The song whose sound is in the player. */
   private current: number | null = null;
+  /** The song asked last, maybe still on its way. */
+  private asked: number | null = null;
   private wanted = false;
 
   override prepare(onAwake: () => void): void {
@@ -40,7 +43,7 @@ export class BlindTestSound extends GameSound {
   }
 
   protected override awake(): void {
-    if (this.wanted) void this.player?.play().catch(() => undefined);
+    if (this.wanted && this.current !== null && this.current === this.asked) void this.player?.play().catch(() => undefined);
   }
 
   private song(index: number): Promise<Ready | null> {
@@ -59,29 +62,33 @@ export class BlindTestSound extends GameSound {
   /** Starts the song, or goes on where it was cut. Tells whether the song could be fetched. */
   async play(index: number, count: number): Promise<boolean> {
     this.wanted = true;
+    this.asked = index;
     if (this.current !== index) {
-      this.current = index;
+      // The sound of another song must not go on while this one comes.
+      this.current = null;
       this.player?.pause();
       const song = await this.song(index);
       // Meanwhile, the host may have moved on.
-      if (this.current !== index || !this.player) return true;
+      if (this.asked !== index || !this.player) return true;
       if (!song) {
         // Nothing is kept, so that it can be asked again.
         this.songs.delete(index);
-        this.current = null;
         return false;
       }
-      this.player.src = song.url;
-      if (this.gain) this.gain.gain.value = song.gain;
-      void this.fetchAhead(index, count);
+      if (this.current !== index) {
+        this.current = index;
+        this.player.src = song.url;
+        if (this.gain) this.gain.gain.value = song.gain;
+        void this.fetchAhead(index, count);
+      }
     }
-    if (this.wanted) await this.player?.play().catch(() => undefined);
+    if (this.wanted && this.asked === index) await this.player?.play().catch(() => undefined);
     return true;
   }
 
   /** One after the other, so that the next song has all the connection. */
   private async fetchAhead(index: number, count: number): Promise<void> {
-    for (let next = index + 1; next <= index + AHEAD && next < count && this.current === index; next++) {
+    for (let next = index + 1; next <= index + AHEAD && next < count && this.asked === index; next++) {
       if (!(await this.song(next))) this.songs.delete(next);
     }
   }
@@ -94,7 +101,7 @@ export class BlindTestSound extends GameSound {
   /** Between two games: the order of the songs changes. */
   reset(): void {
     this.pause();
-    this.current = null;
+    this.current = this.asked = null;
     for (const song of this.songs.values()) void song.then((ready) => ready && URL.revokeObjectURL(ready.url));
     this.songs.clear();
   }

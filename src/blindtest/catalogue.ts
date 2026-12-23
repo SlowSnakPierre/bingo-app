@@ -1,6 +1,6 @@
-/** Songs of the blind test, by genre: Deezer track number, artist, title. For a film, its name stands as the title.
+/** Songs of the blind test, by genre: Deezer track number, artist (none for a traditional song), title. For a film, its name stands as the title.
     Only these names are kept here: the 30-second extracts come from Deezer while playing. */
-export const CATALOGUE: Readonly<Record<string, readonly (readonly [id: number, artist: string, title: string])[]>> = {
+export const CATALOGUE: Readonly<Record<string, readonly (readonly [id: number, artist: string | null, title: string])[]>> = {
   "Chanson française": [
     [561685, "Joe Dassin", "Les Champs-Élysées"],
     [882920, "Michel Sardou", "Les lacs du Connemara"],
@@ -1554,7 +1554,7 @@ export const CATALOGUE: Readonly<Record<string, readonly (readonly [id: number, 
     [2150093, "Les Poppys", "Noël 70"],
     [453577042, "Henri Dès", "On se dit joyeux Noël"],
     [3393964, "Beau Dommage", "23 décembre"],
-    [401427442, "Comptine de Noël", "L'as-tu vu ?"],
+    [401427442, null, "L'as-tu vu ?"],
     [2054926017, "Star Academy", "Noël ensemble"],
     [467213832, "Tino Rossi", "Trois anges sont venus ce soir"],
     [13073002, "Darlene Love", "Christmas (Baby Please Come Home)"],

@@ -1,5 +1,6 @@
 /** Rules of the blind test, apart from the network and the screens. */
 import { judge, type Guess } from "./match";
+import type { SECONDS } from "./seconds";
 import { alreadyPlayed, type Item, type Setup } from "@/room/pick";
 import { addScore, join, rankOf, ranking, withoutPoints, type Join, type Player } from "@/room/players";
 
@@ -8,9 +9,6 @@ export interface Song extends Item {
   artist: string | null;
   title: string;
 }
-
-/** To type an answer; then it is the turn of the next one. */
-export const SECONDS = [15, 30, 45, 60] as const;
 
 export interface BlindTestSetup extends Setup { seconds: (typeof SECONDS)[number] }
 
@@ -42,8 +40,8 @@ export type HostAction =
   /** Out of time, or the host passes. With the name, so that an order that comes late makes nobody else lose their turn. */
   | { type: "pass"; id: string }
   | { type: "reveal" }
-  /** The last answer was refused, but the host judges it right after all. */
-  | { type: "accept"; points: number }
+  /** An answer of this player was refused, but the host judges it right after all, even once the title is shown. */
+  | { type: "accept"; id: string; points: number }
   | { type: "next" }
   | { type: "finish" }
   | { type: "score"; id: string; by: number }
@@ -95,12 +93,13 @@ export function reduce(state: BlindTest, action: PlayerAction | HostAction): Bli
     case "reveal":
       return state.phase === "playing" ? { ...state, phase: "reveal", queue: [] } : state;
     case "accept": {
-      const last = state.tries.at(-1), points = Math.min(2, Math.max(1, Math.round(action.points)));
-      if ((state.phase !== "playing" && state.phase !== "buzzed") || !last || last.points > 0) return state;
-      return {
-        ...state, phase: "reveal", queue: [last.id], out: state.out.filter((id) => id !== last.id),
-        tries: [...state.tries.slice(0, -1), { ...last, points }], players: addScore(state.players, last.id, points),
-      };
+      // One try per player and song: once wrong, they cannot buzz again.
+      const { id } = action, points = Math.min(2, Math.max(1, Math.round(action.points)));
+      const refused = state.tries.findIndex((one) => one.id === id && one.points === 0);
+      if (!["playing", "buzzed", "reveal"].includes(state.phase) || refused < 0 || !state.players.some((player) => player.id === id)) return state;
+      const tries = state.tries.with(refused, { ...state.tries[refused]!, points }), players = addScore(state.players, id, points);
+      if (state.phase === "reveal") return { ...state, tries, players };
+      return { ...state, phase: "reveal", queue: [id], out: state.out.filter((one) => one !== id), tries, players };
     }
     case "next":
       if (state.phase !== "reveal") return state;
@@ -141,7 +140,7 @@ export interface HostView extends BlindTestSetup {
   count: number;
   genre: string | null;
   answer: Pick<Song, "artist" | "title"> | null;
-  tries: { name: string; text: string; points: number }[];
+  tries: { id: string; name: string; text: string; points: number }[];
 }
 
 /** What a phone receives: never an identifier, nor the answer. */
@@ -173,7 +172,7 @@ export const hostView = (state: BlindTest, connected: (id: string) => boolean): 
   answer: state.phase === "reveal" ? { artist: state.songs[state.index]!.artist, title: state.songs[state.index]!.title } : null,
   tries: state.tries.flatMap(({ id, text, points }) => {
     const name = state.players.find((player) => player.id === id)?.name;
-    return name ? [{ name, text, points }] : [];
+    return name ? [{ id, name, text, points }] : [];
   }),
 });
 
