@@ -52,6 +52,19 @@ describe("a typed answer is right", () => {
   ])("with a short title misspelled before the artist: « %s »", (typed, wanted, by) =>
     expect(judge({ title: typed, artist: "" }, { title: wanted, artist: by })).toEqual({ title: true, artist: true }));
 
+  it.each([
+    ["highway to hell acdc", "Highway to Hell", "AC/DC"], ["acdc highway to hell", "Highway to Hell", "AC/DC"], ["thunderstruck acdc", "Thunderstruck", "AC/DC"],
+  ])("with an artist of short words glued: « %s »", (typed, wanted, by) =>
+    expect(judge({ title: typed, artist: "" }, { title: wanted, artist: by })).toEqual({ title: true, artist: true }));
+
+  it("with small words glued or apart, unlike the name", () => {
+    expect([artist("frero de la vega", "Fréro Delavega"), artist("de la vega", "Fréro Delavega"), artist("lazarra", "La Zarra"), artist("dela soul", "De La Soul")])
+      .toEqual([true, true, true, true]);
+    const tries = [["le chant des sirenes frero de la vega", "Le chant des sirènes", "Fréro Delavega"], ["jen ai marre alizee", "J'en ai marre !", "Alizée"],
+      ["jen ai marre alize", "J'en ai marre !", "Alizée"]] as const;
+    for (const [typed, wanted, by] of tries) expect(judge({ title: typed, artist: "" }, { title: wanted, artist: by })).toEqual({ title: true, artist: true });
+  });
+
   it("with a word written in full or in figures", () => {
     expect(judge({ title: "docteur house", artist: "" }, { title: "Dr House", artist: "Teardrop, Massive Attack" }).title).toBe(true);
     expect(judge({ title: "troisième sexe indochine", artist: "" }, { title: "3e sexe", artist: "Indochine" })).toEqual({ title: true, artist: true });
@@ -93,6 +106,8 @@ describe("a typed answer is wrong", () => {
     expect(artist("goldman sardou dion cabrel hallyday piaf aznavour brel", "Johnny Hallyday")).toBe(false);
     expect(artist("goldman sardou dion cabrel hallyday piaf", "Johnny Hallyday")).toBe(false);
     expect(artist("sardou ou goldman", "Michel Sardou")).toBe(false);
+    expect([artist("acdc queen", "AC/DC"), artist("lazarra sardou goldman", "La Zarra"), artist("kendji frero de la vega", "Fréro Delavega")])
+      .toEqual([false, false, false]);
     expect(title("bad thriller beat it billie jean", "Billie Jean")).toBe(false);
     expect(judge({ title: "billie jean thriller", artist: "" }, { title: "Billie Jean", artist: "Michael Jackson" }).title).toBe(false);
     expect(judge({ title: "connemara sardou goldman", artist: "" }, { title: "Les lacs du Connemara", artist: "Michel Sardou" }))

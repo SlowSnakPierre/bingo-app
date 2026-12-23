@@ -16,13 +16,33 @@ const SAME = new Map<string, string>([...NUMBERS, ["cent", "100"], ["hundred", "
 /** Too common to tell anything. */
 const EMPTY = new Set("le la les l de du des d au aux the a an et feat ft featuring".split(" "));
 
+/** Every word, without accents, « & » as « et » and numbers in figures. */
+const every = (text: string): string[] => text.toLowerCase().replaceAll("œ", "oe").replaceAll("æ", "ae").normalize("NFD").replace(/\p{M}/gu, "")
+  .replace(/&|\+/g, " et ").replace(/(\p{L})\.(?=\p{L}\b)/gu, "$1").split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+  .map((word) => SAME.get(word) ?? word);
+
 function words(text: string): string[] {
-  const all = text.toLowerCase().replaceAll("œ", "oe").replaceAll("æ", "ae").normalize("NFD").replace(/\p{M}/gu, "")
-    .replace(/&|\+/g, " et ").replace(/(\p{L})\.(?=\p{L}\b)/gu, "$1").split(/[^\p{L}\p{N}]+/u).filter(Boolean)
-    .map((word) => SAME.get(word) ?? word);
-  const telling = all.filter((word) => !EMPTY.has(word));
+  const all = every(text), telling = all.filter((word) => !EMPTY.has(word));
   return telling.length > 0 ? telling : all;
 }
+
+/** Small words glued to the next one, as some names write them: « Fréro Delavega », « La Zarra » typed « lazarra », « J'en ai marre ». */
+function glued(text: string): string[] {
+  const list: string[] = [];
+  let small = "";
+  for (const word of every(text)) {
+    if (EMPTY.has(word) || word.length <= 2) small += word;
+    else {
+      list.push(small + word);
+      small = "";
+    }
+  }
+  if (small === "") return list;
+  return list.length > 0 ? [...list.slice(0, -1), list.at(-1) + small] : [small];
+}
+
+/** One way to cut a text into words: `words` or `glued`. */
+type Split = (text: string) => string[];
 
 /** A rough sound, the same for French and English ears: « biliv » and « Believe », « louane » and « Louanne ». */
 const SOUNDS: readonly (readonly [RegExp, string])[] = [
@@ -148,22 +168,22 @@ const telling = ([name, ...parts]: string[][]): string[][] =>
   [name!, ...parts.filter((part) => part.length > 1 || !COMMON.has(part[0]!))];
 
 /** A name with what is between brackets, without it, and that alone; then each side of a « / ». */
-function forms(name: string): string[][] {
+function forms(name: string, split: Split): string[][] {
   const without = name.replace(/\([^)]*\)/g, " "), within = [...name.matchAll(/\(([^)]*)\)/g)].map((match) => match[1]!);
-  return [name, without, ...within, ...name.split(" / ")].map(words).filter((form) => form.length > 0);
+  return [name, without, ...within, ...name.split(" / ")].map(split).filter((form) => form.length > 0);
 }
 
 /** Artists who sing together, or the song and its singer for a film: one of them is enough, and so is a surname. */
-function artists(name: string): string[][] {
+function artists(name: string, split: Split): string[][] {
   const each = name.split(/\s*(?:,|&|\/|\bet\b|\bfeat\.?|\bavec\b)\s*/i).filter((part) => part.length > 2);
-  const surnames = each.map(words).filter(surnamed).map((one) => one.slice(-1));
-  return telling([...forms(name), ...each.flatMap(forms), ...surnames]);
+  const surnames = each.map(split).filter(surnamed).map((one) => one.slice(-1));
+  return telling([...forms(name, split), ...each.flatMap((one) => forms(one, split)), ...surnames]);
 }
 
-let titles: Spelled[] | null = null;
+const titles = new Map<Split, Spelled[]>();
 /** Every title of the catalogue, to know « Jingle Bells » from « Jingle Bell Rock ». */
-const known = (): Spelled[] => titles ??= [...new Set(Object.values(CATALOGUE).flat().flatMap(([, , title]) => forms(title))
-  .map((name) => name.join(" ")))].map((name) => spell(name.split(" ")));
+const known = (split: Split): Spelled[] => titles.get(split) ?? titles.set(split, [...new Set(Object.values(CATALOGUE).flat()
+  .flatMap(([, , title]) => forms(title, split)).map((name) => name.join(" ")))].map((name) => spell(name.split(" ")))).get(split)!;
 
 /** How far a piece is from a name, by its letters or by its sound; at most `limit`, the distance to beat. */
 function gap(piece: Spelled, name: Spelled, limit: number): number {
@@ -180,14 +200,20 @@ function elsewhere(piece: readonly string[], title: readonly (readonly string[])
 }
 
 /** The two boxes may be mixed up, or everything typed in one. */
-export function judge(guess: Guess, song: Pick<Song, "title" | "artist">): Verdict {
-  const typed = [words(guess.title), words(guess.artist)];
-  const title = telling(forms(song.title)), artist = song.artist === null ? [] : artists(song.artist);
+function verdict(guess: Guess, song: Pick<Song, "title" | "artist">, split: Split): Verdict {
+  const typed = [split(guess.title), split(guess.artist)];
+  const title = telling(forms(song.title, split)), artist = song.artist === null ? [] : artists(song.artist, split);
   const [byTitle, byArtist] = [half(title), half(artist)], sung = artist.map(spell);
   // Nearer another title or the artist's name than this title: « chipmunks » for « The Chipmunk Song » by Alvin and the Chipmunks.
-  const foreign = (piece: readonly string[]) => elsewhere(piece, title, known()) || elsewhere(piece, title, sung);
+  const foreign = (piece: readonly string[]) => elsewhere(piece, title, known(split)) || elsewhere(piece, title, sung);
   return {
     title: title.some((name) => typed.some((one) => says(one, name, byArtist, false, foreign))),
     artist: artist.some((name) => typed.some((one) => says(one, name, byTitle, true, () => false))),
   };
+}
+
+/** The answer and the names cut the same way, word by word or with their small words glued. */
+export function judge(guess: Guess, song: Pick<Song, "title" | "artist">): Verdict {
+  const [apart, joined] = [words, glued].map((split) => verdict(guess, song, split)) as [Verdict, Verdict];
+  return { title: apart.title || joined.title, artist: apart.artist || joined.artist };
 }
