@@ -32,7 +32,7 @@ Cliquer sur « Mettre la musique » pour accueillir les invités, puis sur « Co
 
 Le menu « Corriger » annule une boule ou un gain, ou recommence le loto. Les lots et la vitesse du tirage automatique se changent dans « Réglages ».
 
-La liste des lots n'est pas dans le dépôt, pour ne rien dévoiler aux invités. On peut la préparer dans `.env.local` : `NEXT_PUBLIC_PRIZES='{"loto1.adults.line":"Un lot"}'`.
+La liste des lots n'est pas dans le dépôt, pour ne rien dévoiler aux invités. On peut la préparer dans `.env.local` : `PRIZES='{"loto1.adults.line":"Un lot"}'` (l'ancien nom `NEXT_PUBLIC_PRIZES` marche aussi). Seul l'ordinateur les lit, jamais les téléphones.
 
 ## Le blind test
 

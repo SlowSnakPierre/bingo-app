@@ -16,10 +16,10 @@ export const TIER_LABELS: Record<TierId, string> = {
 export const prizeKey = (gameId: string, track: TrackId, tier: TierId) =>
   `${gameId}.${track}.${tier}`;
 
-/** From .env.local, never in the repository: a guest could read them there. Editable in the settings. */
-const DEFAULT_PRIZES = readPrizes(process.env.NEXT_PUBLIC_PRIZES);
+export type Prizes = Record<string, string>;
 
-function readPrizes(raw: string | undefined): Record<string, string> {
+/** From .env.local, never in the repository, and read by the server only: a guest's phone could read the page scripts. */
+export function readPrizes(raw: string | undefined): Prizes {
   try {
     return JSON.parse(raw || "{}") as Record<string, string>;
   } catch {
@@ -49,20 +49,20 @@ export const DEFAULT_SETTINGS: Settings = {
   effects: true,
   music: true,
   musicVolume: 35,
-  prizes: DEFAULT_PRIZES,
+  prizes: {},
 };
 
 /** Keeps only the prizes changed by the host: the others go on following .env.local. */
-export const serializeSettings = (settings: Settings): string => JSON.stringify({
+export const serializeSettings = (settings: Settings, prizes: Prizes): string => JSON.stringify({
   ...settings,
-  prizes: Object.fromEntries(Object.entries(settings.prizes).filter(([key, prize]) => prize !== (DEFAULT_PRIZES[key] ?? ""))),
+  prizes: Object.fromEntries(Object.entries(settings.prizes).filter(([key, prize]) => prize !== (prizes[key] ?? ""))),
 });
 
-export function parseSettings(raw: string | null): Settings {
+export function parseSettings(raw: string | null, prizes: Prizes): Settings {
   try {
     const saved = JSON.parse(raw ?? "{}") as Partial<Settings>;
-    return { ...DEFAULT_SETTINGS, ...saved, prizes: { ...DEFAULT_PRIZES, ...saved.prizes } };
+    return { ...DEFAULT_SETTINGS, ...saved, prizes: { ...prizes, ...saved.prizes } };
   } catch {
-    return DEFAULT_SETTINGS;
+    return { ...DEFAULT_SETTINGS, prizes };
   }
 }

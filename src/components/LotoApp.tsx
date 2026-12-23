@@ -6,7 +6,7 @@ import {
   currentDefinition, currentGame, currentTier, GAMES, isGameOver, newEvening, parseEvening, pickBall, reduce,
   remainingBalls, type TrackId,
 } from "@/game/engine";
-import { parseSettings, prizeKey, serializeSettings, TIER_LABELS, TRACK_LABELS, type Settings } from "@/game/settings";
+import { parseSettings, prizeKey, serializeSettings, TIER_LABELS, TRACK_LABELS, type Prizes, type Settings } from "@/game/settings";
 import { Board } from "./Board";
 import { Celebration, type Win } from "./Celebration";
 import { CheckModal } from "./CheckModal";
@@ -41,10 +41,10 @@ const RECALL_GAP = 250;
 const rollDuration = (suspense: boolean) =>
   matchMedia("(prefers-reduced-motion: reduce)").matches ? 300 : suspense ? 5200 : 3800;
 
-export default function LotoApp() {
+export default function LotoApp({ prizes }: { prizes: Prizes }) {
   const [evening, dispatch] = useReducer(reduce, null, () =>
     parseEvening(localStorage.getItem(EVENING_KEY)) ?? newEvening());
-  const [settings, setSettings] = useState(() => parseSettings(localStorage.getItem(SETTINGS_KEY)));
+  const [settings, setSettings] = useState(() => parseSettings(localStorage.getItem(SETTINGS_KEY), prizes));
   const [sound] = useState(() => new Sound());
   const [started, setStarted] = useState(false);
   /** False until the browser lets the sound out: after a first click or key. */
@@ -88,7 +88,7 @@ export default function LotoApp() {
   const isNew = evening.games.every((game) => game.drawn.length === 0 && Object.values(game.won).every((won) => !won));
 
   useEffect(() => localStorage.setItem(EVENING_KEY, JSON.stringify(evening)), [evening]);
-  useEffect(() => localStorage.setItem(SETTINGS_KEY, serializeSettings(settings)), [settings]);
+  useEffect(() => localStorage.setItem(SETTINGS_KEY, serializeSettings(settings, prizes)), [settings, prizes]);
   useEffect(() => {
     void sound.prepare(() => setAwake(true)).then(() => setRecordedCount(sound.recordedCount));
     const wake = () => sound.wake();

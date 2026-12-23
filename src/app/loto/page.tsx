@@ -1,10 +1,9 @@
-"use client";
+import { connection } from "next/server";
+import { readPrizes } from "@/game/settings";
+import { Loto } from "./Loto";
 
-import dynamic from "next/dynamic";
-
-// The game lives in the browser's storage: there is nothing to render on the server.
-const LotoApp = dynamic(() => import("@/components/LotoApp"), { ssr: false });
-
-export default function Page() {
-  return <LotoApp />;
+/** The prizes are read here, on the host's computer, when the page is opened: never written into the scripts a phone could fetch. */
+export default async function Page() {
+  await connection();
+  return <Loto prizes={readPrizes(process.env.PRIZES ?? process.env.NEXT_PUBLIC_PRIZES)} />;
 }
