@@ -36,8 +36,9 @@
 .countdown-reading { margin-top: calc(1.2 * var(--u)); color: #ffd45e; font: 800 calc(2.6 * var(--u)) / 1.15 var(--text); text-align: center; animation: cheer 1.6s infinite; }
 
 .phone-theme.phone-double { margin-top: calc(2 * var(--s)); background: #ffd45e; color: #7a0f1f; animation: cheer 1.2s infinite; }
-.pad { width: 100%; flex: 1; display: grid; gap: calc(3 * var(--s)); margin-block: calc(5 * var(--s)); }
+.pad { width: 100%; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(3 * var(--s)); margin-block: calc(5 * var(--s)); }
 .pad button { display: flex; align-items: center; gap: calc(4 * var(--s)); padding: calc(3 * var(--s)) calc(4 * var(--s)); border-radius: calc(4 * var(--s)); background: var(--choice); color: #fffaf0; font: 800 calc(7 * var(--s)) / 1.1 var(--text); text-align: left; box-shadow: 0 calc(1.8 * var(--s)) 0 var(--shade); touch-action: none; -webkit-tap-highlight-color: transparent; }
+.pad button span { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 .pad button b { flex: none; width: 1.8em; height: 1.8em; display: grid; place-items: center; border-radius: 50%; background: #fffaf0; color: var(--shade); font: 400 1em / 1 var(--title); }
 .pad button:disabled { opacity: 1; }
 .pad button:disabled:not([data-mine="true"], [data-right="true"]) { background: #43527a; box-shadow: 0 calc(1.8 * var(--s)) 0 #2b375a; color: #c3cde4; }

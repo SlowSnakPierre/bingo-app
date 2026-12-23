@@ -121,6 +121,8 @@ a.quiet:hover { background: rgb(27 46 88 / 0.12); }
 
 /* The phone: sizes follow its own screen. */
 .phone { --s: min(1vw, 0.62dvh); height: 100dvh; padding: calc(6 * var(--s)); display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; --sky: linear-gradient(#081430, #2f4d8c 85%); background: radial-gradient(130% 27% at 35% 102%, #e3ebf8 99%, transparent), radial-gradient(120% 31% at 100% 103%, #bccce6 99%, transparent), var(--sky); font-size: calc(5.4 * var(--s)); user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+/* A long answer or label goes to the line rather than out of a small screen. */
+.phone button { white-space: normal; }
 .phone h1 { padding-top: calc(8 * var(--s)); font: 400 calc(11 * var(--s)) / 1.05 var(--title); text-shadow: 0 calc(1 * var(--s)) 0 #a51a28; }
 .phone form { width: 100%; margin-block: auto; display: grid; gap: calc(6 * var(--s)); }
 .phone label { display: grid; gap: calc(3 * var(--s)); font-weight: 800; }

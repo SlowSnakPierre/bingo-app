@@ -30,7 +30,7 @@ export function QuizPad({ view: { phase, genre, last, choices, reading, right },
           {choices.map((choice, i) => (
             <button key={choice} type="button" data-choice={i} data-mine={me.choice === i} data-right={right === null ? undefined : right === i}
               disabled={!online || !open || right !== null || me.choice !== null} onPointerDown={() => onAnswer(i)}>
-              <b>{"ABCD"[i]}</b>{choice}
+              <b>{"ABCD"[i]}</b><span>{choice}</span>
             </button>
           ))}
         </div>
