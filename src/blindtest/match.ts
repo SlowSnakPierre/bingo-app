@@ -141,8 +141,9 @@ const surnamed = (name: readonly string[]): boolean => name.length > 1 && name.a
 
 /** A piece with the short words around it, which may make it another title: « shrek 2 », « dr house », « pump it ». */
 function widened(typed: readonly string[], from: number, to: number): readonly string[] {
-  while (from > 0 && typed[from - 1]!.length <= 2) from--;
-  while (to < typed.length && typed[to]!.length <= 2) to++;
+  const small = (word: string) => word.length <= 2 || EMPTY.has(word);
+  while (from > 0 && small(typed[from - 1]!)) from--;
+  while (to < typed.length && small(typed[to]!)) to++;
   return typed.slice(from, to);
 }
 
