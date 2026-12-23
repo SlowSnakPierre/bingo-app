@@ -63,6 +63,17 @@ LETTER_FILES = [FOLDER / "lettres" / f"{n}.wav" for n in range(1, 5)]
 # Seconds of silence put back between the pieces of a question: after the question, after a letter, after a choice.
 GAPS = (0.45, 0.12, 0.35)
 
+# Choices that give the answer away or sound alike when said: Santa reads only the question.
+WRITTEN = {
+    "Quel symbole appelle-t-on « arobase » ?",
+    "Comment s'écrit le mot qui désigne la façon de recevoir un visiteur ?",
+    "Quelle est la bonne orthographe de ce mot qui veut dire « au milieu de » ?",
+    "Laquelle de ces orthographes est correcte en français ?",
+    "Comment s'écrit le nom de cet animal à longue trompe ?",
+    "Comment s'écrit le nombre 80 ?",
+    "Quel est le pluriel de « chou » ?",
+}
+
 # What Santa says, the name of the file, and the parts to cut when the letters are to be put back.
 Spoken = dict[str, tuple[str, list[str] | None]]
 
@@ -79,6 +90,9 @@ def questions() -> Spoken:
     for text, *choices, _note in (line for turn in zip_longest(*themes) for line in turn if line):
         a, b, c, d = choices = sorted(choices, key=lambda choice: sha(f"{text}|{choice}"))
         name = sha("|".join([text, *choices]))[:12]
+        if text in WRITTEN:
+            said[text] = (name, [text])
+            continue
         said[f"{text} {a}, {b}, {c}, {d} ?"] = (name, [text, *choices])
         said[f"{text} A, {a}, B, {b}, C, {c}, ou D, {d} ?"] = (name, None)
     return said
