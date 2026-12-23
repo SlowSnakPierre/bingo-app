@@ -47,9 +47,11 @@ export function Phone() {
   if (!view.me && namesake) return (
     <main className="phone">
       <h1>C’est toi ?</h1>
-      <p className="phone-status">{namesake.name} joue déjà, avec {namesake.score} {namesake.score > 1 ? "points" : "point"}.</p>
-      <button type="button" className="primary" onClick={() => send(true)}>Oui, c’est moi</button>
-      <button type="button" onClick={() => { setNamesake(null); setName(""); }}>Non, je choisis un autre nom</button>
+      <div className="phone-ask">
+        <p><strong>{namesake.name}</strong> joue déjà, avec {namesake.score} {namesake.score > 1 ? "points" : "point"}.</p>
+        <button type="button" className="primary" onClick={() => send(true)}>Oui, c’est moi</button>
+        <button type="button" onClick={() => { setNamesake(null); setName(""); }}>Non, je choisis un autre nom</button>
+      </div>
     </main>
   );
   if (!view.me) return (
@@ -72,6 +74,6 @@ export function Phone() {
     void post({ ...action, id }).catch(() => undefined);
   };
   return view.game === "quiz"
-    ? <QuizPad key={view.index} view={view} me={view.me} online={online} onAnswer={(choice) => press({ type: "answer", index: view.index, choice })} />
+    ? <QuizPad key={`${view.phase}-${view.index}`} view={view} me={view.me} online={online} onAnswer={(choice) => press({ type: "answer", index: view.index, choice })} />
     : <Buzzer view={view} me={view.me} online={online} onBuzz={() => press({ type: "buzz" })} onGuess={(guess) => press({ type: "guess", ...guess })} />;
 }
