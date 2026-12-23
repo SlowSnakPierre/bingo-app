@@ -9,7 +9,7 @@ import { Gift } from "./Gift";
 import { Key } from "./Key";
 import { JoinCode } from "./room/Lobby";
 import { useLive } from "./room/useLive";
-import { useGameSound, useKeys, useSoundChoices } from "./room/useHost";
+import { useGameSound, useKeys, useScreenAwake, useSoundChoices } from "./room/useHost";
 import { Scene } from "./scene/Scene";
 
 const GAMES = [
@@ -25,6 +25,8 @@ const NEWEST = 6;
 export function Menu() {
   const [sound] = useState(() => new GameSound());
   const awake = useGameSound(sound);
+  // The guests arrive with the menu on screen, and nobody touches the computer.
+  useScreenAwake();
   const { music, setMusic, muted, setMuted } = useSoundChoices(sound);
   useEffect(() => sound.background(music ? WAITING_VOLUME : 0), [sound, music]);
   const musicOn = awake && music;

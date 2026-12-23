@@ -235,11 +235,13 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
   }, [recalled, recallList, sound]);
 
   const toggleAuto = useCallback(() => {
+    // Its button is gone once the game is over: the key must not leave it running behind.
+    if (isOver) return;
     setRecallIndex(null);
     setAuto(!autoRunning);
     if (autoRunning) calmDown();
     else drawBall();
-  }, [autoRunning, calmDown, drawBall]);
+  }, [isOver, autoRunning, calmDown, drawBall]);
 
   const openModal = useCallback((name: "check" | "tie" | "settings") => {
     // Asked while the drum turns, it opens when the ball lands.

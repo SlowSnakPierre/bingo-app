@@ -9,7 +9,7 @@ import { SantaStanding } from "../boulier/Santa";
 import { ConfirmModal, type Confirmation } from "../ConfirmModal";
 import { Key } from "../Key";
 import { toggleFullscreen } from "../fullscreen";
-import { Lobby } from "../room/Lobby";
+import { counted, Lobby } from "../room/Lobby";
 import { Podium } from "../room/Podium";
 import { Ranking } from "../room/Ranking";
 import { Choice, countChosen, Setup } from "../room/Setup";
@@ -161,7 +161,7 @@ export function Quiz() {
               {phase === "over" ? "Rejouer" : "Commencer"}<Key name="Entrée" />
             </button>
           )}
-          {view && phase === "lobby" && <p>{Math.min(view.rounds, available)} manches, parmi {available} questions</p>}
+          {view && phase === "lobby" && <p>{counted(Math.min(view.rounds, available), "manche")}, parmi {counted(available, "question")}</p>}
           {phase === "question" && (reading
             ? <button type="button" onClick={listen}>Passer la lecture<Key name="Entrée" /></button>
             : <button type="button" onClick={reveal}>Montrer la réponse<Key name="Espace" /></button>)}

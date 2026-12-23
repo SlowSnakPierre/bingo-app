@@ -29,7 +29,8 @@ body {
 .top h1 { font: 400 calc(4.4 * var(--u)) / 1 var(--title); text-shadow: 0 calc(0.4 * var(--u)) 0 #a51a28; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before { animation: none !important; }
+  /* Except the bars that tell the time left: they are information, and only shrink. */
+  *:not(.answer-time, .countdown-ring), *::before { animation: none !important; }
 }
 /* Behind the win screen: the next prize must not show yet. */
 .stage[inert] { opacity: 0; }

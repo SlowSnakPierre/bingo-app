@@ -44,3 +44,6 @@ export function Lobby({ players, onRemove, children }: { players: readonly (Play
     </div>
   );
 }
+
+/** « 1 manche », « 2 manches »: French takes the singular for 0 and 1. */
+export const counted = (n: number, word: string): string => `${n}\u00a0${word}${n > 1 ? "s" : ""}`;

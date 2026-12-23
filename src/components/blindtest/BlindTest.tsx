@@ -11,7 +11,7 @@ import { ConfirmModal, type Confirmation } from "../ConfirmModal";
 import { toggleFullscreen } from "../fullscreen";
 import { Key } from "../Key";
 import { Present } from "../Present";
-import { Lobby } from "../room/Lobby";
+import { counted, Lobby } from "../room/Lobby";
 import { Podium } from "../room/Podium";
 import { Ranking } from "../room/Ranking";
 import { Choice, countChosen, Setup } from "../room/Setup";
@@ -169,7 +169,7 @@ export function BlindTest() {
               {starting ? "C’est parti…" : phase === "over" ? "Rejouer" : "Commencer"}<Key name="Entrée" />
             </button>
           )}
-          {phase === "lobby" && <p>{Math.min(view?.rounds ?? 0, available)} manches, parmi {available} chansons{view?.offline && ", sans Internet"}</p>}
+          {phase === "lobby" && <p>{counted(Math.min(view?.rounds ?? 0, available), "manche")}, parmi {counted(available, "chanson")}{view?.offline && ", sans Internet"}</p>}
           {phase === "playing" && <button type="button" onClick={() => order({ type: "reveal" })}>Personne ne trouve</button>}
           {phase === "buzzed" && first && <button type="button" onClick={() => order({ type: "pass", id: first })}>Passer son tour</button>}
           {phase === "reveal" && <button type="button" className="primary" onClick={() => order({ type: "next" })}>{last ? "Voir le podium" : "Chanson suivante"}<Key name="Espace" /></button>}
