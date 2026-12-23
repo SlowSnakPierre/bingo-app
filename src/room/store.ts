@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import * as blindTest from "@/blindtest/engine";
 import * as quiz from "@/quiz/engine";
@@ -29,6 +29,8 @@ function load(): Pick<Store, "active" | "games"> {
     const saved = JSON.parse(readFileSync(SAVE, "utf8")) as Pick<Store, "active" | "games">;
     return { active: saved.active, games: { blindtest: { ...fresh.blindtest, ...saved.games.blindtest }, quiz: { ...fresh.quiz, ...saved.games.quiz } } };
   } catch {
+    // Unreadable: kept aside rather than written over, so that the points of the evening can still be found.
+    if (existsSync(SAVE)) renameSync(SAVE, `${SAVE}.${Date.now()}.broken`);
     return { active: "blindtest", games: fresh };
   }
 }
@@ -40,7 +42,9 @@ export const store = (shared.evening ??= { ...load(), listeners: new Set(), page
 function changed(): void {
   for (const listener of store.listeners) listener();
   // After the answer to the phones: a buzzer never waits for the disk.
-  writeFileSync(SAVE, JSON.stringify({ active: store.active, games: store.games }));
+  // Written aside then put in place in one go: a crash in the middle never leaves half a file.
+  writeFileSync(`${SAVE}.new`, JSON.stringify({ active: store.active, games: store.games }));
+  renameSync(`${SAVE}.new`, SAVE);
 }
 
 export function apply<Name extends keyof Games>(name: Name, action: Actions[Name]): void {
