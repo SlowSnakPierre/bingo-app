@@ -9,15 +9,19 @@ const TURN_SECONDS = 4;
 
 interface Props {
   settings: Settings;
+  /** Background music, shared with the other games of the evening. */
+  music: boolean;
   recordedCount: number;
   onChange: (change: Partial<Settings>) => void;
+  /** Also turns the music on. */
+  onMusicVolume: (volume: number) => void;
   onSay: (ball: number) => void;
   onNextTrack: () => void;
   onNewEvening: () => void;
   onClose: () => void;
 }
 
-export function SettingsModal({ settings, recordedCount, onChange, onSay, onNextTrack, onNewEvening, onClose }: Props) {
+export function SettingsModal({ settings, music, recordedCount, onChange, onMusicVolume, onSay, onNextTrack, onNewEvening, onClose }: Props) {
   const [ball, setBall] = useState(1);
   return (
     <Modal title="Réglages" onClose={onClose}>
@@ -29,10 +33,10 @@ export function SettingsModal({ settings, recordedCount, onChange, onSay, onNext
       <label className="slider">
         Volume de la musique
         <input type="range" min={5} max={100} step={5} value={settings.musicVolume}
-          onChange={(event) => onChange({ music: true, musicVolume: Number(event.target.value) })} />
+          onChange={(event) => onMusicVolume(Number(event.target.value))} />
       </label>
       <div className="field-row">
-        <button type="button" disabled={!settings.music} onClick={onNextTrack}>Morceau suivant</button>
+        <button type="button" disabled={!music} onClick={onNextTrack}>Morceau suivant</button>
         <label className="check-field">
         <input type="checkbox" checked={settings.effects} onChange={(event) => onChange({ effects: event.target.checked })} />
         Bruitages pendant que le boulier tourne

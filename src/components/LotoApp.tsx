@@ -1,6 +1,6 @@
 "use client";
 
-import { useScreenAwake } from "./room/useHost";
+import { useScreenAwake, useSharedSoundChoices } from "./room/useHost";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { Sound } from "@/audio/sound";
 import {
@@ -47,6 +47,7 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
     parseEvening(localStorage.getItem(EVENING_KEY)) ?? newEvening());
   const [settings, setSettings] = useState(() => parseSettings(localStorage.getItem(SETTINGS_KEY), prizes));
   const [sound] = useState(() => new Sound());
+  const { music, setMusic, muted, setMuted } = useSharedSoundChoices();
   const [started, setStarted] = useState(false);
   /** False until the browser lets the sound out: after a first click or key. */
   const [awake, setAwake] = useState(false);
@@ -106,9 +107,8 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
       sound.close();
     };
   }, [sound]);
-  useEffect(() => sound.setMuted(settings.muted), [sound, settings.muted]);
-  useEffect(() => sound.setMusicVolume(settings.music ? settings.musicVolume / 100 : 0),
-    [sound, settings.music, settings.musicVolume]);
+  useEffect(() => sound.setMuted(muted), [sound, muted]);
+  useEffect(() => sound.setMusicVolume(music ? settings.musicVolume / 100 : 0), [sound, music, settings.musicVolume]);
 
   useScreenAwake();
 
@@ -264,8 +264,8 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
       if (event.type !== "keydown" || event.repeat) return;
       const actions: Record<string, () => void> = {
         ...(!overlay && { r: repeat, t: toggleRecall, a: toggleAuto, v: () => openModal("check"), d: () => openModal("tie") }),
-        m: () => setSettings((current) => ({ ...current, muted: !current.muted })),
-        n: () => setSettings((current) => ({ ...current, music: !current.music })),
+        m: () => setMuted(!muted),
+        n: () => setMusic(!music),
         f: toggleFullscreen,
       };
       const action = actions[event.key.toLowerCase()];
@@ -280,7 +280,7 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
       removeEventListener("keydown", onKey);
       removeEventListener("keyup", onKey);
     };
-  }, [overlay, autoRunning, settle, calmDown, drawBall, repeat, toggleRecall, toggleAuto, openModal]);
+  }, [overlay, autoRunning, settle, calmDown, drawBall, repeat, toggleRecall, toggleAuto, openModal, muted, music, setMuted, setMusic]);
 
   const declareWin = (track: TrackId) => {
     const tier = currentTier(evening, track);
@@ -331,7 +331,7 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
     action: "Tout effacer",
     run: () => { dispatch({ type: "newEvening" }); forget(); setModal(null); },
   });
-  const musicOn = awake && settings.music && !settings.muted;
+  const musicOn = awake && music && !muted;
 
   const corrections: Correction[] = [
     {
@@ -394,19 +394,20 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
         <Tracks evening={evening} settings={settings} disabled={rolling !== null} onWin={declareWin} />
         <Controls rolling={rolling !== null} isEmpty={isEmpty} checking={modal === "check"}
           next={isOver ? { title: nextGame?.title ?? null } : null} onNextGame={() => selectGame(evening.gameIndex + 1)} hasDrawn={shown.length > 0}
-          auto={autoRunning} muted={settings.muted} music={settings.music} corrections={corrections}
+          auto={autoRunning} muted={muted} music={music} corrections={corrections}
           onDraw={drawBall} onToggleAuto={toggleAuto} onRepeat={repeat}
           recalling={recalled !== null} onToggleRecall={toggleRecall}
           onCheck={() => openModal("check")} onTie={() => openModal("tie")} onSettings={() => openModal("settings")}
-          onToggleMusic={() => changeSettings({ music: !settings.music })}
-          onToggleSound={() => changeSettings({ muted: !settings.muted })} onFullscreen={toggleFullscreen} />
+          onToggleMusic={() => setMusic(!music)}
+          onToggleSound={() => setMuted(!muted)} onFullscreen={toggleFullscreen} />
       </main>}
 
       {!rolling && modal === "check" && <CheckModal drawn={drawn} lastCard={definition.lastCard ?? false}
         tracks={definition.tracks} won={currentGame(evening).won} onClose={() => setModal(null)} />}
       {!rolling && modal === "tie" && <TieModal onSay={(ball) => sound.say(ball, { short: true })} onClose={() => setModal(null)} />}
       {!rolling && modal === "settings" && (
-        <SettingsModal settings={settings} recordedCount={recordedCount} onChange={changeSettings}
+        <SettingsModal settings={settings} music={music} recordedCount={recordedCount} onChange={changeSettings}
+          onMusicVolume={(musicVolume) => { setMusic(true); changeSettings({ musicVolume }); }}
           onSay={(ball) => sound.say(ball)} onNextTrack={() => sound.nextTrack()} onClose={() => setModal(null)}
           onNewEvening={askNewEvening} />
       )}
@@ -421,7 +422,10 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
             if (last) sound.say(last);
             else sound.sayPhrase("start");
           }}
-          onToggleMusic={() => changeSettings(musicOn ? { music: false } : { music: true, muted: false })}
+          onToggleMusic={() => {
+            setMusic(!musicOn);
+            if (!musicOn) setMuted(false);
+          }}
           onNewEvening={isNew ? null : askNewEvening} />
       )}
     </>

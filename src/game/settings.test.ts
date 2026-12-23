@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { parseSettings, readPrizes, serializeSettings } from "./settings";
+import { DEFAULT_SETTINGS, parseSettings, readPrizes, serializeSettings } from "./settings";
+
+describe("settings", () => {
+  it("still read a save that held the mute and the music, now shared with the other games", () => {
+    const saved = JSON.stringify({ autoSeconds: 12, muted: true, music: false, musicVolume: 60, effects: false });
+    expect(parseSettings(saved, {})).toEqual({ ...DEFAULT_SETTINGS, autoSeconds: 12, musicVolume: 60, effects: false });
+  });
+});
 
 describe("prizes", () => {
   it("follow the file again, except the ones changed by the host", () => {

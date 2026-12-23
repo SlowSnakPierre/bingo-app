@@ -33,13 +33,11 @@ export class BlindTestSound extends GameSound {
   override prepare(onAwake: () => void): void {
     super.prepare(onAwake);
     const context = this.context!;
-    // Files from everywhere: the loud ones are held back.
-    const even = context.createDynamicsCompressor();
-    even.connect(this.output!);
     this.player = new Audio();
     this.player.loop = true;
+    // Files from everywhere: each song is brought to the same level by its own gain (evenGain).
     this.gain = context.createGain();
-    context.createMediaElementSource(this.player).connect(this.gain).connect(even);
+    context.createMediaElementSource(this.player).connect(this.gain).connect(this.output!);
   }
 
   protected override awake(): void {

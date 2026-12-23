@@ -52,12 +52,19 @@ function parseSound(saved: string): { music: boolean; muted: boolean } {
 const setMusic = (music: boolean) => saveSound({ music });
 const setMuted = (muted: boolean) => saveSound({ muted });
 
-/** Music and mute, kept from one page to the other: the host chose them once for the evening. */
-export function useSoundChoices(sound: GameSound) {
+/** Music and mute, kept from one page to the other, the loto included: the host chose them once for the evening. */
+export function useSharedSoundChoices() {
   // The server knows nothing of the browser: it renders the defaults, the browser then its choices.
   const { music, muted } = parseSound(useSyncExternalStore(subscribeSound, readSound, () => DEFAULT_SOUND));
-  useEffect(() => sound.mute(muted), [sound, muted]);
   return { music, setMusic, muted, setMuted };
+}
+
+/** The shared choices, applied to the sound of a phone game or of the menu. */
+export function useSoundChoices(sound: GameSound) {
+  const choices = useSharedSoundChoices();
+  const { muted } = choices;
+  useEffect(() => sound.mute(muted), [sound, muted]);
+  return choices;
 }
 
 /** Nobody touches the computer for minutes, during a draw or a podium: the screen must stay on. */

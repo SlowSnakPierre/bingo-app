@@ -31,12 +31,9 @@ export function readPrizes(raw: string | undefined): Prizes {
 export interface Settings {
   /** Wait between a ball and the next turn of the drum. */
   autoSeconds: number;
-  muted: boolean;
   /** Noises of the drum. The voice and the cup are always heard. */
   effects: boolean;
-  /** Background music. */
-  music: boolean;
-  /** In percent. */
+  /** Of the background music, in percent. Whether it plays is shared with the other games (useSharedSoundChoices). */
   musicVolume: number;
   prizes: Record<string, string>;
 }
@@ -45,9 +42,7 @@ export const AUTO_SECONDS = { min: 4, max: 20 };
 
 export const DEFAULT_SETTINGS: Settings = {
   autoSeconds: 8,
-  muted: false,
   effects: true,
-  music: true,
   musicVolume: 35,
   prizes: {},
 };
@@ -60,7 +55,10 @@ export const serializeSettings = (settings: Settings, prizes: Prizes): string =>
 
 export function parseSettings(raw: string | null, prizes: Prizes): Settings {
   try {
-    const saved = JSON.parse(raw ?? "{}") as Partial<Settings>;
+    const saved = JSON.parse(raw ?? "{}") as Partial<Settings> & { muted?: unknown; music?: unknown };
+    // Older saves also held these two, now shared with the other games.
+    delete saved.muted;
+    delete saved.music;
     return { ...DEFAULT_SETTINGS, ...saved, prizes: { ...prizes, ...saved.prizes } };
   } catch {
     return { ...DEFAULT_SETTINGS, prizes };

@@ -31,7 +31,8 @@ export class Music {
     this.player.addEventListener("ended", () => this.next());
     // An unreadable file is dropped, so that it cannot stop the music.
     this.player.addEventListener("error", () => {
-      this.queue.shift();
+      const bad = this.queue.shift();
+      if (bad) URL.revokeObjectURL(bad);
       this.player.removeAttribute("src");
       this.start();
     });
