@@ -87,7 +87,7 @@ export function Quiz() {
       <main className="game quiz" data-phase={phase ?? undefined}>
         <header>
           <h1>Le quiz de Noël</h1>
-          {view?.question && <p>Question <strong>{index + 1}</strong> sur {view.count}</p>}
+          {view?.question && <p>{view.last && <em className="double">Points doublés&nbsp;!</em>}Question <strong>{index + 1}</strong> sur {view.count}</p>}
         </header>
 
         {view && phase === "lobby" && (
@@ -113,6 +113,9 @@ export function Quiz() {
                 ))}
               </ol>
               <p className="note" data-shown={view.solution !== null}>{view.solution?.note}</p>
+              {view.solution?.fastest && <p className="fastest">
+                Le plus rapide&nbsp;: <b>{view.solution.fastest.name}</b>, {view.solution.fastest.seconds.toLocaleString("fr", { maximumFractionDigits: 1 })}&nbsp;s
+              </p>}
             </div>
             {phase === "question" ? (
               <aside>

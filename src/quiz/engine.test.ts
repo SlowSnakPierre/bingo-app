@@ -23,12 +23,20 @@ describe("answers", () => {
   });
 
   it("have all their time after the reading of the question", () => {
-    const read: HostAction = { type: "start", questions: [{ ...question("Un"), voice: { file: "x", length: 9000 } }], now: 1000 };
+    const read: HostAction = { type: "start", questions: [{ ...question("Un"), voice: { file: "x", length: 9000 } }, question("Deux")], now: 1000 };
     const state = play(join("a"), join("b"), join("c"), read, answer("a", 2, 5000), answer("a", 2, 10_000), answer("b", 2, 20_000), answer("c", 2, 31_000));
     expect(state.answers.a).toEqual({ choice: 2, after: 0 });
     expect(hostView(state, () => true, 1000).left).toBe(29_000);
     expect(playerView(state, "a", 4000).reading).toBe(6000);
     expect(reduce(state, reveal).players.map((player) => player.score)).toEqual([150, 125, 0]);
+  });
+
+  it("count double on the last question, and tell who was fastest", () => {
+    const state = play(join("a", "Mamie"), join("b", "Léo"), start, reveal, { type: "next", now: 5000 }, answer("a", 2, 6400, 1), answer("b", 2, 5800, 1));
+    expect(hostView(state, () => true, 5000).last).toBe(true);
+    const shown = reduce(state, { type: "reveal", index: 1 });
+    expect(shown.gains).toEqual({ a: 2 * 147, b: 2 * 148 });
+    expect(hostView(shown, () => true, 7000).solution?.fastest).toEqual({ name: "Léo", seconds: 0.8 });
   });
 
   it("change no score before the answer is shown, nor twice", () => {
@@ -62,7 +70,7 @@ describe("views", () => {
     expect(host).toMatchObject({ solution: null, left: 15_000 });
     expect(JSON.stringify(host)).not.toContain("Note");
     expect(playerView(asking, "a").right).toBeNull();
-    expect(hostView(shown, () => true, 6000).solution).toEqual({ right: 2, note: "Note Un", tally: [0, 0, 1, 0] });
+    expect(hostView(shown, () => true, 6000).solution).toEqual({ right: 2, note: "Note Un", tally: [0, 0, 1, 0], fastest: { name: "a", seconds: 0 } });
     expect(playerView(shown, "a")).toMatchObject({ right: 2, me: { choice: 2, gain: 150 } });
   });
 });

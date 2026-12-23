@@ -63,6 +63,9 @@ export const alreadyAsked = (state: Quiz): Item["source"][] => alreadyPlayed(sta
 const timeFor = (state: Quiz): number => readingOf(state) + state.seconds * 1000;
 const readingOf = (state: Quiz): number => state.questions[state.index]!.voice?.length ?? 0;
 
+/** The last question counts double: those behind still have a chance. */
+export const isLast = (state: Pick<Quiz, "index" | "questions">): boolean => state.index === state.questions.length - 1;
+
 const points = (after: number, seconds: number): number =>
   POINTS + Math.round(SPEED_BONUS * Math.max(0, 1 - after / (seconds * 1000)));
 
@@ -100,9 +103,9 @@ export function reduce(state: Quiz, action: PlayerAction | HostAction): Quiz {
       return { ...state, asked: alreadyAsked(state), questions: action.questions, players: withoutPoints(state.players), ...ask(0, action.now) };
     case "reveal": {
       if (state.phase !== "question" || action.index !== state.index) return state;
-      const { right } = state.questions[state.index]!;
+      const { right } = state.questions[state.index]!, times = isLast(state) ? 2 : 1;
       const gains = Object.fromEntries(Object.entries(state.answers)
-        .filter(([, { choice }]) => choice === right).map(([id, { after }]) => [id, points(after, state.seconds)]));
+        .filter(([, { choice }]) => choice === right).map(([id, { after }]) => [id, times * points(after, state.seconds)]));
       return { ...state, phase: "reveal", gains, players: state.players.map((player) => ({ ...player, score: player.score + (gains[player.id] ?? 0) })) };
     }
     case "next":
@@ -134,6 +137,8 @@ export interface HostView extends QuizSetup {
   question: Pick<Question, "genre" | "text" | "choices"> & { voice: string | null } | null;
   /** To be fetched in advance. */
   nextVoice: string | null;
+  /** Its points count double. */
+  last: boolean;
   /** Milliseconds left to answer. */
   left: number;
   solution: {
@@ -141,7 +146,15 @@ export interface HostView extends QuizSetup {
     note: string;
     /** How many players gave each answer. */
     tally: number[];
+    /** The quickest of those who found it, in seconds after the reading. */
+    fastest: { name: string; seconds: number } | null;
   } | null;
+}
+
+function fastestOf(state: Quiz, right: number): { name: string; seconds: number } | null {
+  const [best] = Object.entries(state.answers).filter(([, answer]) => answer.choice === right).sort(([, a], [, b]) => a.after - b.after);
+  const name = best && state.players.find((player) => player.id === best[0])?.name;
+  return name ? { name, seconds: best[1].after / 1000 } : null;
 }
 
 export function hostView(state: Quiz, connected: (id: string) => boolean, now: number): HostView {
@@ -156,10 +169,12 @@ export function hostView(state: Quiz, connected: (id: string) => boolean, now: n
     count: state.questions.length,
     question: question && { genre: question.genre, text: question.text, choices: question.choices, voice: question.voice?.file ?? null },
     nextVoice: question ? state.questions[state.index + 1]?.voice?.file ?? null : null,
+    last: question !== null && isLast(state),
     left: state.phase === "question" ? Math.max(0, state.since + timeFor(state) - now) : 0,
     solution: question && state.phase === "reveal" ? {
       right: question.right, note: question.note,
       tally: question.choices.map((_, choice) => answers.filter((answer) => answer.choice === choice).length),
+      fastest: fastestOf(state, question.right),
     } : null,
   };
 }
