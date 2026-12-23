@@ -48,7 +48,7 @@ UNDERSTOOD = 0.6
 STEADY = 0.35
 # Recorded once, then put in front of each choice.
 LETTERS = "A. B. C. Ou D."
-LETTER_FILES = [FOLDER / f"lettre-{n}.wav" for n in range(1, 5)]
+LETTER_FILES = [FOLDER / "lettres" / f"{n}.wav" for n in range(1, 5)]
 # Seconds of silence put back between the pieces of a question: after the question, after a letter, after a choice.
 GAPS = (0.45, 0.12, 0.35)
 
@@ -258,6 +258,7 @@ def edge(a: float, b: float) -> tuple[float, float]:
 def keep_letters(source: Path, found: Piece) -> None:
     from imageio_ffmpeg import get_ffmpeg_exe
 
+    LETTER_FILES[0].parent.mkdir(exist_ok=True)
     for file, (a, b) in zip(LETTER_FILES, found):
         a, b = edge(a, b)
         subprocess.run(
