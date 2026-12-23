@@ -163,8 +163,8 @@ export function Quiz() {
           )}
           {view && phase === "lobby" && <p>{counted(Math.min(view.rounds, available), "manche")}, parmi {counted(available, "question")}</p>}
           {phase === "question" && (reading
-            ? <button type="button" onClick={listen}>Passer la lecture<Key name="Entrée" /></button>
-            : <button type="button" onClick={reveal}>Montrer la réponse<Key name="Espace" /></button>)}
+            ? <button key="listen" type="button" onClick={listen}>Passer la lecture<Key name="Entrée" /></button>
+            : <button key="reveal" type="button" onClick={reveal}>Montrer la réponse<Key name="Espace" /></button>)}
           {phase === "reveal" && <button type="button" className="primary" onClick={() => order({ type: "next" })}>
             {last ? "Voir le podium" : "Question suivante"}<Key name="Espace" />
           </button>}

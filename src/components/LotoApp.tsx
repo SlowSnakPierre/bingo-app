@@ -270,7 +270,7 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
       if (event.code === "Space") {
         // It presses the focused button of the welcome page or of a dialog.
         if (overlay) return;
-        // Space always draws, even with the focus on another button (Enter presses that one).
+        // Space always draws, even with the focus on another button (Enter presses one reached with Tab).
         event.preventDefault();
         if (event.type !== "keydown" || event.repeat) return;
         // Somebody shouts « carton ! »: the first reflex stops the automatic draw, without one more ball.
@@ -280,6 +280,8 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
         } else drawBall();
         return;
       }
+      // A button only clicked with the mouse is never pressed again by Enter.
+      if (event.key === "Enter" && !focusedByKeyboard(event.target)) event.preventDefault();
       if (event.type !== "keydown" || event.repeat) return;
       const actions: Record<string, () => void> = {
         ...(!overlay && { r: repeat, t: toggleRecall, a: toggleAuto, v: () => openModal("check"), d: () => openModal("tie") }),

@@ -100,8 +100,11 @@ export function useKeys(actions: Record<string, () => void>, disabled: boolean):
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
       // Typing in a field is not an order.
       if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
-      // Enter presses the button reached with Tab, not one only clicked with the mouse.
-      if (event.key === "Enter" && focusedByKeyboard(event.target)) return;
+      // Enter presses the button reached with Tab, never again one only clicked with the mouse.
+      if (event.key === "Enter") {
+        if (focusedByKeyboard(event.target)) return;
+        event.preventDefault();
+      }
       const action = actions[event.key.toLowerCase()];
       // Space must not press the focused button as well.
       if (action || event.key === " ") event.preventDefault();
