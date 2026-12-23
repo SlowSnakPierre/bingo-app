@@ -256,6 +256,14 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
     if (!musicOn) setMuted(false);
   }, [musicOn, setMusic, setMuted]);
 
+  const start = useCallback(() => {
+    setStarted(true);
+    const last = drawn.at(-1);
+    // The page may have closed before the last ball was said.
+    if (last) sound.say(last);
+    else sound.sayPhrase("start");
+  }, [drawn, sound]);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.target instanceof HTMLInputElement) return;
@@ -277,6 +285,7 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
         ...(!overlay && { r: repeat, t: toggleRecall, a: toggleAuto, v: () => openModal("check"), d: () => openModal("tie") }),
         m: () => setMuted(!muted),
         n: started ? () => setMusic(!music) : toggleWelcomeMusic,
+        ...(!started && { enter: start }),
         f: toggleFullscreen,
       };
       const action = actions[event.key.toLowerCase()];
@@ -291,7 +300,7 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
       removeEventListener("keydown", onKey);
       removeEventListener("keyup", onKey);
     };
-  }, [overlay, autoRunning, settle, calmDown, drawBall, repeat, toggleRecall, toggleAuto, openModal, muted, music, setMuted, setMusic, started, toggleWelcomeMusic]);
+  }, [overlay, autoRunning, settle, calmDown, drawBall, repeat, toggleRecall, toggleAuto, openModal, muted, music, setMuted, setMusic, started, toggleWelcomeMusic, start]);
 
   const declareWin = (track: TrackId) => {
     const tier = currentTier(evening, track);
@@ -425,13 +434,7 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
       {win && <Celebration win={win} onVoice={sound.onVoice} onClose={() => { stopShow.current?.(); setWin(null); }} />}
       {!started && (
         <Welcome startLabel={drawn.length > 0 ? `Reprendre le ${definition.title}` : "Commencer"}
-          musicOn={musicOn} muted={muted} onToggleMute={() => setMuted(!muted)} onStart={() => {
-            setStarted(true);
-            const last = drawn.at(-1);
-            // The page may have closed before the last ball was said.
-            if (last) sound.say(last);
-            else sound.sayPhrase("start");
-          }}
+          musicOn={musicOn} muted={muted} onToggleMute={() => setMuted(!muted)} onStart={start}
           onToggleMusic={toggleWelcomeMusic}
           onNewEvening={isNew ? null : askNewEvening} />
       )}

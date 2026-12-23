@@ -2,7 +2,7 @@ import { losers, rankOf, type Player } from "@/room/players";
 import { Fireworks } from "../Fireworks";
 import { BURSTS } from "../show";
 
-const points = (score: number) => `${score} ${score > 1 ? "points" : "point"}`;
+const points = (score: number) => `${score}\u00a0${score > 1 ? "points" : "point"}`;
 
 /** The three best, and the three last; those level on points stand on the same step. */
 export function Podium({ players }: { players: readonly Player[] }) {

@@ -37,7 +37,7 @@ export function Lobby({ players, onRemove, children }: { players: readonly (Play
       <div className="lobby-side">
       {children}
       <section className="joined" aria-label="Joueurs" data-many={players.length > 12}>
-        <h2>{players.length === 0 ? "Qui joue\u00a0?" : `${players.length} ${players.length === 1 ? "joueur" : "joueurs"}`}</h2>
+        <h2>{players.length === 0 ? "Qui joue\u00a0?" : counted(players.length, "joueur")}</h2>
         <ul>{players.map((player) => <li key={player.id} data-away={!player.connected}>{player.name}<button type="button" aria-label={`Retirer ${player.name} du jeu`} onClick={() => onRemove(player.id)}>×</button></li>)}</ul>
       </section>
       </div>

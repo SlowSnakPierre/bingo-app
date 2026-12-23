@@ -57,7 +57,7 @@ export function Menu() {
             {players.length === 0 ? "Inscrivez-vous en arrivant\u00a0!" : <>
               <strong>{players.length}</strong> {players.length > 1 ? "inscrits" : "inscrit"}&nbsp;:
               {players.slice(-NEWEST).map((player) => <b key={player.id}>{player.name}</b>)}
-              {players.length > NEWEST && ` et ${players.length - NEWEST} ${players.length - NEWEST > 1 ? "autres" : "autre"}`}
+              {players.length > NEWEST && ` et ${players.length - NEWEST}\u00a0${players.length - NEWEST > 1 ? "autres" : "autre"}`}
             </>}
           </p>
         </aside>

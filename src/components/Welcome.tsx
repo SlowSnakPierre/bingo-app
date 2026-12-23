@@ -27,7 +27,7 @@ export function Welcome({ startLabel, musicOn, muted, onToggleMute, onStart, onT
         <Gift x={-28} y={8} w={120} h={88} paper="green" />
       </svg>
       <div>
-        <button type="button" className="primary" onClick={onStart}>{startLabel}</button>
+        <button type="button" className="primary" onClick={onStart}>{startLabel}<Key name="Entrée" /></button>
         {onNewEvening && <button type="button" onClick={onNewEvening}>Nouvelle soirée</button>}
         <p className="welcome-sound">
           <button type="button" onClick={onToggleMusic}>{musicOn ? "Couper la musique" : "Mettre la musique"}<Key name="N" /></button>
