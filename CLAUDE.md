@@ -32,7 +32,7 @@ A web page that replaces a physical loto (bingo) drum for a family Christmas par
 ## Blind test rules **(proposed)**
 
 - The first buzz received stops the song; the others can still buzz and wait in a queue (asked by Thibault). Those waiting cannot type before their turn, so that everybody gets the same time to write (decided by Thibault). Right: 1 point, or 2 for title and artist, and the queue is emptied. Wrong: that player is out for the song and the next in the queue answers; with nobody left, the song goes on.
-- The player types the title, the artist or both on their phone, and the game judges (asked by Thibault, who does not know every title): spelling mistakes and words written as they sound are accepted (`src/blindtest/match.ts`). The host chooses the time to answer (asked by Thibault), 30 seconds by default, then the turn passes. What was typed is shown to the room, so that the host can correct the points.
+- The player types the title, the artist or both on their phone, and the game judges (asked by Thibault, who does not know every title): spelling mistakes and words written as they sound are accepted (`src/blindtest/match.ts`). The host chooses the time to answer (asked by Thibault), 30 seconds by default, then the turn passes. What was typed is shown to the room, so that the host can correct the points: « Accepter quand même » gives 1 or 2 points to any refused answer of the song, also once it is revealed.
 - The room sees the host's screen: the answer is never on it, nor sent to it, before it is revealed.
 - Christmas music plays during the sign-up (asked by Thibault) and on the podium, never during the songs to guess.
 - The host chooses the number of rounds and the genres (asked by Thibault); the rounds are shared between the genres, and a song already heard in the evening comes back last.
@@ -40,10 +40,10 @@ A web page that replaces a physical loto (bingo) drum for a family Christmas par
 
 ## Quiz rules **(proposed)**
 
-- Four choices, everybody answers at the same time on their phone, first answer only, never while Santa reads the question (asked by Thibault). Right: 100 points, plus up to 50 for speed; points show only with the answer, with the fastest right answer. The last question counts double, announced on screen.
+- Four choices, everybody answers at the same time on their phone, first answer only, never while Santa reads the question (asked by Thibault); Enter skips the reading, and the answers open at once when the voice cannot play (decided by Thibault). Right: 100 points, plus up to 50 for speed; points show only with the answer, with the fastest right answer. The last question counts double, announced on screen.
 - The host chooses rounds, time and themes. About 1600 questions (halved by Thibault from 3261, so that Santa can record them), each with one indisputable answer that does not go out of date, and nothing that spoils Santa Claus for the children.
 - Santa reads the question, then its four choices (asked by Thibault, who records them himself on ElevenLabs with `pnpm quiz-voice`); the clock starts after the reading, and recorded questions are asked first. So the order of the choices never changes for a question. The letters are recorded once (`lettres.txt`) and put back in front of each choice when cutting, to save characters (asked by Thibault). When saying the choices would give the answer away (« @ » read « arobase ») or they sound alike (spellings), Santa reads the question only (`WRITTEN` in `tools/quiz_voice.py`). 1498 of the 1633 questions are recorded; Thibault stopped there (Dec 23), the others stay unread. Never clone Santa's voice locally: it belongs to its creator on ElevenLabs. No robot voice for the others: they are simply not read.
-- The last page shows the podium and the three losers (asked by Thibault), in the blind test as well.
+- The last page shows the podium and « Les 3 derniers » (asked by Thibault), in the blind test as well.
 - The players follow from one phone game to the other without signing up again. They can sign up from the menu as they arrive. A name already taken by an absent phone asks « C'est toi ? » before giving its points back.
 
 ## Architecture
