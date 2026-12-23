@@ -70,6 +70,20 @@ describe("a typed answer is right", () => {
     expect(judge({ title: "troisième sexe indochine", artist: "" }, { title: "3e sexe", artist: "Indochine" })).toEqual({ title: true, artist: true });
   });
 
+  it.each([
+    ["le 5eme element", "Le Cinquième Élément"], ["5ème élément", "Le Cinquième Élément"], ["le 5e element", "Le Cinquième Élément"],
+    ["le 5ieme element", "Le Cinquième Élément"], ["le cinquieme element", "Le Cinquième Élément"], ["toute 1ere fois", "Toute première fois"],
+  ])("with an ordinal in figures or in full: « %s »", (typed, wanted) => expect(title(typed, wanted)).toBe(true));
+
+  it.each([
+    ["happy christmas", "Happy Xmas"], ["merry christmas everybody", "Merry Xmas Everybody"], ["all i want for xmas", "All I Want for Christmas Is You"],
+    ["docteur who", "Doctor Who"], ["dr who", "Doctor Who"], ["docteur jones", "Doctor Jones"], ["dr jones", "Doctor Jones"],
+  ])("with « Xmas » or « Christmas », « Dr », « Docteur » or « Doctor »: « %s »", (typed, wanted) => expect(title(typed, wanted)).toBe(true));
+
+  it("with « Xmas » and the artist", () => {
+    expect(judge({ title: "merry xmas ed sheeran", artist: "" }, { title: "Merry Christmas", artist: "Ed Sheeran" })).toEqual({ title: true, artist: true });
+  });
+
   it("with the short name of a song that is also the name of a film", () => {
     const named = (by: string) => SONGS.find((song) => song.artist === by)!;
     expect([judge({ title: "pretty woman", artist: "" }, named("Roy Orbison")).title, judge({ title: "pretty woman", artist: "" }, named("It Must Have Been Love, Roxette")).title])
@@ -165,6 +179,24 @@ describe("a typed answer is wrong", () => {
     ] as const;
     expect(tries.filter(([typed, wanted, artist]) => by(typed, wanted, artist))).toEqual([]);
   });
+
+  it("when « Xmas » or « Christmas » is alone", () => {
+    expect([title("xmas", "Happy Xmas"), title("christmas", "Happy Xmas"), title("xmas", "Merry Xmas Everybody")]).toEqual([false, false, false]);
+  });
+
+  it("when it is another song that only sounds the same", () => {
+    expect([title("believer", "Believe"), title("believe", "Believer")]).toEqual([false, false]);
+  });
+
+  it("when it is the word « générique », for a cartoon", () => {
+    expect(SONGS.filter((song) => { const { title, artist } = judge({ title: "generique", artist: "" }, song); return title || artist; })).toEqual([]);
+  });
+
+  it.each([
+    ["la reine des neiges", "Je voudrais un bonhomme de neige"], ["la belle et la bete", "C'est la fête"], ["le bossu de notre dame", "Les cloches de Notre-Dame"],
+    ["brice de nice", "Le Casse de Brice"], ["peppa pig", "C'est Peppa Pig"], ["il etait une fois la vie", "Hymne à la vie, Michel Legrand"],
+  ])("when it is the film, for the song named as its artist: « %s »", (typed, by) =>
+    expect(judge({ title: typed, artist: "" }, SONGS.find((song) => song.artist === by)!)).toEqual({ title: true, artist: false }));
 
   it("when one letter only sounds like the title", () => {
     expect([title("y", "Yeah!"), title("i", "Yeah!")]).toEqual([false, false]);
