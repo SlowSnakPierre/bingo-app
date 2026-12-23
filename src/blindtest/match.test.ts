@@ -80,6 +80,12 @@ describe("a typed answer is right", () => {
     ["docteur who", "Doctor Who"], ["dr who", "Doctor Who"], ["docteur jones", "Doctor Jones"], ["dr jones", "Doctor Jones"],
   ])("with « Xmas » or « Christmas », « Dr », « Docteur » or « Doctor »: « %s »", (typed, wanted) => expect(title(typed, wanted)).toBe(true));
 
+  it("with a slip on a small word", () => {
+    expect(title("la casa del papel", "La casa de papel")).toBe(true);
+    expect(title("la belle est la bete", "La Belle et la Bête")).toBe(true);
+    expect(title("les rois dut monde", "Les rois du monde")).toBe(true);
+  });
+
   it("with « Xmas » and the artist", () => {
     expect(judge({ title: "merry xmas ed sheeran", artist: "" }, { title: "Merry Christmas", artist: "Ed Sheeran" })).toEqual({ title: true, artist: true });
   });

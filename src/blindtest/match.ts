@@ -243,8 +243,12 @@ function verdict(guess: Guess, song: Pick<Song, "title" | "artist">, split: Spli
   };
 }
 
-/** The answer and the names cut the same way, word by word or with their small words glued. */
+/**
+ * The answer and the names cut the same way: word by word, with their small words glued, or keeping every word,
+ * so that a slip on a small one (« casa del papel », « la belle est la bête ») is forgiven like any typo.
+ * The last cut is for the title only: it would let a film title pass for a name.
+ */
 export function judge(guess: Guess, song: Pick<Song, "title" | "artist">): Verdict {
-  const [apart, joined] = [words, glued].map((split) => verdict(guess, song, split)) as [Verdict, Verdict];
-  return { title: apart.title || joined.title, artist: apart.artist || joined.artist };
+  const [apart, joined, whole] = [words, glued, every].map((split) => verdict(guess, song, split)) as [Verdict, Verdict, Verdict];
+  return { title: apart.title || joined.title || whole.title, artist: apart.artist || joined.artist };
 }
