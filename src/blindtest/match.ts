@@ -148,14 +148,14 @@ function widened(typed: readonly string[], from: number, to: number): readonly s
 
 /** `foreign` tells a piece that is rather the name of another song, or of the artist. */
 function says(typed: readonly string[], wanted: readonly string[], other: Half, person: boolean,
-  foreign: (piece: readonly string[]) => boolean): boolean {
+  foreign: (piece: readonly string[]) => boolean, partly = true): boolean {
   if (typed.length === 0 || wanted.length === 0) return false;
   const meant = spell(wanted);
   // One word more than the name is not a spelling mistake: « candy rock around the clock ».
   if (typed.length <= wanted.length && alike(spell(typed), meant) && !foreign(typed)) return true;
   // A good part of the name is enough, but not only common words, and not only the first name.
   const whole = person && surnamed(wanted);
-  const parts = runs(wanted).filter((run) => size(run) >= Math.max(4, size(wanted) * ENOUGH) && run.some((word) => !COMMON.has(word))
+  const parts = !partly ? [] : runs(wanted).filter((run) => size(run) >= Math.max(4, size(wanted) * ENOUGH) && run.some((word) => !COMMON.has(word))
     && !(whole && run.at(-1) !== wanted.at(-1))).map((run) => ({ ...spell(run), count: run.length }));
   // The name as forgiving as alone, a short one word for word, or a part of it; a piece with more words only with the same letters.
   const named = (run: readonly string[]) => {
@@ -226,7 +226,7 @@ function elsewhere(piece: readonly string[], own: readonly (readonly string[])[]
 }
 
 /** The two boxes may be mixed up, or everything typed in one. */
-function verdict(guess: Guess, song: Pick<Song, "title" | "artist">, split: Split): Verdict {
+function verdict(guess: Guess, song: Pick<Song, "title" | "artist">, split: Split, partly = true): Verdict {
   const typed = [split(guess.title), split(guess.artist)];
   const title = telling(forms(song.title, split)), artist = song.artist === null ? [] : artists(song.artist, split);
   const [byTitle, byArtist] = [half(title), half(artist)], sung = artist.map(spell), named = title.map(spell);
@@ -238,7 +238,7 @@ function verdict(guess: Guess, song: Pick<Song, "title" | "artist">, split: Spli
     return named.some((name) => gap(typed, name, 1) === 0) && !sung.some((name) => name.letters === typed.letters);
   };
   return {
-    title: title.some((name) => typed.some((one) => says(one, name, byArtist, false, foreign))),
+    title: title.some((name) => typed.some((one) => says(one, name, byArtist, false, foreign, partly))),
     artist: artist.some((name) => typed.some((one) => says(one, name, byTitle, true, film))),
   };
 }
@@ -246,9 +246,11 @@ function verdict(guess: Guess, song: Pick<Song, "title" | "artist">, split: Spli
 /**
  * The answer and the names cut the same way: word by word, with their small words glued, or keeping every word,
  * so that a slip on a small one (« casa del papel », « la belle est la bête ») is forgiven like any typo.
- * The last cut is for the title only: it would let a film title pass for a name.
+ * The last cut is for the whole title only: it would let a film title pass for a name, and a title cut before its key word.
  */
 export function judge(guess: Guess, song: Pick<Song, "title" | "artist">): Verdict {
-  const [apart, joined, whole] = [words, glued, every].map((split) => verdict(guess, song, split)) as [Verdict, Verdict, Verdict];
+  const [apart, joined] = [words, glued].map((split) => verdict(guess, song, split)) as [Verdict, Verdict];
+  // Every word kept, only the whole title counts: its small words would make « la reine des » a good part of it.
+  const whole = verdict(guess, song, every, false);
   return { title: apart.title || joined.title || whole.title, artist: apart.artist || joined.artist };
 }

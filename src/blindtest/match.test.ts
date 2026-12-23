@@ -86,6 +86,12 @@ describe("a typed answer is right", () => {
     expect(title("les rois dut monde", "Les rois du monde")).toBe(true);
   });
 
+  it("but not when it stops before the word that tells", () => {
+    for (const [typed, wanted] of [["la reine des", "La Reine des neiges"], ["le seigneur des", "Le Seigneur des anneaux"], ["la belle et la", "La Belle et la Bête"],
+      ["vive le", "Vive le vent"], ["in the", "In the End"], ["eye of the", "Eye of the Tiger"], ["la vie en", "La vie en rose"]] as const)
+      expect(title(typed, wanted)).toBe(false);
+  });
+
   it("with « Xmas » and the artist", () => {
     expect(judge({ title: "merry xmas ed sheeran", artist: "" }, { title: "Merry Christmas", artist: "Ed Sheeran" })).toEqual({ title: true, artist: true });
   });
