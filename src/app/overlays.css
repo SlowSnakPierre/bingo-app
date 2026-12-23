@@ -134,3 +134,4 @@ summary { margin: 1.2em 0; font-weight: 800; cursor: pointer; }
 .tie b { position: relative; width: 2.5em; height: 2.5em; display: grid; place-items: center; border-radius: 50%; border: 3px dashed #c9a878; font: 400 2.1em / 1 var(--title); }
 .tie .tie-ball { border: 0; background: radial-gradient(circle at 36% 36%, var(--fill) 64%, var(--shade) 65%); box-shadow: 0 0.12em 0 rgb(67 37 28 / 0.3); animation: unwrap 0.45s cubic-bezier(0.2, 1.5, 0.4, 1); }
 .tie .tie-ball::before { content: ""; position: absolute; left: 13%; top: 17%; width: 24%; height: 11%; border-radius: 50%; rotate: -42deg; background: var(--light); }
+@media (prefers-reduced-motion: reduce) { .sleigh-pass, .big-show > svg { display: none; } }
