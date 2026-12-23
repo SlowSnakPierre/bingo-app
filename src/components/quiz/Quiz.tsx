@@ -137,7 +137,7 @@ export function Quiz() {
               </ol>
               <p className="note" data-shown={view.solution !== null}>{view.solution?.note}</p>
               {view.solution?.fastest && <p className="fastest">
-                Le plus rapide&nbsp;: <b>{view.solution.fastest.name}</b>, {view.solution.fastest.seconds.toLocaleString("fr", { maximumFractionDigits: 1 })}&nbsp;s
+                Le plus rapide&nbsp;: <b>{view.solution.fastest.name}</b>, {view.solution.fastest.seconds < 1 ? "en moins d’une seconde" : `${view.solution.fastest.seconds.toLocaleString("fr", { maximumFractionDigits: 1 })}\u00a0s`}
               </p>}
             </div>
             {phase === "question" ? (
