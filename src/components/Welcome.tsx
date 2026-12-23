@@ -29,9 +29,11 @@ export function Welcome({ startLabel, musicOn, muted, onToggleMute, onStart, onT
       <div>
         <button type="button" className="primary" onClick={onStart}>{startLabel}</button>
         {onNewEvening && <button type="button" onClick={onNewEvening}>Nouvelle soirée</button>}
-        <button type="button" onClick={onToggleMusic}>{musicOn ? "Couper la musique" : "Mettre la musique"}<Key name="N" /></button>
-        <button type="button" aria-pressed={muted} onClick={onToggleMute}>{muted ? "Remettre le son" : "Couper le son"}<Key name="M" /></button>
-        <button type="button" onClick={toggleFullscreen}>Plein écran<Key name="F" /></button>
+        <p className="welcome-sound">
+          <button type="button" onClick={onToggleMusic}>{musicOn ? "Couper la musique" : "Mettre la musique"}<Key name="N" /></button>
+          <button type="button" aria-pressed={muted} onClick={onToggleMute}>{muted ? "Remettre le son" : "Couper le son"}<Key name="M" /></button>
+          <button type="button" onClick={toggleFullscreen}>Plein écran<Key name="F" /></button>
+        </p>
         <Link className="quiet" href="/">Menu</Link>
       </div>
     </div>

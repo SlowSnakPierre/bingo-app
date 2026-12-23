@@ -1,6 +1,7 @@
 .welcome, .celebration { color: #fffaf0; text-align: center; }
 .welcome { position: fixed; inset: 0; padding-block: 12vh 10vh; display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
 .welcome div { display: flex; flex-direction: column; align-items: center; gap: calc(2.4 * var(--u)); }
+.welcome-sound { display: flex; gap: calc(1.4 * var(--u)); }
 .welcome h1 {
   font: 400 calc(17 * var(--u)) / 0.95 var(--title);
   text-shadow: 0 calc(0.9 * var(--u)) 0 #a51a28, 0 calc(2 * var(--u)) calc(3 * var(--u)) rgb(5 14 34 / 0.6);
