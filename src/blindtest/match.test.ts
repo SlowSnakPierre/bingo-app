@@ -46,6 +46,23 @@ describe("a typed answer is right", () => {
   ])("with short words in the title and the artist: « %s »", (typed, wanted, by) =>
     expect(judge({ title: typed, artist: "" }, { title: wanted, artist: by })).toEqual({ title: true, artist: true }));
 
+  it.each([
+    ["hapy pharrell williams", "Happy", "Pharrell Williams"], ["clwn soprano", "Clown", "Soprano"], ["fatih george michael", "Faith", "George Michael"],
+    ["vneus shocking blue", "Venus", "Shocking Blue"], ["sugr maroon 5", "Sugar", "Maroon 5"], ["buge de la mc solaar", "Bouge de là", "MC Solaar"],
+  ])("with a short title misspelled before the artist: « %s »", (typed, wanted, by) =>
+    expect(judge({ title: typed, artist: "" }, { title: wanted, artist: by })).toEqual({ title: true, artist: true }));
+
+  it("with a word written in full or in figures", () => {
+    expect(judge({ title: "docteur house", artist: "" }, { title: "Dr House", artist: "Teardrop, Massive Attack" }).title).toBe(true);
+    expect(judge({ title: "troisième sexe indochine", artist: "" }, { title: "3e sexe", artist: "Indochine" })).toEqual({ title: true, artist: true });
+  });
+
+  it("with the short name of a song that is also the name of a film", () => {
+    const named = (by: string) => SONGS.find((song) => song.artist === by)!;
+    expect([judge({ title: "pretty woman", artist: "" }, named("Roy Orbison")).title, judge({ title: "pretty woman", artist: "" }, named("It Must Have Been Love, Roxette")).title])
+      .toEqual([true, true]);
+  });
+
   it("when it is nearer this song than another one that starts the same", () => {
     expect([title("jingle bell rock", "Jingle Bell Rock"), title("jingle bel rok", "Jingle Bell Rock"), title("jingle bells", "Jingle Bells"),
       title("jingle bell", "Jingle Bells")]).toEqual([true, true, true, true]);
@@ -86,6 +103,23 @@ describe("a typed answer is wrong", () => {
     const tries = [["joyeux noel", "L'as-tu vu ?", null], ["petit papa noel", "L'as-tu vu ?", null], ["i will always love you", "Christmas (Baby Please Come Home)", "Darlene Love"]] as const;
     for (const [typed, wanted, by] of tries) expect(judge({ title: typed, artist: "" }, { title: wanted, artist: by })).toEqual({ title: false, artist: false });
     expect(artist("love", "Darlene Love")).toBe(false);
+  });
+
+  it("when a word more stands beside the name", () => {
+    const tries = [
+      ["candy rock around the clock", "Rock Around the Clock", "Bill Haley & His Comets"], ["hello rock around the clock", "Rock Around the Clock", "Bill Haley & His Comets"],
+      ["happy total eclipse of the heart", "Total Eclipse of the Heart", "Bonnie Tyler"], ["angie never gonna give you up", "Never Gonna Give You Up", "Rick Astley"],
+      ["roar sultans of swing", "Sultans of Swing", "Dire Straits"], ["abba michael jackson", "Smooth Criminal", "Michael Jackson"],
+      ["toto alanis morissette", "Ironic", "Alanis Morissette"], ["abba creedence clearwater revival", "Have You Ever Seen the Rain", "Creedence Clearwater Revival"],
+    ] as const;
+    for (const [typed, wanted, by] of tries) expect(judge({ title: typed, artist: "" }, { title: wanted, artist: by })).toEqual({ title: false, artist: false });
+  });
+
+  it("when it is the name of the artist, for the title", () => {
+    const song = { title: "The Chipmunk Song", artist: "Alvin and the Chipmunks" };
+    expect([judge({ title: "chipmunks", artist: "" }, song), judge({ title: "alvin and the chipmunks", artist: "" }, song)])
+      .toEqual([{ title: false, artist: true }, { title: false, artist: true }]);
+    expect(judge({ title: "the chipmunk song", artist: "" }, song).title).toBe(true);
   });
 
   it("when it is the title of another song that starts the same", () => {

@@ -10,10 +10,11 @@ const NUMBERS = [
   ["un", "une", "one"], ["deux", "two"], ["trois", "three"], ["quatre", "four"], ["cinq", "five"], ["six"], ["sept", "seven"],
   ["huit", "eight"], ["neuf", "nine"], ["dix", "ten"],
 ].flatMap((names, i) => names.map((name) => [name, String(i + 1)] as const));
-const SAME = new Map<string, string>([...NUMBERS, ["cent", "100"], ["hundred", "100"], ["mille", "1000"], ["thousand", "1000"], ["you", "u"], ["and", "et"]]);
+const SAME = new Map<string, string>([...NUMBERS, ["cent", "100"], ["hundred", "100"], ["mille", "1000"], ["thousand", "1000"], ["you", "u"], ["and", "et"],
+  ["docteur", "dr"], ["troisieme", "3e"], ["3eme", "3e"]]);
 
 /** Too common to tell anything. */
-const EMPTY = new Set("le la les l de du des d the a an et feat ft featuring".split(" "));
+const EMPTY = new Set("le la les l de du des d au aux the a an et feat ft featuring".split(" "));
 
 function words(text: string): string[] {
   const all = text.toLowerCase().replaceAll("œ", "oe").replaceAll("æ", "ae").normalize("NFD").replace(/\p{M}/gu, "")
@@ -113,25 +114,30 @@ function besides(typed: readonly string[], other: Half): boolean {
 /** A name of a person: its first word or words alone are not enough, since many people share them. */
 const surnamed = (name: readonly string[]): boolean => name.length > 1 && name.at(-1)!.length >= 4;
 
-/** `foreign` tells a piece that is rather the name of another song. */
+/** `foreign` tells a piece that is rather the name of another song, or of the artist. */
 function says(typed: readonly string[], wanted: readonly string[], other: Half, person: boolean,
   foreign: (piece: readonly string[]) => boolean): boolean {
   if (typed.length === 0 || wanted.length === 0) return false;
   const meant = spell(wanted);
-  if (alike(spell(typed), meant) && !foreign(typed)) return true;
+  // One word more than the name is not a spelling mistake: « candy rock around the clock ».
+  if (typed.length <= wanted.length && alike(spell(typed), meant) && !foreign(typed)) return true;
   // A good part of the name is enough, but not only common words, and not only the first name.
   const whole = person && surnamed(wanted);
   const parts = runs(wanted).filter((run) => size(run) >= Math.max(4, size(wanted) * ENOUGH) && run.some((word) => !COMMON.has(word))
-    && !(whole && run.at(-1) !== wanted.at(-1))).map(spell);
-  // The name or a part of it, a short one word for word, with nothing else around but the other half.
-  const named = (piece: Spelled) => (meant.letters.length >= 4 ? same(piece, meant) : piece.letters === meant.letters)
-    || parts.some((part) => same(piece, part));
+    && !(whole && run.at(-1) !== wanted.at(-1))).map((run) => ({ ...spell(run), count: run.length }));
+  // The name as forgiving as alone, a short one word for word, or a part of it; a piece with more words only with the same letters.
+  const named = (run: readonly string[]) => {
+    const piece = spell(run), fits = (name: Spelled, count: number, test: typeof same) =>
+      run.length <= count ? test(piece, name) : piece.letters === name.letters;
+    return (meant.letters.length >= 4 ? fits(meant, wanted.length, alike) : piece.letters === meant.letters)
+      || parts.some((part) => fits(part, part.count, same));
+  };
   const before = new Map<number, boolean>(), after = new Map<number, boolean>();
   const aside = (side: Map<number, boolean>, at: number, words: readonly string[]) => side.get(at) ?? side.set(at, besides(words, other)).get(at)!;
   for (let from = 0; from < typed.length; from++) {
     for (let to = from + 1; to <= typed.length; to++) {
       const piece = typed.slice(from, to);
-      if (named(spell(piece)) && aside(before, from, typed.slice(0, from)) && aside(after, to, typed.slice(to)) && !foreign(piece)) return true;
+      if (named(piece) && aside(before, from, typed.slice(0, from)) && aside(after, to, typed.slice(to)) && !foreign(piece)) return true;
     }
   }
   return false;
@@ -166,18 +172,20 @@ function gap(piece: Spelled, name: Spelled, limit: number): number {
   return Math.min(letters, sounds, limit);
 }
 
-/** Close to the title of another song of the catalogue, and closer to it than to this one. */
-function elsewhere(piece: readonly string[], title: readonly (readonly string[])[]): boolean {
+/** Close to another name, the title of another song or the artist, and closer to it than to this title. */
+function elsewhere(piece: readonly string[], title: readonly (readonly string[])[], names: readonly Spelled[]): boolean {
   const typed = spell(piece);
   const own = Math.min(...title.map((name) => gap(typed, spell(name), Infinity)));
-  return own > 0 && known().some((name) => alike(typed, name) && gap(typed, name, own) < own);
+  return own > 0 && names.some((name) => alike(typed, name) && gap(typed, name, own) < own);
 }
 
 /** The two boxes may be mixed up, or everything typed in one. */
 export function judge(guess: Guess, song: Pick<Song, "title" | "artist">): Verdict {
   const typed = [words(guess.title), words(guess.artist)];
   const title = telling(forms(song.title)), artist = song.artist === null ? [] : artists(song.artist);
-  const foreign = (piece: readonly string[]) => elsewhere(piece, title), [byTitle, byArtist] = [half(title), half(artist)];
+  const [byTitle, byArtist] = [half(title), half(artist)], sung = artist.map(spell);
+  // Nearer another title or the artist's name than this title: « chipmunks » for « The Chipmunk Song » by Alvin and the Chipmunks.
+  const foreign = (piece: readonly string[]) => elsewhere(piece, title, known()) || elsewhere(piece, title, sung);
   return {
     title: title.some((name) => typed.some((one) => says(one, name, byArtist, false, foreign))),
     artist: artist.some((name) => typed.some((one) => says(one, name, byTitle, true, () => false))),
