@@ -25,17 +25,33 @@ export function Phone() {
   const { view, online } = useLive<PhoneView>(`/api/player/events?id=${id}`);
   const [name, setName] = useState(() => localStorage.getItem(NAME_KEY) ?? "");
   const [problem, setProblem] = useState<string | null>(null);
+  /** Somebody of that name already played from another phone, now asleep. */
+  const [namesake, setNamesake] = useState<{ name: string; score: number } | null>(null);
 
+  const send = (mine: boolean) => {
+    localStorage.setItem(NAME_KEY, name);
+    setNamesake(null);
+    post({ type: "join", id, name, mine }).then(async (response) => {
+      if (response.ok) return setProblem(null);
+      const answer = (await response.json().catch(() => ({}))) as { problem?: string; name?: string; score?: number };
+      if (answer.problem === "away") return setNamesake({ name: answer.name ?? name, score: answer.score ?? 0 });
+      setProblem(answer.problem === "full" ? "La partie est complète, désolé !" : "Ce nom est déjà pris, choisis-en un autre.");
+    }, () => setProblem("Pas de réponse : vérifie que tu es sur le bon Wi-Fi."));
+  };
   const join = (event: FormEvent) => {
     event.preventDefault();
-    localStorage.setItem(NAME_KEY, name);
-    post({ type: "join", id, name }).then(
-      (response) => setProblem(response.ok ? null : "Ce nom est déjà pris, choisis-en un autre."),
-      () => setProblem("Pas de réponse : vérifie que tu es sur le bon Wi-Fi."),
-    );
+    send(false);
   };
 
   if (!view) return <main className="phone"><p className="phone-status">Connexion…</p></main>;
+  if (!view.me && namesake) return (
+    <main className="phone">
+      <h1>C’est toi ?</h1>
+      <p className="phone-status">{namesake.name} joue déjà, avec {namesake.score} {namesake.score > 1 ? "points" : "point"}.</p>
+      <button type="button" className="primary" onClick={() => send(true)}>Oui, c’est moi</button>
+      <button type="button" onClick={() => { setNamesake(null); setName(""); }}>Non, je choisis un autre nom</button>
+    </main>
+  );
   if (!view.me) return (
     <main className="phone">
       <h1>La soirée de Noël</h1>
@@ -56,6 +72,6 @@ export function Phone() {
     void post({ ...action, id }).catch(() => undefined);
   };
   return view.game === "quiz"
-    ? <QuizPad view={view} me={view.me} online={online} onAnswer={(choice) => press({ type: "answer", index: view.index, choice })} />
+    ? <QuizPad key={view.index} view={view} me={view.me} online={online} onAnswer={(choice) => press({ type: "answer", index: view.index, choice })} />
     : <Buzzer view={view} me={view.me} online={online} onBuzz={() => press({ type: "buzz" })} onGuess={(guess) => press({ type: "guess", ...guess })} />;
 }

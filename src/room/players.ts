@@ -10,11 +10,11 @@ export interface Join {
 }
 
 export const NAME_LENGTH = 22;
-const MAX_PLAYERS = 80;
+export const MAX_PLAYERS = 80;
 
 export const cleanName = (name: string): string => name.replace(/\s+/g, " ").trim().slice(0, NAME_LENGTH);
 
-const sameName = (a: string, b: string) => a.localeCompare(b, "fr", { sensitivity: "base" }) === 0;
+export const sameName = (a: string, b: string) => a.localeCompare(b, "fr", { sensitivity: "base" }) === 0;
 
 /** The players once somebody has joined, and the identifier their new one replaces; null when the name is refused. */
 export function join(players: readonly Player[], { id, name: typed, away }: Join): { players: Player[]; replaced: string | null } | null {
