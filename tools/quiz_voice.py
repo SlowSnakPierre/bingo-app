@@ -34,7 +34,7 @@ FOLDER = ROOT / ".voice/questions"
 GAME = ROOT / "public/questions"
 CUT_LIST = FOLDER / "decoupes.json"
 # Every character is paid for, a line break too.
-PAUSE = " [long pause] "
+PAUSE = "[long pause]"
 # The tone is said again now and then, so that it does not fade along the way.
 TONE_EVERY = 15
 # Characters in a text, unless told otherwise: the site takes 10 000 at once.
