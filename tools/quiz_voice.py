@@ -35,8 +35,6 @@ GAME = ROOT / "public/questions"
 CUT_LIST = FOLDER / "decoupes.json"
 # Every character is paid for, a line break too.
 PAUSE = "[long pause]"
-# The tone is said again now and then, so that it does not fade along the way.
-TONE_EVERY = 15
 # Characters in a text, unless told otherwise: the site takes 10 000 at once.
 LONGEST = 9_900
 SOUNDS = (".mp3", ".wav", ".m4a")
@@ -97,7 +95,8 @@ def write_texts(longest: int = LONGEST) -> None:
 
 
 def script(lines: list[str]) -> str:
-    return PAUSE.join(f"{TONE}{line}" if i % TONE_EVERY == 0 else line for i, line in enumerate(lines))
+    # Once is enough: the whole text keeps the tone.
+    return TONE + PAUSE.join(lines)
 
 
 def read_text(file: Path) -> list[str]:
