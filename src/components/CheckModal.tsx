@@ -29,7 +29,7 @@ export function CheckModal({ drawn, lastCard, won, tracks, onClose }: Props) {
   const loses = invalid.length > 0 || (lastCard ? out > 0 : missing > 0);
 
   const announce = (name: string) => {
-    if (winners.length === 0) return `Les numéros sont bons, mais ${name} ne suffit plus\u00a0: c’est déjà gagné.`;
+    if (winners.length === 0) return `Les numéros sont bons, mais «\u00a0${name}\u00a0» est déjà gagné.`;
     const only = winners.length < tracks.length ? `, pour les ${TRACK_LABELS[winners[0]!].toLowerCase()} seulement` : "";
     return `C’est bon\u00a0: ${name}${only}\u00a0!`;
   };
