@@ -86,12 +86,12 @@ export function useScreenAwake(): void {
 // coming from the keyboard, so :focus-visible cannot tell.
 let clicked: EventTarget | null = null;
 if (typeof window !== "undefined") {
-  addEventListener("pointerdown", (event) => { clicked = event.target instanceof Element ? event.target.closest("button, a") : null; }, true);
+  addEventListener("pointerdown", (event) => { clicked = event.target instanceof Element ? event.target.closest("button, a, summary, [tabindex]") : null; }, true);
   addEventListener("focusin", (event) => { if (event.target !== clicked) clicked = null; }, true);
 }
 
 export const focusedByKeyboard = (target: EventTarget | null): boolean =>
-  (target instanceof HTMLButtonElement || target instanceof HTMLAnchorElement) && target !== clicked;
+  target instanceof HTMLElement && target !== document.body && target !== clicked;
 
 export function useKeys(actions: Record<string, () => void>, disabled: boolean): void {
   useEffect(() => {
