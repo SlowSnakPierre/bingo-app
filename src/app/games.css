@@ -156,4 +156,6 @@ a.quiet:hover { background: rgb(27 46 88 / 0.12); }
 .phone .guess { margin-block: calc(5 * var(--s)) auto; gap: calc(4 * var(--s)); }
 .phone .guess p { background: rgb(12 28 58 / 0.75); }
 .phone .guess label { gap: calc(1.5 * var(--s)); }
-.phone .guess .primary:disabled { opacity: 0.55; }
+.phone .guess .primary:disabled { opacity: 1; background: #6d7a99; box-shadow: 0 calc(1.8 * var(--s)) 0 #3f4a66; color: #e8edf7; }
+/* On the snow of small phones as well as on the sky. */
+.phone .guess small { justify-self: center; padding: 0.3em 0.7em; border-radius: 0.4em; background: rgb(12 28 58 / 0.75); color: #fffaf0; }
