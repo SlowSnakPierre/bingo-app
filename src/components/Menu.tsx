@@ -6,6 +6,8 @@ import { GameSound, WAITING_VOLUME } from "@/audio/gameSound";
 import { SantaStanding } from "./boulier/Santa";
 import { toggleFullscreen } from "./fullscreen";
 import { Gift } from "./Gift";
+import { JoinCode } from "./room/Lobby";
+import { useLive } from "./room/useLive";
 import { useGameSound, useKeys } from "./room/useHost";
 import { Scene } from "./scene/Scene";
 
@@ -14,6 +16,9 @@ const GAMES = [
   { href: "/blindtest", title: "Le blind test", paper: "green" },
   { href: "/quiz", title: "Le quiz", paper: "cream" },
 ] as const;
+
+/** Names shown on the menu, the last ones to arrive. */
+const NEWEST = 6;
 
 /** First page: the games of the evening, one present each. */
 export function Menu() {
@@ -24,6 +29,9 @@ export function Menu() {
   const musicOn = awake && music;
   const toggleMusic = () => setMusic(!musicOn);
   useKeys({ f: toggleFullscreen, n: toggleMusic }, false);
+  // The guests sign up while they arrive: the first game starts at once.
+  const { view } = useLive<{ players: { id: string; name: string }[] }>("/api/players/events");
+  const players = view?.players ?? [];
 
   return (
     <>
@@ -39,6 +47,16 @@ export function Menu() {
             </Link>
           ))}
         </nav>
+        <aside className="menu-join">
+          <JoinCode />
+          <p className="menu-joined">
+            {players.length === 0 ? "Inscrivez-vous en arrivant !" : <>
+              <strong>{players.length}</strong> {players.length > 1 ? "inscrits" : "inscrit"}&nbsp;:
+              {players.slice(-NEWEST).map((player) => <b key={player.id}>{player.name}</b>)}
+              {players.length > NEWEST && "…"}
+            </>}
+          </p>
+        </aside>
         <div className="menu-buttons">
           <button type="button" onClick={toggleMusic}>{musicOn ? "Couper la musique" : "Mettre la musique"}</button>
           <button type="button" onClick={toggleFullscreen}>Plein écran</button>
