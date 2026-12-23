@@ -245,6 +245,13 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
     setModal(name);
   }, [settle]);
 
+  const musicOn = awake && music && !muted;
+  /** On the welcome page, the music button says what is heard: the sound may still be locked or muted. */
+  const toggleWelcomeMusic = useCallback(() => {
+    setMusic(!musicOn);
+    if (!musicOn) setMuted(false);
+  }, [musicOn, setMusic, setMuted]);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.target instanceof HTMLInputElement) return;
@@ -265,7 +272,7 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
       const actions: Record<string, () => void> = {
         ...(!overlay && { r: repeat, t: toggleRecall, a: toggleAuto, v: () => openModal("check"), d: () => openModal("tie") }),
         m: () => setMuted(!muted),
-        n: () => setMusic(!music),
+        n: started ? () => setMusic(!music) : toggleWelcomeMusic,
         f: toggleFullscreen,
       };
       const action = actions[event.key.toLowerCase()];
@@ -280,7 +287,7 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
       removeEventListener("keydown", onKey);
       removeEventListener("keyup", onKey);
     };
-  }, [overlay, autoRunning, settle, calmDown, drawBall, repeat, toggleRecall, toggleAuto, openModal, muted, music, setMuted, setMusic]);
+  }, [overlay, autoRunning, settle, calmDown, drawBall, repeat, toggleRecall, toggleAuto, openModal, muted, music, setMuted, setMusic, started, toggleWelcomeMusic]);
 
   const declareWin = (track: TrackId) => {
     const tier = currentTier(evening, track);
@@ -331,7 +338,6 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
     action: "Tout effacer",
     run: () => { dispatch({ type: "newEvening" }); forget(); setModal(null); },
   });
-  const musicOn = awake && music && !muted;
 
   const corrections: Correction[] = [
     {
@@ -422,10 +428,7 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
             if (last) sound.say(last);
             else sound.sayPhrase("start");
           }}
-          onToggleMusic={() => {
-            setMusic(!musicOn);
-            if (!musicOn) setMuted(false);
-          }}
+          onToggleMusic={toggleWelcomeMusic}
           onNewEvening={isNew ? null : askNewEvening} />
       )}
     </>
