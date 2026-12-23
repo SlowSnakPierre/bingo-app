@@ -7,8 +7,8 @@ export const TRACK_LABELS: Record<TrackId, string> = {
 };
 
 export const TIER_LABELS: Record<TierId, string> = {
-  line: "1 ligne",
-  twoLines: "2 lignes",
+  line: "1\u00a0ligne",
+  twoLines: "2\u00a0lignes",
   fullCard: "Carton plein",
   winner: "Dernier carton",
 };

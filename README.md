@@ -49,7 +49,7 @@ Pour s'en passer, lancer `pnpm songs` avant la soirée, avec une bonne connexion
 
 Le volume des chansons est égalisé automatiquement. La liste est dans `src/blindtest/catalogue.ts`. Pour ajouter les siennes, mettre des MP3 nommés « Artiste - Titre.mp3 » dans le dossier `blindtest` (à créer à la racine, jamais dans le dépôt) ; un sous-dossier devient un genre, par exemple `blindtest/Rock et pop`.
 
-Le premier qui buzze coupe la musique et tape le titre, l'artiste ou les deux sur son téléphone, dans le temps choisi à l'inscription (30 secondes par défaut). Le jeu juge tout seul : les fautes et l'écriture à l'oreille sont acceptées, un nom de famille suffit, et les deux trouvés rapportent 2 points. Les autres peuvent buzzer pendant ce temps : ils entrent dans la file, préparent leur réponse et, si la première est fausse, c'est au suivant. Les réponses tapées s'affichent à l'écran : si le jeu s'est trompé, « Corriger ou retirer » change les points. Pour retirer un joueur, cliquer sur la croix à côté de son nom (pendant la partie, dans « Corriger ou retirer »). Les chansons déjà entendues ne reviennent que si le genre est épuisé. Les téléphones n'ont accès qu'au buzzer : ni aux lots, ni aux réponses.
+Le premier qui buzze coupe la musique et tape le titre, l'artiste ou les deux sur son téléphone, dans le temps choisi à l'inscription (30 secondes par défaut). Le jeu juge tout seul : les fautes et l'écriture à l'oreille sont acceptées, un nom de famille suffit, et les deux trouvés rapportent 2 points. Les autres peuvent buzzer pendant ce temps : ils entrent dans la file et, si la première réponse est fausse, c'est au suivant d'écrire, avec le même temps. Les réponses tapées s'affichent à l'écran : si le jeu en a refusé une à tort, « Accepter quand même » à côté d'elle donne 1 ou 2 points, même après la réponse dévoilée ; « Corriger ou retirer » change les autres points. Pour retirer un joueur, cliquer sur la croix à côté de son nom (pendant la partie, dans « Corriger ou retirer »). Les chansons déjà entendues ne reviennent que si le genre est épuisé. Les téléphones n'ont accès qu'au buzzer : ni aux lots, ni aux réponses.
 
 | Touche | Action |
 | --- | --- |
@@ -65,7 +65,7 @@ Même principe que le blind test pour les téléphones (`pnpm phones`, puis le c
 
 1. Choisir le nombre de manches, le temps pour répondre et les thèmes, puis « Commencer ».
 2. La question et ses quatre réponses s'affichent, tout le monde répond en même temps. Seule la première réponse compte.
-3. La bonne réponse apparaît quand tout le monde a répondu ou à la fin du temps : 100 points, et jusqu'à 50 de plus pour les rapides.
+3. La bonne réponse apparaît quand tout le monde a répondu ou à la fin du temps : 100 points, et jusqu'à 50 de plus pour les rapides. La dernière question compte double, et l'écran l'annonce.
 
 | Touche | Action |
 | --- | --- |
