@@ -46,11 +46,15 @@ export const rankOf = (player: Player, players: readonly Player[]): number =>
   1 + players.filter((other) => other.score > player.score).length;
 
 /** The players of another game, with the points they already have in this one: by name too, for one who changed phone meanwhile. */
-export const arrivals = (players: readonly Player[], from: readonly Player[]): Player[] =>
-  from.map((player) => ({
+export function arrivals(players: readonly Player[], from: readonly Player[]): Player[] {
+  // By name only among those not coming by their own phone: one's points never go to two players.
+  const ids = new Set(from.map((player) => player.id));
+  return from.map((player) => ({
     ...player,
-    score: (players.find((one) => one.id === player.id) ?? players.find((one) => sameName(one.name, player.name)))?.score ?? 0,
+    score: (players.find((one) => one.id === player.id)
+      ?? players.find((one) => !ids.has(one.id) && sameName(one.name, player.name)))?.score ?? 0,
   }));
+}
 
 const ON_PODIUM = 3;
 

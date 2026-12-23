@@ -10,6 +10,9 @@ it("brings the players from one game to the next, with the points they have ther
 it("gives their points back to a player who changed phone in another game", () => {
   const quiz = [{ id: "old", name: "Marie", score: 600 }];
   expect(arrivals(quiz, [{ id: "new", name: "marie", score: 2 }])).toEqual([{ id: "new", name: "marie", score: 600 }]);
+  // Back under another name: the points stay theirs, and a namesake gets none.
+  expect(arrivals([{ id: "a", name: "Marie", score: 600 }], [{ id: "a", name: "Marie D.", score: 0 }, { id: "b", name: "Marie", score: 0 }]))
+    .toEqual([{ id: "a", name: "Marie D.", score: 600 }, { id: "b", name: "Marie", score: 0 }]);
 });
 
 it("refuses a name made of spaces only", () => {
