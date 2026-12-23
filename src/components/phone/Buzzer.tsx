@@ -15,7 +15,7 @@ export function Buzzer({ view: { phase, answering, genre, index }, me, online, o
   const song = phase === "playing" || phase === "buzzed", typing = phase === "buzzed" && me.place > 0, turn = me.place === 1;
   const status = waitingStatus(phase, me.rank, online)
     ?? (phase === "reveal" ? (me.points > 0 ? `Bravo ! + ${me.points} ${me.points > 1 ? "points" : "point"}` : "Prochaine chanson bientôt…")
-    : typing ? (turn ? "À toi ! L’orthographe ne compte pas." : `${answering} répond, tu es ${me.place}e. Prépare ta réponse !`)
+    : typing ? (turn ? "À toi ! L’orthographe ne compte pas." : `${answering} répond, tu es ${me.place}e. Tu écriras à ton tour.`)
     : me.out ? "Raté, attends la prochaine chanson."
     : answering ? `${answering} répond. Buzze pour prendre la suite !`
     : "Appuie dès que tu reconnais !");
@@ -25,15 +25,15 @@ export function Buzzer({ view: { phase, answering, genre, index }, me, online, o
       <PhoneHeader me={me} />
       {(song || phase === "reveal") && genre && <p className="phone-theme">{genre}</p>}
       {typing ? (
-        // Kept while the turn comes, with what has already been typed.
-        <form key={index} className="guess" onSubmit={(event) => {
+        // Shut until the turn comes: everybody gets the same time to write (asked by Thibault).
+        <form key={`${index}-${turn}`} className="guess" onSubmit={(event) => {
           event.preventDefault();
           const fields = new FormData(event.currentTarget), title = String(fields.get("title")), artist = String(fields.get("artist"));
           if (turn && (title.trim() || artist.trim())) onGuess({ title, artist });
         }}>
           <p role="status">{status}</p>
-          <label>{film ? "Film, série ou dessin animé" : "Titre"}<input name="title" maxLength={80} autoFocus autoComplete="off" autoCapitalize="off" spellCheck={false} /></label>
-          <label>{film ? "Chanson ou artiste" : "Artiste"}<input name="artist" maxLength={80} autoComplete="off" autoCapitalize="off" spellCheck={false} /></label>
+          <label>{film ? "Film, série ou dessin animé" : "Titre"}<input name="title" disabled={!turn} maxLength={80} autoFocus autoComplete="off" autoCapitalize="off" spellCheck={false} /></label>
+          <label>{film ? "Chanson ou artiste" : "Artiste"}<input name="artist" disabled={!turn} maxLength={80} autoComplete="off" autoCapitalize="off" spellCheck={false} /></label>
           <button type="submit" className="primary" disabled={!turn || !online}>{turn ? "Valider" : "Attends ton tour"}</button>
           <small>Un seul suffit, les deux rapportent 2 points.</small>
         </form>

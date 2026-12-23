@@ -31,7 +31,7 @@ A web page that replaces a physical loto (bingo) drum for a family Christmas par
 
 ## Blind test rules **(proposed)**
 
-- The first buzz received stops the song; the others can still buzz and wait in a queue (asked by Thibault). Right: 1 point, or 2 for title and artist, and the queue is emptied. Wrong: that player is out for the song and the next in the queue answers; with nobody left, the song goes on.
+- The first buzz received stops the song; the others can still buzz and wait in a queue (asked by Thibault). Those waiting cannot type before their turn, so that everybody gets the same time to write (decided by Thibault). Right: 1 point, or 2 for title and artist, and the queue is emptied. Wrong: that player is out for the song and the next in the queue answers; with nobody left, the song goes on.
 - The player types the title, the artist or both on their phone, and the game judges (asked by Thibault, who does not know every title): spelling mistakes and words written as they sound are accepted (`src/blindtest/match.ts`). The host chooses the time to answer (asked by Thibault), 30 seconds by default, then the turn passes. What was typed is shown to the room, so that the host can correct the points.
 - The room sees the host's screen: the answer is never on it, nor sent to it, before it is revealed.
 - Christmas music plays during the sign-up (asked by Thibault) and on the podium, never during the songs to guess.

@@ -125,6 +125,7 @@ a.quiet:hover { background: rgb(27 46 88 / 0.12); }
 .phone form { width: 100%; margin-block: auto; display: grid; gap: calc(6 * var(--s)); }
 .phone label { display: grid; gap: calc(3 * var(--s)); font-weight: 800; }
 .phone input { user-select: text; -webkit-user-select: text; width: 100%; padding: 0.5em; border: 0; border-radius: 0.4em; background: #fffdf7; color: #7a0f1f; font: 400 calc(8 * var(--s)) / 1.2 var(--title); text-align: center; }
+.phone input:disabled { opacity: 0.45; }
 .phone .primary { padding: calc(4 * var(--s)); border-radius: calc(3 * var(--s)); font-size: calc(8 * var(--s)); box-shadow: 0 calc(1.5 * var(--s)) 0 #6d0c18; }
 .phone form p { padding: 0.5em; border-radius: 0.4em; background: #a3202c; font-weight: 800; }
 .phone header { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 1em; font-size: calc(6 * var(--s)); }
