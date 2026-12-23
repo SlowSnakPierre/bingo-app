@@ -1,6 +1,12 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["faster-whisper", "imageio-ffmpeg", "numpy"]
+# dependencies = [
+#   "faster-whisper",
+#   "imageio-ffmpeg",
+#   "numpy",
+#   "nvidia-cublas-cu12; sys_platform != 'darwin'",
+#   "nvidia-cudnn-cu12==9.*; sys_platform != 'darwin'",
+# ]
 # ///
 """Santa reads the questions of the quiz: from ElevenLabs, once, then without internet.
 
@@ -16,11 +22,14 @@ put back in front of each choice when cutting. Recordings of the former texts, l
 
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
+import time
 import unicodedata
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from difflib import SequenceMatcher
 from itertools import combinations, zip_longest
 from pathlib import Path
@@ -44,6 +53,8 @@ RATE = 16_000
 UNDERSTOOD = 0.6
 # How far from the usual pace of the recording.
 STEADY = 0.35
+# Share of the time spent listening to a recording, the rest goes to cutting it.
+LISTENING = 0.8
 # Questions of the next text looked for at the end of a recording.
 FILLING = 10
 # Recorded once, then put in front of each choice.
@@ -299,14 +310,66 @@ def save(source: Path, piece: Piece, name: str) -> None:
     )
 
 
+def listener():
+    """On an NVIDIA card when there is one, ten times faster; else on the processor."""
+    import ctypes
+    import glob
+
+    from faster_whisper import WhisperModel
+
+    try:
+        import nvidia.cublas.lib
+        import nvidia.cudnn.lib
+
+        # The card's libraries come as Python packages, out of the loader's sight.
+        for folder in (nvidia.cublas.lib.__path__[0], nvidia.cudnn.lib.__path__[0]):
+            for library in sorted(glob.glob(os.path.join(folder, "lib*.so*"))):
+                ctypes.CDLL(library, mode=ctypes.RTLD_GLOBAL)
+        model = WhisperModel("small", device="cuda", compute_type="float16")
+        model.transcribe(np.zeros(RATE, np.float32), language="fr")
+        return model
+    except Exception:
+        return WhisperModel("small", device="cpu", compute_type="int8")
+
+
+def clock(seconds: float) -> str:
+    return f"{int(seconds) // 60}:{int(seconds) % 60:02d}"
+
+
+class Progress:
+    """One bar for all the recordings to cut, each counting for its size, redrawn in place."""
+
+    def __init__(self, files: list[Path]) -> None:
+        self.files, self.total = files, sum(file.stat().st_size for file in files) or 1
+        self.start, self.drawn, self.tty = time.monotonic(), 0.0, sys.stdout.isatty()
+
+    def show(self, source: Path, part: float, detail: str) -> None:
+        if source not in self.files:
+            return
+        index = self.files.index(source)
+        share = (sum(file.stat().st_size for file in self.files[:index]) + part * source.stat().st_size) / self.total
+        now = time.monotonic()
+        # Often enough to follow, not so often that it slows anything down.
+        if now - self.drawn < (0.5 if self.tty else 10) and part < 1:
+            return
+        self.drawn = now
+        spent = now - self.start
+        left = f", encore {clock(spent / share - spent)}" if share > 0.02 else ""
+        filled = int(share * 30)
+        line = f"[{'#' * filled}{'.' * (30 - filled)}] {share * 100:5.1f} %  fichier {index + 1}/{len(self.files)}, {detail}{left}"
+        print(f"\r{line:<110}" if self.tty else line, end="" if self.tty else "\n", flush=True)
+
+    def done(self) -> None:
+        if self.tty:
+            print(flush=True)
+
+
 def already_cut() -> dict[str, int]:
     """Name and size of the recordings already in the game."""
     return json.loads(CUT_LIST.read_text()) if CUT_LIST.exists() else {}
 
 
 def split() -> None:
-    from faster_whisper import WhisperModel
-
     texts = {file.stem: read_text(file) for file in sorted(FOLDER.glob("texte-*.txt"))}
     # The shortest first: the letters are needed by all the others.
     recordings = sorted((file for file in FOLDER.iterdir() if file.suffix.lower() in SOUNDS), key=lambda file: file.stat().st_size)
@@ -317,6 +380,9 @@ def split() -> None:
     vocabulary = {name: set(words(" ".join(lines))) for name, lines in texts.items()}
     done = already_cut()
     model = None
+    waiting = [file for file in recordings if done.get(file.name) != file.stat().st_size]
+    bar = Progress(waiting)
+
     for source in recordings:
         if done.get(source.name) == source.stat().st_size:
             continue
@@ -332,9 +398,13 @@ def split() -> None:
             done[source.name] = source.stat().st_size
             CUT_LIST.write_text(json.dumps(done))
             continue
-        model = model or WhisperModel("small", device="cpu", compute_type="int8")
+        model = model or listener()
         segments, _ = model.transcribe(sound, language="fr", word_timestamps=True, condition_on_previous_text=False)
-        heard: Heard = [(word, said.start, said.end) for segment in segments for said in segment.words for word in words(said.word)]
+        heard: Heard = []
+        for segment in segments:
+            heard += [(word, said.start, said.end) for said in segment.words for word in words(said.word)]
+            length = len(sound) / RATE
+            bar.show(source, LISTENING * segment.end / length, f"écoute {clock(segment.end)} / {clock(length)}")
         said = {word for word, _, _ in heard}
         name = max(texts, key=lambda one: len(said & vocabulary[one]) / len(vocabulary[one]))
         # The start of the next text may follow, to fill the room left on the site.
@@ -347,11 +417,13 @@ def split() -> None:
             print(f"{source.name} : il faut d'abord l'enregistrement de lettres.txt.")
             continue
         pieces = cut(sound, heard, parts)[0] if heard else [None] * len(lines)
-        for line, piece in zip(lines, pieces):
-            # A line corrected since it was recorded is of no use any more.
-            if piece is None or line not in names:
-                continue
-            save(source, piece, names[line][0])
+        # One ffmpeg for each question, as many at once as the processor has cores.
+        # A line corrected since it was recorded is of no use any more.
+        wanted = [(piece, names[line][0]) for line, piece in zip(lines, pieces) if piece is not None and line in names]
+        with ThreadPoolExecutor(os.cpu_count()) as pool:
+            for n, _ in enumerate(as_completed([pool.submit(save, source, piece, name) for piece, name in wanted]), 1):
+                bar.show(source, LISTENING + (1 - LISTENING) * n / len(wanted), f"découpage {n} / {len(wanted)} questions")
+        bar.done()
         good = sum(piece is not None for piece in pieces)
         print(f"{source.name} : {name}, {good} questions", flush=True)
         for line, piece in list(zip(lines, pieces))[: len(lines) - len(extra)]:
