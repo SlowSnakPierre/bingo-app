@@ -7,6 +7,11 @@ it("brings the players from one game to the next, with the points they have ther
   expect(arrivals(quiz, blindTest)).toEqual([{ id: "a", name: "Léa B.", score: 150 }, { id: "b", name: "Zoé", score: 0 }]);
 });
 
+it("gives their points back to a player who changed phone in another game", () => {
+  const quiz = [{ id: "old", name: "Marie", score: 600 }];
+  expect(arrivals(quiz, [{ id: "new", name: "marie", score: 2 }])).toEqual([{ id: "new", name: "marie", score: 600 }]);
+});
+
 it("refuses a name made of spaces only", () => {
   expect(join([], { id: "a", name: "   " })).toBeNull();
   expect(join([], { id: "a", name: "  Léa   B. " })?.players).toEqual([{ id: "a", name: "Léa B.", score: 0 }]);

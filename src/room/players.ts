@@ -45,9 +45,12 @@ export const ranking = (players: readonly Player[]): Player[] => players.toSorte
 export const rankOf = (player: Player, players: readonly Player[]): number =>
   1 + players.filter((other) => other.score > player.score).length;
 
-/** The players of another game, with the points they already have in this one. */
+/** The players of another game, with the points they already have in this one: by name too, for one who changed phone meanwhile. */
 export const arrivals = (players: readonly Player[], from: readonly Player[]): Player[] =>
-  from.map((player) => ({ ...player, score: players.find((one) => one.id === player.id)?.score ?? 0 }));
+  from.map((player) => ({
+    ...player,
+    score: (players.find((one) => one.id === player.id) ?? players.find((one) => sameName(one.name, player.name)))?.score ?? 0,
+  }));
 
 const ON_PODIUM = 3;
 

@@ -56,6 +56,8 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
   /** Ball that came out of the drum last, as opposed to one found again after a correction or a reload. */
   const [revealed, setRevealed] = useState<number | null>(null);
   const [asleep, setAsleep] = useState(false);
+  /** Counts the times Santa is woken up without a draw: he may fall asleep again a minute later. */
+  const [wakes, setWakes] = useState(0);
   /** Santa has reacted to the last ball and slept since: waking him up must not replay his reaction. */
   const [rested, setRested] = useState(false);
   const [flight, setFlight] = useState(0);
@@ -192,7 +194,7 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
       clearTimeout(timer);
       setAsleep(false);
     };
-  }, [rolling, overlay, recallIndex, settings.effects, sound]);
+  }, [rolling, overlay, recallIndex, settings.effects, sound, wakes]);
 
   const autoRunning = auto && !isEmpty && !isOver;
   useEffect(() => {
@@ -203,7 +205,7 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
 
   const repeat = useCallback(() => {
     const last = shown.at(-1);
-    setAsleep(false);
+    setWakes((count) => count + 1);
     if (last && !rolling && recallIndex === null) sound.say(last);
   }, [shown, rolling, recallIndex, sound]);
 
