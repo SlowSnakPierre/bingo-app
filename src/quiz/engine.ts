@@ -55,7 +55,7 @@ export const POINTS = 100;
 /** For an immediate answer; nothing is left of it at the end of the time. */
 export const SPEED_BONUS = 50;
 /** For an answer sent at the last moment, on a slow Wi-Fi. */
-const GRACE = 600;
+export const GRACE = 600;
 /** The longest delay before Santa starts reading that moves the time to answer. */
 const LATE_START = 3000;
 /** For a phone that opens its answers a little before the server, its clock being late. */

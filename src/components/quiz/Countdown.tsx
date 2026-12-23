@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { GRACE } from "@/quiz/engine";
 
 const WARNED = 5;
 
@@ -23,7 +24,7 @@ export function Countdown({ left, seconds, reading, onTick, onEnd }: Props) {
       return;
     }
     const end = performance.now() + total;
-    let shown = Math.min(seconds, Math.ceil(total / 1000));
+    let shown = Math.min(seconds, Math.ceil(total / 1000)), late: ReturnType<typeof setTimeout> | undefined;
     const timer = setInterval(() => {
       const now = Math.min(seconds, Math.max(0, Math.ceil((end - performance.now()) / 1000)));
       if (now === shown) return;
@@ -31,10 +32,14 @@ export function Countdown({ left, seconds, reading, onTick, onEnd }: Props) {
       setRemaining(now);
       if (now === 0) {
         clearInterval(timer);
-        onEnd();
+        // The answers tapped at the last moment are still on their way.
+        late = setTimeout(onEnd, GRACE);
       } else if (now <= WARNED) onTick(now === 1);
     }, 50);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      clearTimeout(late);
+    };
   }, [total, seconds, onTick, onEnd]);
   return (
     <div className="countdown" data-short={remaining <= WARNED} role="timer">
