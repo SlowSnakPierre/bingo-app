@@ -18,6 +18,19 @@ export function useGameSound(sound: GameSound): boolean {
   return awake;
 }
 
+/** Nobody touches the computer for minutes, during a draw or a podium: the screen must stay on. */
+export function useScreenAwake(): void {
+  useEffect(() => {
+    const keepAwake = () => {
+      // Refused on battery saver, for instance: the game goes on.
+      if (document.visibilityState === "visible") navigator.wakeLock?.request("screen").catch(() => undefined);
+    };
+    keepAwake();
+    document.addEventListener("visibilitychange", keepAwake);
+    return () => document.removeEventListener("visibilitychange", keepAwake);
+  }, []);
+}
+
 /** Keys of the host, unless a dialog is open. */
 export function useKeys(actions: Record<string, () => void>, disabled: boolean): void {
   useEffect(() => {

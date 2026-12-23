@@ -13,7 +13,7 @@ import { Podium } from "../room/Podium";
 import { Ranking } from "../room/Ranking";
 import { Choice, countChosen, Setup } from "../room/Setup";
 import { useLive } from "../room/useLive";
-import { useGameSound, useKeys } from "../room/useHost";
+import { useGameSound, useKeys, useScreenAwake } from "../room/useHost";
 import { Scene } from "../scene/Scene";
 import { Countdown } from "./Countdown";
 
@@ -33,6 +33,7 @@ export function Quiz() {
   const { view, online } = useLive<LiveView>("/api/quiz/events");
   const [sound] = useState(() => new QuizSound());
   const awake = useGameSound(sound);
+  useScreenAwake();
   const [music, setMusic] = useState(true);
   const [muted, setMuted] = useState(false);
   useEffect(() => sound.mute(muted), [sound, muted]);

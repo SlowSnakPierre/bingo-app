@@ -13,7 +13,7 @@ import { Lobby } from "../room/Lobby";
 import { Podium } from "../room/Podium";
 import { Ranking } from "../room/Ranking";
 import { Choice, countChosen, Setup } from "../room/Setup";
-import { useGameSound, useKeys } from "../room/useHost";
+import { useGameSound, useKeys, useScreenAwake } from "../room/useHost";
 import { useLive } from "../room/useLive";
 import { Scene } from "../scene/Scene";
 
@@ -32,6 +32,7 @@ export function BlindTest() {
   const { view, online } = useLive<LiveView>("/api/blindtest/events");
   const [sound] = useState(() => new BlindTestSound());
   const awake = useGameSound(sound);
+  useScreenAwake();
   const [music, setMusic] = useState(true);
   const [muted, setMuted] = useState(false);
   useEffect(() => sound.mute(muted), [sound, muted]);

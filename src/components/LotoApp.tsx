@@ -1,5 +1,6 @@
 "use client";
 
+import { useScreenAwake } from "./room/useHost";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { Sound } from "@/audio/sound";
 import {
@@ -105,16 +106,7 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
   useEffect(() => sound.setMusicVolume(settings.music ? settings.musicVolume / 100 : 0),
     [sound, settings.music, settings.musicVolume]);
 
-  // Nobody touches the computer during an automatic draw: the screen must stay on.
-  useEffect(() => {
-    const keepAwake = () => {
-      // Refused on battery saver, for instance: the game goes on.
-      if (document.visibilityState === "visible") navigator.wakeLock?.request("screen").catch(() => undefined);
-    };
-    keepAwake();
-    document.addEventListener("visibilitychange", keepAwake);
-    return () => document.removeEventListener("visibilitychange", keepAwake);
-  }, []);
+  useScreenAwake();
 
   const changeSettings = useCallback(
     (change: Partial<Settings>) => setSettings((current) => ({ ...current, ...change })), []);
