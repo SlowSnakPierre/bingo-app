@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { WAITING_VOLUME } from "@/audio/gameSound";
 import { QuizSound } from "@/audio/quizSound";
-import { SECONDS, type HostAction, type HostView } from "@/quiz/engine";
+import { SECONDS, type HostOrder, type HostView } from "@/quiz/engine";
 import { SantaStanding } from "../boulier/Santa";
 import { ConfirmModal, type Confirmation } from "../ConfirmModal";
 import { Key } from "../Key";
@@ -26,9 +26,7 @@ const THINKING = 0.18;
 const ALL_IN = 900;
 const POINTS_STEP = 50;
 
-type Order = Exclude<HostAction, { type: "start" | "next" | "listen" }> | { type: "start" } | { type: "next" } | { type: "listen"; index: number };
-
-const order = (action: Order) =>
+const order = (action: HostOrder) =>
   void fetch("/api/quiz/host", { method: "POST", body: JSON.stringify(action) });
 
 /** Big screen of the quiz. The state comes from the server of this computer, which also receives the answers. */
@@ -55,7 +53,11 @@ export function Quiz() {
       if (phase === "question" && voice) order({ type: "listen", index });
       return;
     }
-    if (phase === "question") void sound.question(voice).then((played) => { if (!played && voice) order({ type: "listen", index }); });
+    // The answers open when Santa has finished: counted from when he really starts, or at once if he cannot.
+    if (phase === "question") void sound.question(voice).then((result) => {
+      if (result === "started") order({ type: "speaking", index });
+      else if (result === "failed" && voice) order({ type: "listen", index });
+    });
     if (phase === "reveal") sound.right();
     if (phase === "over") sound.podium();
   }, [phase, index, voice, sound]);
@@ -114,7 +116,7 @@ export function Quiz() {
         {view && phase === "lobby" && (
           <Lobby players={view.players} onRemove={(id) => order({ type: "remove", id })}>
             <Setup title="Thèmes" rounds={view.rounds} genres={view.genres} library={view.library} onChange={(setup) => order({ type: "setup", setup })}>
-              <Choice title="Temps pour répondre" name="seconds" values={SECONDS} value={view.seconds} unit=" s"
+              <Choice title="Temps pour répondre" name="seconds" values={SECONDS} value={view.seconds} unit={"\u00a0s"}
                 onChange={(seconds) => order({ type: "setup", setup: { seconds } })} />
             </Setup>
           </Lobby>
@@ -170,7 +172,7 @@ export function Quiz() {
           <div className="secondary">
             {phase === "reveal" && <button type="button" className="quiet" aria-pressed={editing} onClick={() => setEditing(!editing)}>{editing ? "Fermer la correction" : "Corriger ou retirer"}</button>}
             {!waitingRoom && <button type="button" className="quiet" onClick={() => setConfirmation({
-              title: "Terminer le quiz ?", detail: "On passe au podium avec les points actuels.", action: "Voir le podium", run: () => order({ type: "finish" }),
+              title: "Terminer le quiz\u00a0?", detail: "On passe au podium avec les points actuels.", action: "Voir le podium", run: () => order({ type: "finish" }),
             })}>Terminer</button>}
             {phase === "over" && <button type="button" className="quiet" onClick={() => order({ type: "lobby" })}>Changer les réglages</button>}
             <button type="button" className="quiet" aria-pressed={muted} onClick={() => setMuted(!muted)}>{muted ? "Remettre le son" : "Couper le son"}<Key name="M" /></button>

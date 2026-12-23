@@ -9,7 +9,10 @@ export function useGameSound(sound: GameSound): boolean {
     const wake = () => sound.wake();
     addEventListener("click", wake);
     addEventListener("keyup", wake);
+    // Also on the way down: a key may start a question, whose voice must be heard.
+    addEventListener("keydown", wake);
     return () => {
+      removeEventListener("keydown", wake);
       removeEventListener("click", wake);
       removeEventListener("keyup", wake);
       sound.close();
@@ -76,6 +79,8 @@ export function useKeys(actions: Record<string, () => void>, disabled: boolean):
     if (disabled) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+      // Typing in a field is not an order.
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
       const action = actions[event.key.toLowerCase()];
       // Space must not press the focused button as well.
       if (action || event.key === " ") event.preventDefault();

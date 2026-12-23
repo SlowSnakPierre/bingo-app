@@ -52,6 +52,14 @@ describe("answers", () => {
     expect(hostView(shown, () => true, 7000).solution?.fastest).toEqual({ name: "Léo", seconds: 0.8 });
   });
 
+  it("count the reading from when Santa really starts, not later than a few seconds", () => {
+    const read: HostAction = { type: "start", questions: [{ ...question("Un"), voice: { file: "x", length: 9000 } }, question("Deux")], now: 1000 };
+    const spoken = play(join("a"), read, { type: "speaking", index: 0, now: 1400 });
+    expect(hostView(spoken, () => true, 1400).left).toBe(29_000);
+    expect(play(join("a"), read, { type: "speaking", index: 0, now: 9000 }).since).toBe(1000);
+    expect(play(join("a"), read, { type: "speaking", index: 1, now: 1400 }).since).toBe(1000);
+  });
+
   it("change no score before the answer is shown, nor twice", () => {
     const state = play(join("a"), start, answer("a", 2, 1000));
     expect(state.players[0]!.score).toBe(0);

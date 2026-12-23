@@ -2,6 +2,9 @@ import { chime, tick } from "./effects";
 import { fetchSound } from "./fetchSound";
 import { GameSound } from "./gameSound";
 
+/** Milliseconds to wait for the browser to allow the sound. */
+const WAKING = 1000;
+
 export class QuizSound extends GameSound {
   private reading: AudioBufferSourceNode | null = null;
   /** Counts the questions: a voice that arrives late must not speak over the next one. */
@@ -28,17 +31,18 @@ export class QuizSound extends GameSound {
     if (voice) void this.load(voice);
   }
 
-  /** A new question, read by Santa when it has been recorded. False when the voice could not play. */
-  async question(voice: string | null): Promise<boolean> {
+  /** A new question, read by Santa when it has been recorded: says whether he started, could not, or was stopped meanwhile. */
+  async question(voice: string | null): Promise<"started" | "failed" | "stopped"> {
     this.stopReading();
     const turn = this.turn;
     if (this.stage) chime(this.stage);
     const { context } = this;
-    if (!voice || !context) return false;
+    if (!voice || !context) return "failed";
     const buffer = await this.load(voice);
-    // Stopped meanwhile: the next question speaks, nothing failed.
-    if (turn !== this.turn) return true;
-    if (!buffer || context.state !== "running") return false;
+    // A key pressed just now has not woken the sound yet: give it a moment.
+    if (context.state === "suspended") await Promise.race([context.resume(), new Promise((resolve) => setTimeout(resolve, WAKING))]);
+    if (turn !== this.turn) return "stopped";
+    if (!buffer || context.state !== "running") return "failed";
     const reading = context.createBufferSource();
     reading.buffer = buffer;
     reading.connect(this.output!);
@@ -46,7 +50,7 @@ export class QuizSound extends GameSound {
     reading.start();
     this.reading = reading;
     this.music?.duck(buffer.duration);
-    return true;
+    return "started";
   }
 
   stopReading(): void {

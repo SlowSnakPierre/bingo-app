@@ -41,10 +41,14 @@ export type HostAction =
   | { type: "next"; now: number }
   /** Santa's reading is skipped or could not play: the answers open now, with all their time. */
   | { type: "listen"; index: number; now: number }
+  | { type: "speaking"; index: number; now: number }
   | { type: "finish" }
   | { type: "score"; id: string; by: number }
   | { type: "remove"; id: string }
   | { type: "lobby" };
+
+/** What the host sends: the server adds the time, and the questions to start. */
+export type HostOrder = Exclude<HostAction, { now: number }> | { type: "start" } | { type: "next" } | { type: "listen"; index: number } | { type: "speaking"; index: number };
 
 export const SECONDS = [10, 20, 30] as const;
 export const POINTS = 100;
@@ -52,6 +56,8 @@ export const POINTS = 100;
 export const SPEED_BONUS = 50;
 /** For an answer sent at the last moment, on a slow Wi-Fi. */
 const GRACE = 600;
+/** The longest delay before Santa starts reading that moves the time to answer. */
+const LATE_START = 3000;
 /** For a phone that opens its answers a little before the server, its clock being late. */
 const EARLY = 300;
 
@@ -117,6 +123,12 @@ export function reduce(state: Quiz, action: PlayerAction | HostAction): Quiz {
       if (state.phase !== "question" || action.index !== state.index) return state;
       const reading = readingOf(state);
       return state.since + reading > action.now ? { ...state, since: action.now - reading } : state;
+    }
+    case "speaking": {
+      // Santa starts a little after the question appears (the voice is fetched): the reading counts from then.
+      if (state.phase !== "question" || action.index !== state.index || Object.keys(state.answers).length > 0) return state;
+      return action.now > state.since && action.now - state.since <= LATE_START && action.now < state.since + readingOf(state)
+        ? { ...state, since: action.now } : state;
     }
     case "finish":
       return state.phase === "lobby" ? state : { ...state, phase: "over" };
