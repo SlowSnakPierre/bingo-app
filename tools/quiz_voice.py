@@ -46,6 +46,8 @@ RATE = 16_000
 UNDERSTOOD = 0.6
 # How far from the usual pace of the recording.
 STEADY = 0.35
+# Questions of the next text looked for at the end of a recording.
+FILLING = 10
 # Recorded once, then put in front of each choice.
 LETTERS = "A. B. C. Ou D."
 LETTER_FILES = [FOLDER / "lettres" / f"{n}.wav" for n in range(1, 5)]
@@ -336,7 +338,10 @@ def split() -> None:
         heard: Heard = [(word, said.start, said.end) for segment in segments for said in segment.words for word in words(said.word)]
         said = {word for word, _, _ in heard}
         name = max(texts, key=lambda one: len(said & vocabulary[one]) / len(vocabulary[one]))
-        lines = texts[name]
+        # The start of the next text may follow, to fill the room left on the site.
+        following = [one for one in texts if one > name]
+        extra = texts[following[0]][:FILLING] if following else []
+        lines = texts[name] + extra
         # The parts of each line: one for the former texts, the question and each choice for the others.
         parts = [(names[line][1] or [line]) if line in names else [line] for line in lines]
         if any(len(part) > 1 for part in parts) and not LETTER_FILES[-1].exists():
@@ -349,8 +354,8 @@ def split() -> None:
                 continue
             save(source, piece, names[line][0])
         good = sum(piece is not None for piece in pieces)
-        print(f"{source.name} : {name}, {good} questions sur {len(lines)}", flush=True)
-        for line, piece in zip(lines, pieces):
+        print(f"{source.name} : {name}, {good} questions", flush=True)
+        for line, piece in list(zip(lines, pieces))[: len(lines) - len(extra)]:
             if piece is None:
                 print(f"    à refaire : {line}")
         done[source.name] = source.stat().st_size
