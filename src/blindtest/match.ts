@@ -70,13 +70,17 @@ const runs = (list: readonly string[]): string[][] =>
 
 /** Part of the name that is enough: « Envole-moi », « Last Christmas I gave you… ». */
 const ENOUGH = 0.6;
+/** Found in many titles, so not enough alone: « Christmas » is not « Last Christmas ». */
+const COMMON = new Set(["christmas", "xmas", "noel", "love", "amour", "santa", "claus", "merry", "joyeux", "happy", "baby"]);
+/** Words that may come with the answer: the other box typed in this one. More is a list of guesses. */
+const AROUND = 6;
 
 function says(typed: readonly string[], wanted: readonly string[]): boolean {
   if (typed.length === 0 || wanted.length === 0) return false;
   if (alike(typed, wanted)) return true;
-  // More than the name was typed: it has to be in there.
-  if (size(wanted) >= 4 && runs(typed).some((run) => same(run, wanted))) return true;
-  return runs(wanted).some((run) => size(run) >= Math.max(4, size(wanted) * ENOUGH) && same(typed, run));
+  // More than the name was typed: it has to be in there, a short one word for word.
+  if (typed.length - wanted.length <= AROUND && runs(typed).some((run) => size(wanted) >= 4 ? same(run, wanted) : run.join("") === wanted.join(""))) return true;
+  return runs(wanted).some((run) => size(run) >= Math.max(4, size(wanted) * ENOUGH) && run.some((word) => !COMMON.has(word)) && same(typed, run));
 }
 
 /** A name with what is between brackets, without it, and that alone; then each side of a « / ». */

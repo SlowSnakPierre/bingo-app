@@ -26,6 +26,8 @@ describe("a typed answer is right", () => {
     const song = { title: "Envole-moi", artist: "Jean-Jacques Goldman" };
     expect(judge({ title: "goldman", artist: "envole moi" }, song)).toEqual({ title: true, artist: true });
     expect(judge({ title: "envole moi goldman", artist: "" }, song)).toEqual({ title: true, artist: true });
+    expect(judge({ title: "bad michael jackson", artist: "" }, { title: "Bad", artist: "Michael Jackson" })).toEqual({ title: true, artist: true });
+    expect(judge({ title: "chandelier sia", artist: "" }, { title: "Chandelier", artist: "Sia" })).toEqual({ title: true, artist: true });
   });
 
   it("when typed exactly, for every song of the catalogue", () => {
@@ -36,10 +38,15 @@ describe("a typed answer is right", () => {
 describe("a typed answer is wrong", () => {
   it.each([
     ["", "Bad"], ["dad", "Bad"], ["moi", "Envole-moi"], ["je", "Je veux"], ["thriller", "Billie Jean"], ["la", "La vie en rose"], ["noel", "Petit papa Noël"],
+    ["christmas", "Last Christmas"], ["christmas", "White Christmas"], ["merry christmas", "The Christmas Song"],
   ])("« %s » for « %s »", (typed, wanted) => expect(title(typed, wanted)).toBe(false));
 
   it.each([["michael", "Michael Jackson"], ["jean", "Jean-Jacques Goldman"], ["les", "Les Inconnus"], ["patrick bruel", "Jacques Brel"], ["michael jackson", "Eddy Mitchell"]])(
     "« %s » for « %s »", (typed, wanted) => expect(artist(typed, wanted)).toBe(false));
+
+  it("when it is a list of guesses", () => {
+    expect(artist("goldman sardou dion cabrel hallyday piaf aznavour brel", "Johnny Hallyday")).toBe(false);
+  });
 
   it("when it is another song, nearly always", () => {
     const tries = SONGS.flatMap((song, i) => [7, 333].map((step) => ({ song, other: SONGS[(i + step) % SONGS.length]! })))
