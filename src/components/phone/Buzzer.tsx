@@ -14,11 +14,11 @@ const ON_SCREEN = ["Films et séries", "Dessins animés"];
 export function Buzzer({ view: { phase, answering, genre, index }, me, online, onBuzz, onGuess }: Props) {
   const song = phase === "playing" || phase === "buzzed", typing = phase === "buzzed" && me.place > 0, turn = me.place === 1;
   const status = waitingStatus(phase, me.rank, online)
-    ?? (phase === "reveal" ? (me.points > 0 ? `Bravo ! + ${me.points} ${me.points > 1 ? "points" : "point"}` : "Prochaine chanson bientôt…")
-    : typing ? (turn ? "À toi ! L’orthographe ne compte pas." : `${answering} répond, tu es ${me.place}e. Tu écriras à ton tour.`)
+    ?? (phase === "reveal" ? (me.points > 0 ? `Bravo\u00a0! +${me.points} ${me.points > 1 ? "points" : "point"}` : "Prochaine chanson bientôt…")
+    : typing ? (turn ? "À toi\u00a0! L’orthographe ne compte pas." : `${answering} répond, tu es ${me.place}e. Tu écriras à ton tour.`)
     : me.out ? "Raté, attends la prochaine chanson."
-    : answering ? `${answering} répond. Buzze pour prendre la suite !`
-    : "Appuie dès que tu reconnais !");
+    : answering ? `${answering} répond. Buzze pour prendre la suite\u00a0!`
+    : "Appuie dès que tu reconnais\u00a0!");
   const film = ON_SCREEN.includes(genre ?? "");
   return (
     <main className="phone" data-won={((typing && turn) || me.points > 0) && online}>
@@ -38,7 +38,7 @@ export function Buzzer({ view: { phase, answering, genre, index }, me, online, o
           <small>Un seul suffit, les deux rapportent 2 points.</small>
         </form>
       ) : <>
-        <button type="button" className="buzz" disabled={!song || me.out || !online} onPointerDown={onBuzz}>{me.out && song ? "Raté" : "Buzz !"}</button>
+        <button type="button" className="buzz" disabled={!song || me.out || !online} onPointerDown={onBuzz}>{me.out && song ? "Raté" : "Buzz\u00a0!"}</button>
         <p className="phone-status" role="status">{status}</p>
       </>}
     </main>

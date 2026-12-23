@@ -22,7 +22,7 @@ export function Ranking({ players, editing, step, onScore, onRemove }: Props) {
         {(editing ? players : players.slice(0, SHOWN)).map((player) => (
           <li key={player.id} data-out={player.out} data-away={!player.connected}>
             <b>{rankOf(player, players)}</b>
-            <span>{player.name}{!player.connected && <small> (déconnecté)</small>}</span>
+            <span>{player.name}{!player.connected && <small> (hors ligne)</small>}</span>
             {!editing && Boolean(player.gain) && <em>+{player.gain}</em>}
             {editing && <button type="button" aria-label={`Retirer des points à ${player.name}`} onClick={() => onScore(player.id, -step)}>−</button>}
             <strong>{player.score}</strong>

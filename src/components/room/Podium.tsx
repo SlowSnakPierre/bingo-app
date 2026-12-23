@@ -18,7 +18,7 @@ export function Podium({ players }: { players: readonly Player[] }) {
       ))}
       {last.length > 0 && (
         <div className="losers">
-          <h2>{last.length === 1 ? "Le perdant" : `Top ${last.length} des perdants`}</h2>
+          <h2>{last.length === 1 ? "Le dernier" : `Les ${last.length} derniers`}</h2>
           <ol>
             {last.map((player) => (
               <li key={player.id}><b>{1 + last.filter((other) => other.score < player.score).length}</b><span>{player.name}</span><strong>{points(player.score)}</strong></li>

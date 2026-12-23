@@ -6,7 +6,7 @@ export function PhoneHeader({ me }: { me: { name: string; score: number } }) {
 /** What to say outside the rounds, the same in every game; null during them. */
 export function waitingStatus(phase: string, rank: number, online: boolean): string | null {
   if (!online) return "Connexion perdue, ça revient…";
-  if (phase === "lobby") return "C’est bon, tu es inscrit ! Attends le début.";
-  if (phase === "over") return `Terminé ! Tu finis ${rank === 1 ? "premier" : `${rank}e`}.`;
+  if (phase === "lobby") return "C’est noté\u00a0! Attends le début.";
+  if (phase === "over") return rank === 1 ? "Terminé\u00a0! Tu es sur la plus haute marche\u00a0!" : `Terminé\u00a0! Tu finis à la ${rank}e place.`;
   return null;
 }

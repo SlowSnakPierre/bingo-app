@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import type { PhoneView } from "@/app/api/player/events/route";
 import { NAME_LENGTH } from "@/room/players";
 import { useLive } from "../room/useLive";
@@ -15,6 +15,18 @@ function playerId(): string {
   const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), (byte) => byte.toString(16).padStart(2, "0")).join("");
   localStorage.setItem(ID_KEY, id);
   return id;
+}
+
+/** After that long without the server, the phone is probably not on the right Wi-Fi. */
+const SLOW_MS = 5000;
+
+function Connecting() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), SLOW_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return <p className="phone-status">Connexion…{slow && <small>Vérifie que tu es sur le Wi-Fi de la maison.</small>}</p>;
 }
 
 const post = (body: object) => fetch("/api/player", { method: "POST", body: JSON.stringify(body), keepalive: true });
@@ -35,20 +47,21 @@ export function Phone() {
       if (response.ok) return setProblem(null);
       const answer = (await response.json().catch(() => ({}))) as { problem?: string; name?: string; score?: number };
       if (answer.problem === "away") return setNamesake({ name: answer.name ?? name, score: answer.score ?? 0 });
-      setProblem(answer.problem === "full" ? "La partie est complète, désolé !" : "Ce nom est déjà pris, choisis-en un autre.");
-    }, () => setProblem("Pas de réponse : vérifie que tu es sur le bon Wi-Fi."));
+      setProblem(answer.problem === "full" ? "La partie est complète, désolé\u00a0!" : "Ce nom est déjà pris, choisis-en un autre.");
+    }, () => setProblem("Pas de réponse\u00a0: vérifie que tu es sur le bon Wi-Fi."));
   };
   const join = (event: FormEvent) => {
     event.preventDefault();
     send(false);
   };
 
-  if (!view) return <main className="phone"><p className="phone-status">Connexion…</p></main>;
+  if (!view) return <main className="phone"><Connecting /></main>;
   if (!view.me && namesake) return (
     <main className="phone">
-      <h1>C’est toi ?</h1>
+      <h1>C’est toi&nbsp;?</h1>
       <div className="phone-ask">
         <p><strong>{namesake.name}</strong> joue déjà, avec {namesake.score} {namesake.score > 1 ? "points" : "point"}.</p>
+        <small>Ton ancien téléphone sera déconnecté.</small>
         <button type="button" className="primary" onClick={() => send(true)}>Oui, c’est moi</button>
         <button type="button" onClick={() => { setNamesake(null); setName(""); }}>Non, je choisis un autre nom</button>
       </div>
