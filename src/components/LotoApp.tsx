@@ -55,6 +55,8 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
   /** Ball that came out of the drum last, as opposed to one found again after a correction or a reload. */
   const [revealed, setRevealed] = useState<number | null>(null);
   const [asleep, setAsleep] = useState(false);
+  /** Santa has reacted to the last ball and slept since: waking him up must not replay his reaction. */
+  const [rested, setRested] = useState(false);
   const [flight, setFlight] = useState(0);
   const [auto, setAuto] = useState(false);
   /** Place in the recall of the drawn balls, while it runs. */
@@ -161,6 +163,7 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
       setRolling(null);
       toCelebrate.current = true;
       setRevealed(rolling.ball);
+      setRested(false);
       calmDown();
       sound.say(rolling.ball);
     }, rolling.ms);
@@ -182,6 +185,7 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
     if (rolling || overlay || recallIndex !== null) return;
     const timer = setTimeout(() => {
       setAsleep(true);
+      setRested(true);
       if (settings.effects) sound.snore();
     }, SLEEP_AFTER);
     return () => {
@@ -381,7 +385,7 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
           </nav>
         </header>
 
-        <SantaBoulier asleep={asleep} suspense={rolling?.suspense ?? false} onVoice={sound.onVoice} balls={inDrum} rollingBall={rolling?.ball ?? null} rollMs={rolling?.ms ?? 0} />
+        <SantaBoulier asleep={asleep} reacting={revealed !== null && !rested} suspense={rolling?.suspense ?? false} onVoice={sound.onVoice} balls={inDrum} rollingBall={rolling?.ball ?? null} rollMs={rolling?.ms ?? 0} />
         <CurrentBall drawn={shown} rolling={rolling !== null} fresh={shown.at(-1) === revealed}
           recall={recallIndex === null || recalled === null ? null
             : { ball: recalled, place: recallIndex + 1, count: recallList.length }} />

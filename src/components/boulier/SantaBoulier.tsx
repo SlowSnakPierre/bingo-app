@@ -91,12 +91,14 @@ interface Props extends DrumProps {
   onVoice: (listener: VoiceListener) => () => void;
   /** Nobody has drawn for a while. */
   asleep: boolean;
+  /** A ball has just come out: not after a cancel, a resume or a nap. */
+  reacting: boolean;
   /** The lights go down before the ball comes out. */
   suspense: boolean;
 }
 
 /** An old wooden loto cage that Santa turns with a crank. */
-export function SantaBoulier({ onVoice, asleep, suspense, ...props }: Props) {
+export function SantaBoulier({ onVoice, asleep, reacting, suspense, ...props }: Props) {
   const crankRef = useRef<SVGGElement>(null);
   const armRef = useRef<SVGPathElement>(null);
   const armLightRef = useRef<SVGPathElement>(null);
@@ -129,7 +131,7 @@ export function SantaBoulier({ onVoice, asleep, suspense, ...props }: Props) {
 
   // Back to rest, he reacts once, in one of the ways of reaction.ts: see boulier.css.
   const front = (
-    <g className="santa" data-turning={props.rollingBall !== null} data-reaction={asleep ? "sleep" : reaction(BALL_COUNT - props.balls.length)}
+    <g className="santa" data-turning={props.rollingBall !== null} data-reaction={asleep ? "sleep" : reacting ? reaction(BALL_COUNT - props.balls.length) : undefined}
       style={{ "--snowball": `${SNOWBALL_AT}s`, "--roll": `${props.rollMs}ms` }} data-suspense={suspense}>
       {/* Brass funnel */}
       <path d="M240 543Q278 556 316 543L306 588H250Z" fill="#dca233" /><path d="M290 552Q304 548 316 543L306 588H288Z" fill="#a86f0c" />
