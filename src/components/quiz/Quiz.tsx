@@ -7,13 +7,14 @@ import { QuizSound } from "@/audio/quizSound";
 import { SECONDS, type HostAction, type HostView } from "@/quiz/engine";
 import { SantaStanding } from "../boulier/Santa";
 import { ConfirmModal, type Confirmation } from "../ConfirmModal";
+import { Key } from "../Key";
 import { toggleFullscreen } from "../fullscreen";
 import { Lobby } from "../room/Lobby";
 import { Podium } from "../room/Podium";
 import { Ranking } from "../room/Ranking";
 import { Choice, countChosen, Setup } from "../room/Setup";
 import { useLive } from "../room/useLive";
-import { useGameSound, useKeys, useScreenAwake } from "../room/useHost";
+import { useGameSound, useKeys, useScreenAwake, useSoundChoices } from "../room/useHost";
 import { Scene } from "../scene/Scene";
 import { Countdown } from "./Countdown";
 
@@ -25,7 +26,9 @@ const THINKING = 0.18;
 const ALL_IN = 900;
 const POINTS_STEP = 50;
 
-const order = (action: Exclude<HostAction, { type: "start" | "next" }> | { type: "start" } | { type: "next" }) =>
+type Order = Exclude<HostAction, { type: "start" | "next" | "listen" }> | { type: "start" } | { type: "next" } | { type: "listen"; index: number };
+
+const order = (action: Order) =>
   void fetch("/api/quiz/host", { method: "POST", body: JSON.stringify(action) });
 
 /** Big screen of the quiz. The state comes from the server of this computer, which also receives the answers. */
@@ -34,9 +37,7 @@ export function Quiz() {
   const [sound] = useState(() => new QuizSound());
   const awake = useGameSound(sound);
   useScreenAwake();
-  const [music, setMusic] = useState(true);
-  const [muted, setMuted] = useState(false);
-  useEffect(() => sound.mute(muted), [sound, muted]);
+  const { music, setMusic, muted, setMuted } = useSoundChoices(sound);
   const [editing, setEditing] = useState(false);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const before = useRef<HostView["phase"] | null>(null);
@@ -49,8 +50,12 @@ export function Quiz() {
     const previous = before.current;
     before.current = phase;
     if (phase !== "question") sound.stopReading();
-    if (previous === null) return;
-    if (phase === "question") void sound.question(voice);
+    // Reloaded in the middle of a reading: the answers open now, since Santa will not read it again.
+    if (previous === null) {
+      if (phase === "question" && voice) order({ type: "listen", index });
+      return;
+    }
+    if (phase === "question") void sound.question(voice).then((played) => { if (!played && voice) order({ type: "listen", index }); });
     if (phase === "reveal") sound.right();
     if (phase === "over") sound.podium();
   }, [phase, index, voice, sound]);
@@ -58,6 +63,19 @@ export function Quiz() {
   useEffect(() => sound.preload(nextVoice), [sound, nextVoice]);
 
   const reveal = useCallback(() => order({ type: "reveal", index }), [index]);
+  const listen = () => {
+    sound.stopReading();
+    order({ type: "listen", index });
+  };
+  const since = view?.since ?? 0, readingLeft = phase === "question" && view ? view.left - view.seconds * 1000 : 0;
+  /** The question whose reading is over, by the time it appeared. */
+  const [heard, setHeard] = useState<number | null>(null);
+  useEffect(() => {
+    if (readingLeft <= 0) return;
+    const timer = setTimeout(() => setHeard(since), readingLeft);
+    return () => clearTimeout(timer);
+  }, [readingLeft, since]);
+  const reading = readingLeft > 0 && heard !== since;
   const tick = useCallback((last: boolean) => sound.tick(last), [sound]);
 
   const present = view?.players.filter((player) => player.connected) ?? [];
@@ -72,12 +90,15 @@ export function Quiz() {
   const available = view ? countChosen(view.library, view.genres) : 0;
   const toggleMusic = () => setMusic(!musicOn);
   const last = view !== null && index + 1 >= view.count;
+  const canStart = view !== null && available > 0 && view.players.length > 0;
+  const start = () => order({ type: "start" });
 
   useKeys({
     f: toggleFullscreen,
     n: toggleMusic,
     m: () => setMuted(!muted),
-    ...(phase === "question" && { " ": reveal }),
+    ...(waitingRoom && canStart && { enter: start }),
+    ...(phase === "question" && (reading ? { enter: listen } : { " ": reveal })),
     ...(phase === "reveal" && { " ": () => order({ type: "next" }) }),
   }, confirmation !== null);
 
@@ -119,7 +140,7 @@ export function Quiz() {
             </div>
             {phase === "question" ? (
               <aside>
-                <Countdown key={index} left={view.left} seconds={view.seconds} onTick={tick} onEnd={reveal} />
+                <Countdown key={`${index}-${view.since}`} left={view.left} seconds={view.seconds} reading={reading} onTick={tick} onEnd={reveal} />
                 <p><strong>{answered}</strong> {answered > 1 ? "réponses" : "réponse"} sur {Math.max(present.length, answered)}</p>
                 <SantaStanding />
               </aside>
@@ -134,13 +155,17 @@ export function Quiz() {
 
         <footer className="controls">
           {waitingRoom && view && (
-            <button type="button" className="primary" disabled={available === 0 || view.players.length === 0} onClick={() => order({ type: "start" })}>
-              {phase === "over" ? "Rejouer" : "Commencer"}
+            <button type="button" className="primary" disabled={!canStart} onClick={start}>
+              {phase === "over" ? "Rejouer" : "Commencer"}<Key name="Entrée" />
             </button>
           )}
           {view && phase === "lobby" && <p>{Math.min(view.rounds, available)} manches, parmi {available} questions</p>}
-          {phase === "question" && <button type="button" onClick={reveal}>Montrer la réponse</button>}
-          {phase === "reveal" && <button type="button" className="primary" onClick={() => order({ type: "next" })}>{last ? "Voir le podium" : "Question suivante"}</button>}
+          {phase === "question" && (reading
+            ? <button type="button" onClick={listen}>Passer la lecture<Key name="Entrée" /></button>
+            : <button type="button" onClick={reveal}>Montrer la réponse<Key name="Espace" /></button>)}
+          {phase === "reveal" && <button type="button" className="primary" onClick={() => order({ type: "next" })}>
+            {last ? "Voir le podium" : "Question suivante"}<Key name="Espace" />
+          </button>}
           {view && !online && <p className="warning">Connexion perdue avec le jeu…</p>}
           <div className="secondary">
             {phase === "reveal" && <button type="button" className="quiet" aria-pressed={editing} onClick={() => setEditing(!editing)}>{editing ? "Fermer la correction" : "Corriger ou retirer"}</button>}
@@ -148,9 +173,9 @@ export function Quiz() {
               title: "Terminer le quiz ?", detail: "On passe au podium avec les points actuels.", action: "Voir le podium", run: () => order({ type: "finish" }),
             })}>Terminer</button>}
             {phase === "over" && <button type="button" className="quiet" onClick={() => order({ type: "lobby" })}>Changer les réglages</button>}
-            <button type="button" className="quiet" aria-pressed={muted} onClick={() => setMuted(!muted)}>{muted ? "Remettre le son" : "Couper le son"}</button>
-            <button type="button" className="quiet" onClick={toggleMusic}>{musicOn ? "Couper la musique" : "Mettre la musique"}</button>
-            <button type="button" className="quiet" onClick={toggleFullscreen}>Plein écran</button>
+            <button type="button" className="quiet" aria-pressed={muted} onClick={() => setMuted(!muted)}>{muted ? "Remettre le son" : "Couper le son"}<Key name="M" /></button>
+            <button type="button" className="quiet" onClick={toggleMusic}>{musicOn ? "Couper la musique" : "Mettre la musique"}<Key name="N" /></button>
+            <button type="button" className="quiet" onClick={toggleFullscreen}>Plein écran<Key name="F" /></button>
             <Link className="quiet" href="/">Menu</Link>
           </div>
         </footer>

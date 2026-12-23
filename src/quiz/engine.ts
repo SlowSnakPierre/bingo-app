@@ -39,6 +39,8 @@ export type HostAction =
   /** Time is up, or everybody has answered; `index` keeps a late order from closing the next question. */
   | { type: "reveal"; index: number }
   | { type: "next"; now: number }
+  /** Santa's reading is skipped or could not play: the answers open now, with all their time. */
+  | { type: "listen"; index: number; now: number }
   | { type: "finish" }
   | { type: "score"; id: string; by: number }
   | { type: "remove"; id: string }
@@ -111,6 +113,11 @@ export function reduce(state: Quiz, action: PlayerAction | HostAction): Quiz {
     case "next":
       if (state.phase !== "reveal") return state;
       return state.index + 1 >= state.questions.length ? { ...state, phase: "over" } : { ...state, ...ask(state.index + 1, action.now) };
+    case "listen": {
+      if (state.phase !== "question" || action.index !== state.index) return state;
+      const reading = readingOf(state);
+      return state.since + reading > action.now ? { ...state, since: action.now - reading } : state;
+    }
     case "finish":
       return state.phase === "lobby" ? state : { ...state, phase: "over" };
     case "score":
@@ -139,8 +146,10 @@ export interface HostView extends QuizSetup {
   nextVoice: string | null;
   /** Its points count double. */
   last: boolean;
-  /** Milliseconds left to answer. */
+  /** Milliseconds left to answer, more than `seconds` while Santa reads the question. */
   left: number;
+  /** When the question appeared, moved when its reading is skipped. */
+  since: number;
   solution: {
     right: number;
     note: string;
@@ -171,6 +180,7 @@ export function hostView(state: Quiz, connected: (id: string) => boolean, now: n
     nextVoice: question ? state.questions[state.index + 1]?.voice?.file ?? null : null,
     last: question !== null && isLast(state),
     left: state.phase === "question" ? Math.max(0, state.since + timeFor(state) - now) : 0,
+    since: state.since,
     solution: question && state.phase === "reveal" ? {
       right: question.right, note: question.note,
       tally: question.choices.map((_, choice) => answers.filter((answer) => answer.choice === choice).length),
@@ -187,6 +197,8 @@ export interface PlayerView {
   choices: string[];
   /** Milliseconds before the answers open, while Santa reads the question. */
   reading: number;
+  /** Its points count double. */
+  last: boolean;
   right: number | null;
   me: { name: string; score: number; rank: number; choice: number | null; gain: number } | null;
 }
@@ -200,6 +212,7 @@ export function playerView(state: Quiz, id: string, now = Date.now()): PlayerVie
     genre: question?.genre ?? null,
     choices: question?.choices ?? [],
     reading: question && state.phase === "question" ? Math.max(0, state.since + readingOf(state) - now) : 0,
+    last: question !== null && isLast(state),
     right: question && state.phase === "reveal" ? question.right : null,
     me: me ? {
       name: me.name, score: me.score, rank: rankOf(me, state.players),

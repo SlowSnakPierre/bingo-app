@@ -6,21 +6,25 @@ interface Props {
   /** Milliseconds left when the question appears, more than `seconds` while it is read aloud. */
   left: number;
   seconds: number;
+  /** Santa reads the question: nobody may answer yet. */
+  reading: boolean;
   onTick: (last: boolean) => void;
   onEnd: () => void;
 }
 
 /** Time left to answer, for one question: shown afresh at the next one. */
-export function Countdown({ left, seconds, onTick, onEnd }: Props) {
+export function Countdown({ left, seconds, reading, onTick, onEnd }: Props) {
   const [total] = useState(left);
   const [remaining, setRemaining] = useState(Math.min(seconds, Math.ceil(left / 1000)));
-  /** Santa reads the question: nobody may answer yet. */
-  const [reading, setReading] = useState(left > seconds * 1000);
   useEffect(() => {
+    // The page was reloaded after the time.
+    if (total <= 0) {
+      onEnd();
+      return;
+    }
     const end = performance.now() + total;
     let shown = Math.min(seconds, Math.ceil(total / 1000));
     const timer = setInterval(() => {
-      setReading(end - performance.now() > seconds * 1000);
       const now = Math.min(seconds, Math.max(0, Math.ceil((end - performance.now()) / 1000)));
       if (now === shown) return;
       shown = now;

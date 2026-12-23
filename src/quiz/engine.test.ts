@@ -31,9 +31,22 @@ describe("answers", () => {
     expect(reduce(state, reveal).players.map((player) => player.score)).toEqual([150, 125, 0]);
   });
 
+  it("open at once when the reading is skipped, with all their time", () => {
+    const read: HostAction = { type: "start", questions: [{ ...question("Un"), voice: { file: "x", length: 9000 } }, question("Deux")], now: 1000 };
+    const asking = play(join("a"), read), listened = reduce(asking, { type: "listen", index: 0, now: 4000 });
+    expect(listened.since).toBe(-5000);
+    expect(hostView(listened, () => true, 4000)).toMatchObject({ left: 20_000, since: -5000 });
+    expect(playerView(listened, "a", 4000).reading).toBe(0);
+    expect(reduce(listened, answer("a", 2, 4000)).answers.a).toEqual({ choice: 2, after: 0 });
+    expect(reduce(listened, { type: "listen", index: 0, now: 6000 })).toBe(listened);
+    expect(reduce(asking, { type: "listen", index: 1, now: 4000 })).toBe(asking);
+    expect(reduce(asking, { type: "listen", index: 0, now: 12_000 })).toBe(asking);
+  });
+
   it("count double on the last question, and tell who was fastest", () => {
     const state = play(join("a", "Mamie"), join("b", "Léo"), start, reveal, { type: "next", now: 5000 }, answer("a", 2, 6400, 1), answer("b", 2, 5800, 1));
     expect(hostView(state, () => true, 5000).last).toBe(true);
+    expect(playerView(state, "a", 5000).last).toBe(true);
     const shown = reduce(state, { type: "reveal", index: 1 });
     expect(shown.gains).toEqual({ a: 2 * 147, b: 2 * 148 });
     expect(hostView(shown, () => true, 7000).solution?.fastest).toEqual({ name: "Léo", seconds: 0.8 });

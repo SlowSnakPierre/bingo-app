@@ -28,20 +28,25 @@ export class QuizSound extends GameSound {
     if (voice) void this.load(voice);
   }
 
-  /** A new question, read by Santa when it has been recorded. */
-  async question(voice: string | null): Promise<void> {
+  /** A new question, read by Santa when it has been recorded. False when the voice could not play. */
+  async question(voice: string | null): Promise<boolean> {
     this.stopReading();
     const turn = this.turn;
     if (this.stage) chime(this.stage);
     const { context } = this;
-    if (!voice || !context) return;
+    if (!voice || !context) return false;
     const buffer = await this.load(voice);
-    if (!buffer || turn !== this.turn || context.state !== "running") return;
-    this.reading = context.createBufferSource();
-    this.reading.buffer = buffer;
-    this.reading.connect(this.output!);
-    this.reading.start();
+    // Stopped meanwhile: the next question speaks, nothing failed.
+    if (turn !== this.turn) return true;
+    if (!buffer || context.state !== "running") return false;
+    const reading = context.createBufferSource();
+    reading.buffer = buffer;
+    reading.connect(this.output!);
+    reading.onended = () => { if (this.reading === reading) this.reading = null; };
+    reading.start();
+    this.reading = reading;
     this.music?.duck(buffer.duration);
+    return true;
   }
 
   stopReading(): void {

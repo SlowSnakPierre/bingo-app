@@ -5,23 +5,26 @@ import { PhoneHeader, waitingStatus } from "./common";
 interface Props { view: PlayerView; me: NonNullable<PlayerView["me"]>; online: boolean; onAnswer: (choice: number) => void }
 
 /** The phone during the quiz: the four answers, in the colours of the big screen. */
-export function QuizPad({ view: { phase, genre, choices, reading, right }, me, online, onAnswer }: Props) {
+export function QuizPad({ view: { phase, genre, last, choices, reading, right }, me, online, onAnswer }: Props) {
   // Shut while Santa reads the question: the page is made afresh for each question.
-  const [open, setOpen] = useState(reading === 0);
+  const [read, setRead] = useState(false);
   useEffect(() => {
     if (reading === 0) return;
-    const timer = setTimeout(() => setOpen(true), reading);
+    const timer = setTimeout(() => setRead(true), reading);
     return () => clearTimeout(timer);
   }, [reading]);
+  // The server sends 0 once the reading is over, or skipped by the host.
+  const open = reading === 0 || read;
   const status = waitingStatus(phase, me.rank, online)
-    ?? (right === null ? (!open ? "Écoute bien la question…" : me.choice === null ? "Choisis ta réponse !" : "C’est envoyé !")
-    : me.choice === null ? "Trop tard, dommage !"
-    : me.choice === right ? `Bravo ! + ${me.gain} points`
-    : "Raté, tu te rattraperas !");
+    ?? (right === null ? (!open ? "Écoute bien la question…" : me.choice === null ? "Choisis ta réponse\u00a0!" : "C’est envoyé\u00a0!")
+    : me.choice === null ? "Trop tard, dommage\u00a0!"
+    : me.choice === right ? `Bravo\u00a0! +${me.gain}\u00a0points`
+    : "Raté, tu te rattraperas\u00a0!");
   return (
     <main className="phone" data-won={right !== null && me.choice === right && online}>
       <PhoneHeader me={me} />
       {genre && <p className="phone-theme">{genre}</p>}
+      {last && <p className="phone-theme phone-double">Points doublés&nbsp;!</p>}
       {choices.length > 0 && (
         <div className="pad">
           {choices.map((choice, i) => (
