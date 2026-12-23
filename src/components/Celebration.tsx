@@ -57,7 +57,7 @@ export function Celebration({ win, onVoice, onClose }: Props) {
       <h2>{win.title}&nbsp;!</h2>
       <div className="win-scene">
         <SantaStanding onVoice={onVoice} />
-        <Present opening={OPENING}>{win.prize ?? "Bravo !"}</Present>
+        <Present opening={OPENING}>{win.prize ?? "Bravo\u00a0!"}</Present>
       </div>
       <div className="win-buttons">
         <button ref={next} type="button" className="primary" onClick={close}>Continuer</button>

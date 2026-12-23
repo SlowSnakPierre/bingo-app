@@ -74,6 +74,8 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
   const drawsToSuspense = useRef(5);
   /** Draws left before the sleigh flies by again. */
   const drawsToFlight = useRef(6);
+  /** The ball just revealed still has its sounds to make: once, not again when a ball is cancelled, a game changed or the noises turned back on. */
+  const toCelebrate = useRef(false);
 
   const { drawn } = currentGame(evening);
   const definition = currentDefinition(evening);
@@ -157,6 +159,7 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
     const timer = setTimeout(() => {
       busy.current = false;
       setRolling(null);
+      toCelebrate.current = true;
       setRevealed(rolling.ball);
       calmDown();
       sound.say(rolling.ball);
@@ -164,16 +167,16 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
     return () => clearTimeout(timer);
   }, [rolling, sound, calmDown]);
 
-  // Once per ball that comes out: not again when a ball is cancelled, a game changed or the noises turned back on.
-  const celebrated = useRef(-1), lastDrawn = drawn.at(-1), count = drawn.length;
+  const count = drawn.length;
   useEffect(() => {
-    if (rolling || revealed === null || !settings.effects || lastDrawn !== revealed || celebrated.current === count) return;
-    celebrated.current = count;
+    if (rolling || revealed === null || !toCelebrate.current) return;
+    toCelebrate.current = false;
+    if (!settings.effects) return;
     if (revealed === 90) sound.fireworks(NINETY_BURSTS.map((burst) => burst.at));
     if (reaction(count) !== "snowball") return;
     const timer = setTimeout(() => sound.snowball(), SNOWBALL_AT * 1000);
     return () => clearTimeout(timer);
-  }, [rolling, revealed, lastDrawn, count, settings.effects, sound]);
+  }, [rolling, revealed, count, settings.effects, sound]);
 
   useEffect(() => {
     if (rolling || overlay || recallIndex !== null) return;
@@ -292,6 +295,12 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
     stopShow.current = sound.celebrate(OPENING, big ? BURSTS.map((burst) => burst.at) : []);
   };
 
+  /** The ball on screen no longer comes out of the drum: the lights calm down and the village forgets it. */
+  const forget = () => {
+    toCelebrate.current = false;
+    setRevealed(null);
+  };
+
   const ask = (next: Confirmation) => {
     settle();
     setConfirmation(next);
@@ -302,20 +311,21 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
     const { title } = GAMES[index]!;
     const open = () => {
       dispatch({ type: "selectGame", index });
+      forget();
       if (GAMES[index]!.lastCard && balls.length === 0) sound.sayPhrase("chinese");
     };
     settle();
     if (index === evening.gameIndex) return;
     if (balls.length > 0 || Object.values(won).some(Boolean)) open();
     // Opening a game shows its first prize: not by a slip of the mouse.
-    else ask({ title: `Passer au ${title} ?`, detail: "Son premier lot va s’afficher à l’écran.", action: `Passer au ${title}`, run: open });
+    else ask({ title: `Passer au ${title}\u00a0?`, detail: "Son premier lot va s’afficher à l’écran.", action: `Passer au ${title}`, run: open });
   };
 
   const askNewEvening = () => ask({
-    title: "Tout remettre à zéro ?",
+    title: "Tout remettre à zéro\u00a0?",
     detail: "Les boules et les gains de tous les lotos sont effacés. La liste des lots est gardée.",
     action: "Tout effacer",
-    run: () => { dispatch({ type: "newEvening" }); setModal(null); },
+    run: () => { dispatch({ type: "newEvening" }); forget(); setModal(null); },
   });
   const musicOn = awake && settings.music && !settings.muted;
 
@@ -324,30 +334,30 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
       label: shown.length > 0 ? `Annuler la boule ${shown.at(-1)}` : "Annuler la dernière boule",
       disabled: shown.length === 0,
       run: () => ask({
-        title: `Annuler la boule ${drawn.at(-1)} ?`,
+        title: `Annuler la boule ${drawn.at(-1)}\u00a0?`,
         detail: "Elle retourne dans le boulier et pourra ressortir.",
         action: "Annuler la boule",
-        run: () => dispatch({ type: "undoDraw" }),
+        run: () => { dispatch({ type: "undoDraw" }); forget(); },
       }),
     },
     ...definition.tracks.map((track) => ({
       label: `Annuler le dernier gain (${TRACK_LABELS[track].toLowerCase()})`,
       disabled: !currentGame(evening).won[track],
       run: () => ask({
-        title: "Annuler le dernier gain ?",
-        detail: `${TRACK_LABELS[track]} : on rejoue pour ce lot.`,
+        title: "Annuler le dernier gain\u00a0?",
+        detail: `${TRACK_LABELS[track]}\u00a0: on rejoue pour ce lot.`,
         action: "Annuler le gain",
         run: () => dispatch({ type: "undoWin", track }),
       }),
     })),
     {
-      label: `Recommencer « ${definition.title} »`,
+      label: `Recommencer «\u00a0${definition.title}\u00a0»`,
       disabled: false,
       run: () => ask({
-        title: `Recommencer « ${definition.title} » ?`,
+        title: `Recommencer «\u00a0${definition.title}\u00a0»\u00a0?`,
         detail: "Ses boules et ses gains sont effacés. Les autres lotos ne changent pas.",
         action: "Recommencer",
-        run: () => dispatch({ type: "restartGame" }),
+        run: () => { dispatch({ type: "restartGame" }); forget(); },
       }),
     },
   ];

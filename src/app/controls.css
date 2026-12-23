@@ -37,6 +37,24 @@ button.quiet[data-alert="true"] { background: #a3202c; color: #fffaf0; }
   box-shadow: 0 calc(1.2 * var(--u)) calc(4 * var(--u)) rgb(10 25 60 / 0.45);
 }
 #corrections button { display: block; width: 100%; text-align: left; }
+/* The row has no room left: the key sits as a small tab on the top edge of its button. */
+.stage .controls button { position: relative; }
+.stage .controls .key {
+  position: absolute;
+  top: 0;
+  right: calc(0.8 * var(--u));
+  translate: 0 -55%;
+  margin: 0;
+  padding: 0 0.5em;
+  border: 0;
+  border-radius: 0.4em;
+  background: var(--navy);
+  color: #fffaf0;
+  box-shadow: 0 0 0 calc(0.15 * var(--u)) #fffdf7;
+  font: 800 calc(1.4 * var(--u)) / 1.45 var(--text);
+  opacity: 0.85;
+  pointer-events: none;
+}
 
 /* The games of the evening, as tickets. */
 .top nav { display: flex; gap: calc(1 * var(--u)); }

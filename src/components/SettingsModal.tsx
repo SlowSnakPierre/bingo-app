@@ -22,7 +22,7 @@ export function SettingsModal({ settings, recordedCount, onChange, onSay, onNext
   return (
     <Modal title="Réglages" onClose={onClose}>
       <label className="slider">
-        Tirage automatique : une boule toutes les {settings.autoSeconds + TURN_SECONDS} secondes
+        Tirage automatique&nbsp;: une boule toutes les {settings.autoSeconds + TURN_SECONDS} secondes
         <input type="range" {...AUTO_SECONDS} value={settings.autoSeconds}
           onChange={(event) => onChange({ autoSeconds: Number(event.target.value) })} />
       </label>
@@ -67,7 +67,7 @@ export function SettingsModal({ settings, recordedCount, onChange, onSay, onNext
         )))}
         </div>
       </details>
-      <p className="credits">Musiques : Kevin MacLeod (incompetech.com), licence Creative Commons BY 4.0, et orchestres militaires des États-Unis.</p>
+      <p className="credits">Musiques&nbsp;: Kevin MacLeod (incompetech.com), licence Creative Commons BY 4.0, et orchestres militaires des États-Unis.</p>
       <div className="choices">
         <Link className="quiet" href="/" prefetch={false}>Retour au menu</Link>
         <button type="button" className="danger" onClick={onNewEvening}>Tout remettre à zéro</button>

@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { Key } from "./Key";
 
 export interface Correction { label: string; disabled: boolean; run: () => void }
 
@@ -35,34 +36,34 @@ export function Controls(props: Props) {
     <footer className="controls">
       {next ? (
         <button type="button" className="primary" disabled={rolling || !next.title} onClick={props.onNextGame}>
-          {next.title ? `Passer au ${next.title}` : "Joyeux Noël !"}
+          {next.title ? `Passer au ${next.title}` : "Joyeux Noël\u00a0!"}
         </button>
       ) : (
         <>
           <button type="button" className="primary" disabled={rolling || isEmpty} onClick={props.onDraw}>
-            {isEmpty ? "Tout est sorti" : "Tirer une boule"}
+            {isEmpty ? "Tout est sorti" : "Tirer une boule"}<Key name="Espace" />
           </button>
           <button type="button" aria-pressed={auto} disabled={isEmpty} onClick={props.onToggleAuto}>
-            {auto ? "Arrêter l’automatique" : "Automatique"}
+            {auto ? "Arrêter l’automatique" : "Automatique"}<Key name="A" />
           </button>
         </>
       )}
-      <button type="button" disabled={rolling || recalling || !hasDrawn} onClick={props.onRepeat}>Répéter</button>
+      <button type="button" disabled={rolling || recalling || !hasDrawn} onClick={props.onRepeat}>Répéter<Key name="R" /></button>
       <button type="button" aria-pressed={recalling} disabled={rolling || !hasDrawn} onClick={props.onToggleRecall}>
-        {recalling ? "Arrêter le rappel" : "Tout répéter"}
+        {recalling ? "Arrêter le rappel" : "Tout répéter"}<Key name="T" />
       </button>
-      <button type="button" aria-pressed={checking} onClick={props.onCheck}>Vérifier un carton</button>
-      <button type="button" disabled={rolling} onClick={props.onTie}>Départager</button>
+      <button type="button" aria-pressed={checking} onClick={props.onCheck}>Vérifier un carton<Key name="V" /></button>
+      <button type="button" disabled={rolling} onClick={props.onTie}>Départager<Key name="D" /></button>
 
       <div className="secondary">
         <button type="button" className="quiet" disabled={rolling} popoverTarget="corrections">Corriger</button>
         <button type="button" className="quiet" onClick={props.onToggleMusic}>
-          {music ? "Couper la musique" : "Mettre la musique"}
+          {music ? "Couper la musique" : "Mettre la musique"}<Key name="N" />
         </button>
         <button type="button" className="quiet" data-alert={muted} onClick={props.onToggleSound}>
-          {muted ? "Remettre le son" : "Couper le son"}
+          {muted ? "Remettre le son" : "Couper le son"}<Key name="M" />
         </button>
-        <button type="button" className="quiet" onClick={props.onFullscreen}>Plein écran</button>
+        <button type="button" className="quiet" onClick={props.onFullscreen}>Plein écran<Key name="F" /></button>
         <button type="button" className="quiet" disabled={rolling} onClick={props.onSettings}>Réglages</button>
       </div>
       <div id="corrections" ref={menu} popover="auto">
