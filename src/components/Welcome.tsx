@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { SantaStanding } from "./boulier/Santa";
 import { Gift } from "./Gift";
+import { toggleFullscreen } from "./fullscreen";
 import { Key } from "./Key";
 
 interface Props {
   startLabel: string;
   musicOn: boolean;
+  muted: boolean;
+  onToggleMute: () => void;
   onStart: () => void;
   onToggleMusic: () => void;
   /** Only when a game is already saved. */
@@ -13,7 +16,7 @@ interface Props {
 }
 
 /** Title page, on screen while the guests arrive. */
-export function Welcome({ startLabel, musicOn, onStart, onToggleMusic, onNewEvening }: Props) {
+export function Welcome({ startLabel, musicOn, muted, onToggleMute, onStart, onToggleMusic, onNewEvening }: Props) {
   return (
     <div className="welcome">
       <h1>Le loto<br />de Noël</h1>
@@ -27,6 +30,8 @@ export function Welcome({ startLabel, musicOn, onStart, onToggleMusic, onNewEven
         <button type="button" className="primary" onClick={onStart}>{startLabel}</button>
         {onNewEvening && <button type="button" onClick={onNewEvening}>Nouvelle soirée</button>}
         <button type="button" onClick={onToggleMusic}>{musicOn ? "Couper la musique" : "Mettre la musique"}<Key name="N" /></button>
+        <button type="button" aria-pressed={muted} onClick={onToggleMute}>{muted ? "Remettre le son" : "Couper le son"}<Key name="M" /></button>
+        <button type="button" onClick={toggleFullscreen}>Plein écran<Key name="F" /></button>
         <Link className="quiet" href="/">Menu</Link>
       </div>
     </div>

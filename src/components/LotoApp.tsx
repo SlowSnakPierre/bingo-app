@@ -420,8 +420,8 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
       {confirmation && <ConfirmModal confirmation={confirmation} onClose={() => setConfirmation(null)} />}
       {win && <Celebration win={win} onVoice={sound.onVoice} onClose={() => { stopShow.current?.(); setWin(null); }} />}
       {!started && (
-        <Welcome startLabel={drawn.length > 0 ? `Reprendre ${definition.title}` : "Commencer"}
-          musicOn={musicOn} onStart={() => {
+        <Welcome startLabel={drawn.length > 0 ? `Reprendre le ${definition.title}` : "Commencer"}
+          musicOn={musicOn} muted={muted} onToggleMute={() => setMuted(!muted)} onStart={() => {
             setStarted(true);
             const last = drawn.at(-1);
             // The page may have closed before the last ball was said.

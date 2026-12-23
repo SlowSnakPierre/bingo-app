@@ -134,7 +134,7 @@ export function BlindTest() {
                   <p>Réponse sur son téléphone</p>
                   <h2>{answering.name}</h2>
                   <svg viewBox="0 0 400 14" aria-hidden="true"><rect width="400" height="14" rx="7" fill="#0c1c3a" opacity="0.5" /><rect className="answer-time" style={{ animationDuration: `${seconds}s` }} width="400" height="14" rx="7" fill="#ffd45e" /></svg>
-                  {waiting.length > 0 && <p className="waiting">Ensuite&nbsp;: {waiting.slice(0, WAITING).map((name) => <b key={name}>{name}</b>)}{waiting.length > WAITING && ` et ${waiting.length - WAITING}\u00a0autres`}</p>}
+                  {waiting.length > 0 && <p className="waiting">Ensuite&nbsp;: {waiting.slice(0, WAITING).map((name) => <b key={name}>{name}</b>)}{waiting.length > WAITING && ` et ${waiting.length - WAITING}\u00a0${waiting.length - WAITING > 1 ? "autres" : "autre"}`}</p>}
                 </div>
               )}
               {phase === "reveal" && <p className="call">{answering ? <>Bravo <strong>{answering.name}</strong>, {won} {won > 1 ? "points" : "point"}&nbsp;!</> : "C’était…"}</p>}

@@ -26,7 +26,7 @@ function Connecting() {
     const timer = setTimeout(() => setSlow(true), SLOW_MS);
     return () => clearTimeout(timer);
   }, []);
-  return <p className="phone-status">Connexion…{slow && <small>Vérifie que tu es sur le Wi-Fi de la maison.</small>}</p>;
+  return <p className="phone-status">Connexion…{slow && <small>Vérifie que tu es sur le même Wi-Fi que l’ordinateur.</small>}</p>;
 }
 
 const post = (body: object) => fetch("/api/player", { method: "POST", body: JSON.stringify(body), keepalive: true });
@@ -71,7 +71,7 @@ export function Phone() {
       const answer = (await response.json().catch(() => ({}))) as { problem?: string; name?: string; score?: number };
       if (answer.problem === "away") return setNamesake({ name: answer.name ?? typed, score: answer.score ?? 0 });
       setProblem(answer.problem === "full" || answer.problem === "empty" ? PROBLEMS[answer.problem] : PROBLEMS.taken);
-    }, () => setProblem("Pas de réponse\u00a0: vérifie que tu es sur le bon Wi-Fi."));
+    }, () => setProblem("Pas de réponse\u00a0: vérifie que tu es sur le même Wi-Fi que l’ordinateur."));
   };
   const join = (event: FormEvent) => {
     event.preventDefault();

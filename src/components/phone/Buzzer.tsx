@@ -14,7 +14,7 @@ const ON_SCREEN = ["Films et séries", "Dessins animés"];
 export function Buzzer({ view: { phase, answering, genre, index }, me, online, onBuzz, onGuess }: Props) {
   const song = phase === "playing" || phase === "buzzed", typing = phase === "buzzed" && me.place > 0, turn = me.place === 1;
   const status = waitingStatus(phase, me.rank, online)
-    ?? (phase === "reveal" ? (me.points > 0 ? `Bravo\u00a0! +${me.points} ${me.points > 1 ? "points" : "point"}` : "Prochaine chanson bientôt…")
+    ?? (phase === "reveal" ? (me.points > 0 ? `Bravo\u00a0! +${me.points}\u00a0${me.points > 1 ? "points" : "point"}` : "Prochaine chanson bientôt…")
     : typing ? (turn ? "À toi\u00a0! L’orthographe ne compte pas." : `${answering} répond, tu es ${me.place}e. Tu écriras à ton tour.`)
     : me.out ? "Raté, attends la prochaine chanson."
     : answering ? `${answering} répond. Buzze pour prendre la suite\u00a0!`
