@@ -14,6 +14,8 @@ pnpm party
 
 Puis ouvrir http://localhost:3000 dans Chrome ou Edge et choisir un jeu. Seul le blind test a besoin d'Internet, sauf si ses chansons ont été préparées avec `pnpm songs`.
 
+Les joueurs, leurs points et les chansons et questions déjà passées du blind test et du quiz sont gardés dans `.evening.json`, même si l'ordinateur redémarre. Après un essai avant la soirée, effacer ce fichier, sans quoi les noms de l'essai restent inscrits et ses chansons et questions passent en dernier. Le loto, lui, se remet à zéro avec « Nouvelle soirée » sur son accueil.
+
 ## Le loto
 
 Cliquer sur « Mettre la musique » pour accueillir les invités, puis sur « Commencer », et passer en plein écran. La partie est enregistrée à chaque boule : si la page se ferme, elle reprend où elle en était (avec le même navigateur).
