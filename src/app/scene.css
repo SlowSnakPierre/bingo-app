@@ -27,6 +27,10 @@ g:nth-of-type(even) > .reindeer { animation-delay: -0.28s; }
 .tree-star { transform-origin: 0 -160px; animation: spark-up 3s ease-in-out infinite; }
 .scene .big-flake { animation: big-flake 4s linear both; }
 .shooting-star { position: absolute; left: 4%; top: 30vh; width: 26vw; height: calc(0.7 * var(--u)); border-radius: 99px; background: linear-gradient(90deg, transparent, #fff6d8 85%, #fff); animation: shoot 1.5s 0.5s ease-in both; }
+/* Without motion, what only means something while it moves is not shown at all, rather than frozen. */
+@media (prefers-reduced-motion: reduce) {
+  .scene .flight, .scene i, .scene .big-flake, .shooting-star { display: none; }
+}
 @keyframes smoke { 0% { opacity: 0; transform: scale(0.6); } 15% { opacity: 0.55; } 100% { opacity: 0; transform: translate(26px, -84px) scale(2.6); } }
 @keyframes spark-up { 0%, 100% { transform: scale(0.35); opacity: 0.5; } 50% { transform: none; opacity: 1; } }
 @keyframes big-flake { 0% { transform: translateY(-20vh); } 100% { transform: translateY(110vh) rotate(240deg); } }

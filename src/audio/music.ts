@@ -43,7 +43,8 @@ export class Music {
       if (this.closed) return;
       try {
         const track = await fetchSound(`/sound/music/${name}`);
-        if (!track) continue;
+        // Closed during the fetch: no URL is made, so none is left behind.
+        if (!track || this.closed) continue;
         this.queue.push(URL.createObjectURL(track));
         if (this.queue.length === 1) this.start();
       } catch {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { GameSound } from "@/audio/gameSound";
 
 /** Prepares the sound of the page; tells whether the browser allows it yet. */
@@ -16,6 +16,45 @@ export function useGameSound(sound: GameSound): boolean {
     };
   }, [sound]);
   return awake;
+}
+
+const SOUND_KEY = "sound-choices";
+const DEFAULT_SOUND = JSON.stringify({ music: true, muted: false });
+const soundListeners = new Set<() => void>();
+
+function subscribeSound(listener: () => void): () => void {
+  soundListeners.add(listener);
+  return () => soundListeners.delete(listener);
+}
+
+/** A string, so that the same choices compare equal from one render to the next. */
+function readSound(): string {
+  return (typeof localStorage === "undefined" ? null : localStorage.getItem(SOUND_KEY)) ?? DEFAULT_SOUND;
+}
+
+function saveSound(choice: { music?: boolean; muted?: boolean }): void {
+  localStorage.setItem(SOUND_KEY, JSON.stringify({ ...parseSound(readSound()), ...choice }));
+  for (const listener of soundListeners) listener();
+}
+
+function parseSound(saved: string): { music: boolean; muted: boolean } {
+  try {
+    const { music, muted } = JSON.parse(saved) as { music?: unknown; muted?: unknown };
+    return { music: music !== false, muted: muted === true };
+  } catch {
+    return { music: true, muted: false };
+  }
+}
+
+const setMusic = (music: boolean) => saveSound({ music });
+const setMuted = (muted: boolean) => saveSound({ muted });
+
+/** Music and mute, kept from one page to the other: the host chose them once for the evening. */
+export function useSoundChoices(sound: GameSound) {
+  // The server knows nothing of the browser: it renders the defaults, the browser then its choices.
+  const { music, muted } = parseSound(useSyncExternalStore(subscribeSound, readSound, () => DEFAULT_SOUND));
+  useEffect(() => sound.mute(muted), [sound, muted]);
+  return { music, setMusic, muted, setMuted };
 }
 
 /** Nobody touches the computer for minutes, during a draw or a podium: the screen must stay on. */

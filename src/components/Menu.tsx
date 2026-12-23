@@ -6,9 +6,10 @@ import { GameSound, WAITING_VOLUME } from "@/audio/gameSound";
 import { SantaStanding } from "./boulier/Santa";
 import { toggleFullscreen } from "./fullscreen";
 import { Gift } from "./Gift";
+import { Key } from "./Key";
 import { JoinCode } from "./room/Lobby";
 import { useLive } from "./room/useLive";
-import { useGameSound, useKeys } from "./room/useHost";
+import { useGameSound, useKeys, useSoundChoices } from "./room/useHost";
 import { Scene } from "./scene/Scene";
 
 const GAMES = [
@@ -24,11 +25,12 @@ const NEWEST = 6;
 export function Menu() {
   const [sound] = useState(() => new GameSound());
   const awake = useGameSound(sound);
-  const [music, setMusic] = useState(true);
+  const { music, setMusic, muted, setMuted } = useSoundChoices(sound);
   useEffect(() => sound.background(music ? WAITING_VOLUME : 0), [sound, music]);
   const musicOn = awake && music;
   const toggleMusic = () => setMusic(!musicOn);
-  useKeys({ f: toggleFullscreen, n: toggleMusic }, false);
+  const toggleMute = () => setMuted(!muted);
+  useKeys({ f: toggleFullscreen, n: toggleMusic, m: toggleMute }, false);
   // The guests sign up while they arrive: the first game starts at once.
   const { view } = useLive<{ players: { id: string; name: string }[] }>("/api/players/events");
   const players = view?.players ?? [];
@@ -50,16 +52,17 @@ export function Menu() {
         <aside className="menu-join">
           <JoinCode />
           <p className="menu-joined">
-            {players.length === 0 ? "Inscrivez-vous en arrivant !" : <>
+            {players.length === 0 ? "Inscrivez-vous en arrivant\u00a0!" : <>
               <strong>{players.length}</strong> {players.length > 1 ? "inscrits" : "inscrit"}&nbsp;:
               {players.slice(-NEWEST).map((player) => <b key={player.id}>{player.name}</b>)}
-              {players.length > NEWEST && "…"}
+              {players.length > NEWEST && ` et ${players.length - NEWEST} ${players.length - NEWEST > 1 ? "autres" : "autre"}`}
             </>}
           </p>
         </aside>
         <div className="menu-buttons">
-          <button type="button" onClick={toggleMusic}>{musicOn ? "Couper la musique" : "Mettre la musique"}</button>
-          <button type="button" onClick={toggleFullscreen}>Plein écran</button>
+          <button type="button" onClick={toggleMusic}>{musicOn ? "Couper la musique" : "Mettre la musique"}<Key name="N" /></button>
+          <button type="button" aria-pressed={muted} onClick={toggleMute}>{muted ? "Remettre le son" : "Couper le son"}<Key name="M" /></button>
+          <button type="button" onClick={toggleFullscreen}>Plein écran<Key name="F" /></button>
         </div>
       </main>
     </>
