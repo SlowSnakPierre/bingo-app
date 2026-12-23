@@ -2,13 +2,20 @@ import { useEffect, useState, type ReactNode } from "react";
 import { renderSVG } from "uqr";
 import type { Player } from "@/room/players";
 
+const ADDRESS_RETRY_MS = 5000;
+
 /** The code to scan and the address to type, to join from a phone. */
 export function JoinCode() {
   const [url, setUrl] = useState<string | null | undefined>(undefined);
+  // Asked again while there is no network: the code appears by itself once the computer joins the Wi-Fi.
   useEffect(() => {
-    void fetch("/api/address").then((response) => response.json())
+    if (url) return;
+    const ask = () => void fetch("/api/address").then((response) => response.json())
       .then((answer: { url: string | null }) => setUrl(answer.url), () => setUrl(null));
-  }, []);
+    if (url === undefined) ask();
+    const timer = setInterval(ask, ADDRESS_RETRY_MS);
+    return () => clearInterval(timer);
+  }, [url]);
   return (
     <section className="join">
       <h2>Prenez vos téléphones&nbsp;!</h2>

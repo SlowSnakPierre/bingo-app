@@ -9,7 +9,7 @@ export type PhoneView = ({ game: "blindtest" } & blindTest.PlayerView) | ({ game
 
 export function GET(request: Request): Response {
   const id = new URL(request.url).searchParams.get("id") ?? "";
-  return live(request, id, (): PhoneView => (store.active === "quiz"
+  return live(request, id || null, (): PhoneView => (store.active === "quiz"
     ? { game: "quiz", ...quiz.playerView(store.games.quiz, id) }
     : { game: "blindtest", ...blindTest.playerView(store.games.blindtest, id) }));
 }

@@ -31,6 +31,16 @@ function Connecting() {
 
 const post = (body: object) => fetch("/api/player", { method: "POST", body: JSON.stringify(body), keepalive: true });
 
+/** Why the computer refused a name. */
+const PROBLEMS = {
+  taken: "Ce nom est déjà pris, choisis-en un autre.",
+  full: "La partie est complète, désolé\u00a0!",
+  empty: "Écris ton prénom pour jouer.",
+} as const;
+
+/** Under 25 seconds without it, the computer counts the phone as gone, and its name can be taken back from another one. */
+const HERE_MS = 10_000;
+
 /** Page of the guests: their name once, then whatever the game on the big screen needs. */
 export function Phone() {
   const [id] = useState(playerId);
@@ -40,14 +50,21 @@ export function Phone() {
   /** Somebody of that name already played from another phone, now asleep. */
   const [namesake, setNamesake] = useState<{ name: string; score: number } | null>(null);
 
+  useEffect(() => {
+    if (!online) return;
+    const timer = setInterval(() => void post({ type: "here", id }).catch(() => undefined), HERE_MS);
+    return () => clearInterval(timer);
+  }, [id, online]);
+
   const send = (mine: boolean) => {
-    localStorage.setItem(NAME_KEY, name);
+    const typed = name.trim();
+    localStorage.setItem(NAME_KEY, typed);
     setNamesake(null);
-    post({ type: "join", id, name, mine }).then(async (response) => {
+    post({ type: "join", id, name: typed, mine }).then(async (response) => {
       if (response.ok) return setProblem(null);
       const answer = (await response.json().catch(() => ({}))) as { problem?: string; name?: string; score?: number };
-      if (answer.problem === "away") return setNamesake({ name: answer.name ?? name, score: answer.score ?? 0 });
-      setProblem(answer.problem === "full" ? "La partie est complète, désolé\u00a0!" : "Ce nom est déjà pris, choisis-en un autre.");
+      if (answer.problem === "away") return setNamesake({ name: answer.name ?? typed, score: answer.score ?? 0 });
+      setProblem(answer.problem === "full" || answer.problem === "empty" ? PROBLEMS[answer.problem] : PROBLEMS.taken);
     }, () => setProblem("Pas de réponse\u00a0: vérifie que tu es sur le bon Wi-Fi."));
   };
   const join = (event: FormEvent) => {
@@ -76,7 +93,7 @@ export function Phone() {
           <input value={name} maxLength={NAME_LENGTH} autoComplete="off" required onChange={(event) => setName(event.target.value)} />
         </label>
         {problem && <p role="alert">{problem}</p>}
-        <button type="submit" className="primary">Jouer</button>
+        <button type="submit" className="primary" disabled={!name.trim()}>Jouer</button>
       </form>
     </main>
   );
