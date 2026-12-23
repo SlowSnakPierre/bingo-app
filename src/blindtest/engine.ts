@@ -42,6 +42,8 @@ export type HostAction =
   /** Out of time, or the host passes. With the name, so that an order that comes late makes nobody else lose their turn. */
   | { type: "pass"; id: string }
   | { type: "reveal" }
+  /** The last answer was refused, but the host judges it right after all. */
+  | { type: "accept"; points: number }
   | { type: "next" }
   | { type: "finish" }
   | { type: "score"; id: string; by: number }
@@ -92,6 +94,14 @@ export function reduce(state: BlindTest, action: PlayerAction | HostAction): Bli
       return { ...state, ...answerNext(state.queue.slice(1)), out: [...state.out, action.id] };
     case "reveal":
       return state.phase === "playing" ? { ...state, phase: "reveal", queue: [] } : state;
+    case "accept": {
+      const last = state.tries.at(-1), points = Math.min(2, Math.max(1, Math.round(action.points)));
+      if ((state.phase !== "playing" && state.phase !== "buzzed") || !last || last.points > 0) return state;
+      return {
+        ...state, phase: "reveal", queue: [last.id], out: state.out.filter((id) => id !== last.id),
+        tries: [...state.tries.slice(0, -1), { ...last, points }], players: addScore(state.players, last.id, points),
+      };
+    }
     case "next":
       if (state.phase !== "reveal") return state;
       if (state.index + 1 >= state.songs.length) return { ...state, phase: "over", ...NEW_SONG };

@@ -133,7 +133,16 @@ export function BlindTest() {
                 </div>
               )}
               {phase === "reveal" && <p className="call">{answering ? <>Bravo <strong>{answering.name}</strong>, {won} {won > 1 ? "points" : "point"}&nbsp;!</> : "C’était…"}</p>}
-              {tries.length > 0 && <ul className="tries">{tries.map(({ name, text, points }) => <li key={name} data-right={points > 0}><b>{name}</b> « {text} »</li>)}</ul>}
+              {tries.length > 0 && <ul className="tries">{tries.map(({ name, text, points }, i) => (
+                <li key={name} data-right={points > 0}>
+                  <b>{name}</b> « {text} »
+                  {i === tries.length - 1 && points === 0 && (phase === "playing" || phase === "buzzed") && <span className="accept">
+                    Accepter quand même&nbsp;:
+                    <button type="button" onClick={() => void order({ type: "accept", points: 1 })}>1 point</button>
+                    <button type="button" onClick={() => void order({ type: "accept", points: 2 })}>2 points</button>
+                  </span>}
+                </li>
+              ))}</ul>}
               <div className="round-scene">
                 <div className="dancer"><SantaStanding /></div>
                 <div className="notes" aria-hidden="true">{["♪", "♫", "♪", "♬", "♫"].map((note, i) => <i key={i} style={{ "--i": i }}>{note}</i>)}</div>

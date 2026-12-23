@@ -27,6 +27,14 @@ describe("buzzers", () => {
     expect(reduce(state, { type: "next" }).queue).toEqual([]);
   });
 
+  it("let the host accept a refused answer, once", () => {
+    const refused = play(join("a"), join("b"), start, buzz("a"), buzz("b"), guess("a", "Thriller"));
+    const accepted = reduce(refused, { type: "accept", points: 2 });
+    expect(accepted).toMatchObject({ phase: "reveal", queue: ["a"], out: [], players: [{ id: "a", score: 2 }, { id: "b", score: 0 }] });
+    expect(accepted.tries.at(-1)?.points).toBe(2);
+    expect(reduce(accepted, { type: "accept", points: 2 })).toBe(accepted);
+  });
+
   it("tell each phone its place", () => {
     const state = play(join("a"), join("b"), join("c"), start, buzz("b"), buzz("a"));
     expect(["b", "a", "c"].map((id) => playerView(state, id).me!.place)).toEqual([1, 2, 0]);
