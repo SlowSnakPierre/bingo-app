@@ -82,8 +82,16 @@ export function useScreenAwake(): void {
 
 /** Keys of the host, unless a dialog is open. */
 /** Whether the focus came from the keyboard, so that Enter belongs to that button or link. */
+// The control last clicked keeps the focus, but Enter must not press it again: Chrome counts any key as
+// coming from the keyboard, so :focus-visible cannot tell.
+let clicked: EventTarget | null = null;
+if (typeof window !== "undefined") {
+  addEventListener("pointerdown", (event) => { clicked = event.target instanceof Element ? event.target.closest("button, a") : null; }, true);
+  addEventListener("focusin", (event) => { if (event.target !== clicked) clicked = null; }, true);
+}
+
 export const focusedByKeyboard = (target: EventTarget | null): boolean =>
-  target instanceof Element && target !== document.body && target.matches(":focus-visible");
+  (target instanceof HTMLButtonElement || target instanceof HTMLAnchorElement) && target !== clicked;
 
 export function useKeys(actions: Record<string, () => void>, disabled: boolean): void {
   useEffect(() => {

@@ -83,7 +83,7 @@ a.quiet:hover { background: rgb(27 46 88 / 0.12); }
 .tries { z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: calc(1 * var(--u)); margin-top: calc(1.4 * var(--u)); padding: 0; list-style: none; font-size: calc(2.6 * var(--u)); }
 .tries li { padding: calc(0.5 * var(--u)) calc(1.6 * var(--u)); border-radius: 99px; background: #7d1a26; overflow-wrap: anywhere; }
 .tries li[data-right="true"] { background: #1f8250; }
-.tries .accept { margin-left: 0.8em; font-size: 0.8em; }
+.tries .accept { display: inline-block; margin-left: 0.8em; font-size: 0.8em; white-space: nowrap; }
 .tries .accept button { margin-left: 0.5em; padding: 0.15em 0.7em; border: 0; border-radius: 99px; background: #fffaf0; color: #7d1a26; font: 800 1em / 1.3 var(--text); cursor: pointer; }
 
 .ranking { min-height: 0; padding: calc(2 * var(--u)) calc(2.4 * var(--u)); border-radius: calc(0.8 * var(--u)); background: #fbf3dd; color: #43251c; box-shadow: 0 calc(0.8 * var(--u)) 0 #d9c69c, 0 calc(2 * var(--u)) calc(4 * var(--u)) rgb(5 14 34 / 0.4); }

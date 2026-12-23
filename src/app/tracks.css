@@ -30,7 +30,8 @@
 }
 .tracks li div { display: grid; gap: calc(0.5 * var(--u)); min-width: 0; }
 .tracks strong { font: 400 calc(2.15 * var(--u)) / 1.1 var(--title); white-space: nowrap; }
-.tracks span { font-size: calc(2.3 * var(--u)); line-height: 1.05; text-wrap: balance; }
+/* A long prize keeps two lines in its tag rather than spilling over the board. */
+.tracks span { font-size: calc(2.3 * var(--u)); line-height: 1.05; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .tracks li[data-status="playing"] span { font-size: calc(2.8 * var(--u)); }
 .tracks li[data-status="playing"] { flex-grow: 1.75; --paper: linear-gradient(170deg, #cf2b39, #a51a28); --ink: #fffaf0; }
 .tracks li[data-status="won"] { --paper: #e6dcc6; --ink: #5b3a2a; }
