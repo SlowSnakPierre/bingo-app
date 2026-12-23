@@ -55,7 +55,8 @@ export function Scene({ open, lights, flight, drawnCount, treeLit, ball }: Props
       <Landscape litWindows={open ? WINDOWS_AT.length : WINDOWS_AT.filter((count) => drawnCount >= count).length}
         treeLit={open !== null || treeLit} />
       <VillageLife treeLit={open !== null || treeLit} />
-      <Special key={ball} ball={open ? null : ball} />
+      {/* Hidden, not removed, behind a win: it would start again once the win is closed. */}
+      <div style={{ visibility: open ? "hidden" : undefined }}><Special key={ball} ball={ball} /></div>
       {open === "welcome" ? <div className="flight" data-again="true"><Sleigh /></div>
         : open === null && flight > 0 && <div key={flight} className="flight"><Sleigh /></div>}
       <Garland lights={lights} />

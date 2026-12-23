@@ -164,13 +164,16 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
     return () => clearTimeout(timer);
   }, [rolling, sound, calmDown]);
 
+  // Once per ball that comes out: not again when a ball is cancelled, a game changed or the noises turned back on.
+  const celebrated = useRef(-1), lastDrawn = drawn.at(-1), count = drawn.length;
   useEffect(() => {
-    if (rolling || revealed === null || !settings.effects) return;
+    if (rolling || revealed === null || !settings.effects || lastDrawn !== revealed || celebrated.current === count) return;
+    celebrated.current = count;
     if (revealed === 90) sound.fireworks(NINETY_BURSTS.map((burst) => burst.at));
-    if (reaction(drawn.length) !== "snowball") return;
+    if (reaction(count) !== "snowball") return;
     const timer = setTimeout(() => sound.snowball(), SNOWBALL_AT * 1000);
     return () => clearTimeout(timer);
-  }, [rolling, revealed, drawn.length, settings.effects, sound]);
+  }, [rolling, revealed, lastDrawn, count, settings.effects, sound]);
 
   useEffect(() => {
     if (rolling || overlay || recallIndex !== null) return;
