@@ -1,6 +1,6 @@
 "use client";
 
-import { useScreenAwake, useSharedSoundChoices } from "./room/useHost";
+import { focusedByKeyboard, useScreenAwake, useSharedSoundChoices } from "./room/useHost";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { Sound } from "@/audio/sound";
 import {
@@ -285,8 +285,8 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
         ...(!overlay && { r: repeat, t: toggleRecall, a: toggleAuto, v: () => openModal("check"), d: () => openModal("tie") }),
         m: () => setMuted(!muted),
         n: started ? () => setMusic(!music) : toggleWelcomeMusic,
-        // Enter presses the focused button or link itself, in a dialog too.
-        ...(!started && confirmation === null && !(event.target instanceof HTMLButtonElement || event.target instanceof HTMLAnchorElement) && { enter: start }),
+        // Enter presses a button reached with Tab; one only clicked, like the music, does not keep it.
+        ...(!started && confirmation === null && !focusedByKeyboard(event.target) && { enter: start }),
         f: toggleFullscreen,
       };
       const action = actions[event.key.toLowerCase()];

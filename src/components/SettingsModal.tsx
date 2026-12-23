@@ -26,7 +26,7 @@ export function SettingsModal({ settings, music, recordedCount, onChange, onMusi
   return (
     <Modal title="Réglages" onClose={onClose}>
       <label className="slider">
-        Tirage automatique&nbsp;: une boule toutes les {settings.autoSeconds + TURN_SECONDS} secondes
+        Tirage automatique&nbsp;: une boule toutes les {settings.autoSeconds + TURN_SECONDS}&nbsp;secondes
         <input type="range" {...AUTO_SECONDS} value={settings.autoSeconds}
           onChange={(event) => onChange({ autoSeconds: Number(event.target.value) })} />
       </label>
@@ -49,7 +49,7 @@ export function SettingsModal({ settings, music, recordedCount, onChange, onMusi
             onChange={(event) => setBall(Number(event.target.value))} />
         </label>
         <button type="button" onClick={() => onSay(ball)}>Écouter</button>
-        <span>{recordedCount} numéros enregistrés sur {BALL_COUNT}</span>
+        <span>{recordedCount}&nbsp;{recordedCount > 1 ? "numéros enregistrés" : "numéro enregistré"} sur&nbsp;{BALL_COUNT}</span>
       </div>
       <details>
         <summary>Modifier les lots (attention, toute la salle verra la liste)</summary>

@@ -20,6 +20,7 @@ Cliquer sur « Mettre la musique » pour accueillir les invités, puis sur « Co
 
 | Touche | Action |
 | --- | --- |
+| Entrée | Commencer ou reprendre la partie |
 | Espace | Tirer une boule, ou arrêter le tirage automatique |
 | A | Démarrer ou arrêter le tirage automatique |
 | R | Répéter le dernier numéro |
@@ -50,7 +51,9 @@ Le premier qui buzze coupe la musique et tape le titre, l'artiste ou les deux su
 
 | Touche | Action |
 | --- | --- |
+| Entrée | Commencer, ou rejouer depuis le podium |
 | Espace | Chanson suivante |
+| M | Couper ou remettre tout le son |
 | N | Couper ou remettre la musique d'attente (inscription et podium) |
 | F | Plein écran |
 
@@ -64,7 +67,9 @@ Même principe que le blind test pour les téléphones (`pnpm phones`, puis le c
 
 | Touche | Action |
 | --- | --- |
+| Entrée | Commencer, passer la lecture du Père Noël, ou rejouer depuis le podium |
 | Espace | Montrer la réponse, puis question suivante |
+| M | Couper ou remettre tout le son |
 | N | Couper ou remettre la musique |
 | F | Plein écran |
 

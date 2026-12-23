@@ -81,6 +81,10 @@ export function useScreenAwake(): void {
 }
 
 /** Keys of the host, unless a dialog is open. */
+/** Whether the focus came from the keyboard, so that Enter belongs to that button or link. */
+export const focusedByKeyboard = (target: EventTarget | null): boolean =>
+  target instanceof Element && target !== document.body && target.matches(":focus-visible");
+
 export function useKeys(actions: Record<string, () => void>, disabled: boolean): void {
   useEffect(() => {
     if (disabled) return;
@@ -88,6 +92,8 @@ export function useKeys(actions: Record<string, () => void>, disabled: boolean):
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
       // Typing in a field is not an order.
       if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
+      // Enter presses the button reached with Tab, not one only clicked with the mouse.
+      if (event.key === "Enter" && focusedByKeyboard(event.target)) return;
       const action = actions[event.key.toLowerCase()];
       // Space must not press the focused button as well.
       if (action || event.key === " ") event.preventDefault();
