@@ -34,6 +34,8 @@ export function Quiz() {
   const [sound] = useState(() => new QuizSound());
   const awake = useGameSound(sound);
   const [music, setMusic] = useState(true);
+  const [muted, setMuted] = useState(false);
+  useEffect(() => sound.mute(muted), [sound, muted]);
   const [editing, setEditing] = useState(false);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const before = useRef<HostView["phase"] | null>(null);
@@ -51,6 +53,8 @@ export function Quiz() {
     if (phase === "reveal") sound.right();
     if (phase === "over") sound.podium();
   }, [phase, index, voice, sound]);
+  const nextVoice = view?.nextVoice ?? null;
+  useEffect(() => sound.preload(nextVoice), [sound, nextVoice]);
 
   const reveal = useCallback(() => order({ type: "reveal", index }), [index]);
   const tick = useCallback((last: boolean) => sound.tick(last), [sound]);
@@ -71,6 +75,7 @@ export function Quiz() {
   useKeys({
     f: toggleFullscreen,
     n: toggleMusic,
+    m: () => setMuted(!muted),
     ...(phase === "question" && { " ": reveal }),
     ...(phase === "reveal" && { " ": () => order({ type: "next" }) }),
   }, confirmation !== null);
@@ -139,6 +144,7 @@ export function Quiz() {
               title: "Terminer le quiz ?", detail: "On passe au podium avec les points actuels.", action: "Voir le podium", run: () => order({ type: "finish" }),
             })}>Terminer</button>}
             {phase === "over" && <button type="button" className="quiet" onClick={() => order({ type: "lobby" })}>Changer les réglages</button>}
+            <button type="button" className="quiet" aria-pressed={muted} onClick={() => setMuted(!muted)}>{muted ? "Remettre le son" : "Couper le son"}</button>
             <button type="button" className="quiet" onClick={toggleMusic}>{musicOn ? "Couper la musique" : "Mettre la musique"}</button>
             <button type="button" className="quiet" onClick={toggleFullscreen}>Plein écran</button>
             <Link className="quiet" href="/">Menu</Link>

@@ -95,7 +95,8 @@ export function reduce(state: Quiz, action: PlayerAction | HostAction): Quiz {
     case "setup":
       return state.phase === "lobby" ? { ...state, ...action.setup } : state;
     case "start":
-      if (action.questions.length === 0) return state;
+      // A second click, or a start sent twice, does not pick other questions.
+      if (action.questions.length === 0 || (state.phase !== "lobby" && state.phase !== "over")) return state;
       return { ...state, asked: alreadyAsked(state), questions: action.questions, players: withoutPoints(state.players), ...ask(0, action.now) };
     case "reveal": {
       if (state.phase !== "question" || action.index !== state.index) return state;
@@ -131,6 +132,8 @@ export interface HostView extends QuizSetup {
   index: number;
   count: number;
   question: Pick<Question, "genre" | "text" | "choices"> & { voice: string | null } | null;
+  /** To be fetched in advance. */
+  nextVoice: string | null;
   /** Milliseconds left to answer. */
   left: number;
   solution: {
@@ -152,6 +155,7 @@ export function hostView(state: Quiz, connected: (id: string) => boolean, now: n
     index: state.index,
     count: state.questions.length,
     question: question && { genre: question.genre, text: question.text, choices: question.choices, voice: question.voice?.file ?? null },
+    nextVoice: question ? state.questions[state.index + 1]?.voice?.file ?? null : null,
     left: state.phase === "question" ? Math.max(0, state.since + timeFor(state) - now) : 0,
     solution: question && state.phase === "reveal" ? {
       right: question.right, note: question.note,

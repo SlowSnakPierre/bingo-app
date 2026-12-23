@@ -33,6 +33,8 @@ export function BlindTest() {
   const [sound] = useState(() => new BlindTestSound());
   const awake = useGameSound(sound);
   const [music, setMusic] = useState(true);
+  const [muted, setMuted] = useState(false);
+  useEffect(() => sound.mute(muted), [sound, muted]);
   const [editing, setEditing] = useState(false);
   const [problem, setProblem] = useState<"start" | "song" | null>(null);
   const [starting, setStarting] = useState(false);
@@ -97,6 +99,7 @@ export function BlindTest() {
   useKeys({
     f: toggleFullscreen,
     ...(waitingRoom && { n: () => setMusic(!musicOn) }),
+    m: () => setMuted(!muted),
     ...(phase === "reveal" && { " ": () => void order({ type: "next" }) }),
   }, confirmation !== null);
 
@@ -182,6 +185,7 @@ export function BlindTest() {
               })}>Terminer</button>
             </>}
             {phase === "over" && <button type="button" className="quiet" onClick={() => order({ type: "lobby" })}>Changer les réglages</button>}
+            <button type="button" className="quiet" aria-pressed={muted} onClick={() => setMuted(!muted)}>{muted ? "Remettre le son" : "Couper le son"}</button>
             {waitingRoom && <button type="button" className="quiet" onClick={() => setMusic(!musicOn)}>{musicOn ? "Couper la musique" : "Mettre la musique"}</button>}
             <button type="button" className="quiet" onClick={toggleFullscreen}>Plein écran</button>
             <Link className="quiet" href="/">Menu</Link>

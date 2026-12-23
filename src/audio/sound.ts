@@ -1,4 +1,5 @@
 import { fetchSound } from "./fetchSound";
+import { limiter } from "./gameSound";
 import { BALL_COUNT } from "@/game/engine";
 import {
   carol, createStage, cup, drumRoll, fanfare, firework, sleighBells, snore, splat, tumble, type Stage,
@@ -50,7 +51,7 @@ export class Sound {
     this.context = context;
     this.output = context.createGain();
     this.output.gain.value = this.muted ? 0 : 1;
-    this.output.connect(context.destination);
+    this.output.connect(limiter(context));
     this.voiceMeter = context.createAnalyser();
     this.voiceMeter.fftSize = 1024;
     this.voiceMeter.connect(this.output);

@@ -76,7 +76,7 @@ export function reduce(state: BlindTest, action: PlayerAction | HostAction): Bli
     case "setup":
       return state.phase === "lobby" ? { ...state, ...action.setup } : state;
     case "start":
-      if (action.songs.length === 0) return state;
+      if (action.songs.length === 0 || (state.phase !== "lobby" && state.phase !== "over")) return state;
       return {
         ...state, songs: action.songs, heard: alreadyHeard(state), index: 0, phase: "playing", ...NEW_SONG,
         players: withoutPoints(state.players),

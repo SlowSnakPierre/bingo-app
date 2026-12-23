@@ -32,7 +32,7 @@ export class BlindTestSound extends GameSound {
     const context = this.context!;
     // Files from everywhere: the loud ones are held back.
     const even = context.createDynamicsCompressor();
-    even.connect(context.destination);
+    even.connect(this.output!);
     this.player = new Audio();
     this.player.loop = true;
     this.gain = context.createGain();
