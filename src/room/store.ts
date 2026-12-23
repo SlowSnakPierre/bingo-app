@@ -98,7 +98,8 @@ function update(id: string, pages: -1 | 0 | 1): void {
     here.seen = Date.now();
     // Told to the screens if nothing comes before then.
     clearTimeout(here.timer);
-    here.timer = setTimeout(notify, ABSENT_MS);
+    // A little after: the timers' clock may lag behind Date.now(), and an early check would change nothing.
+    here.timer = setTimeout(notify, ABSENT_MS + 1000);
   }
   if (isConnected(id) !== was) notify();
 }

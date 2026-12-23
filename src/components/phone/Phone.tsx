@@ -50,10 +50,16 @@ export function Phone() {
   /** Somebody of that name already played from another phone, now asleep. */
   const [namesake, setNamesake] = useState<{ name: string; score: number } | null>(null);
 
+  // Only while the page is seen: a phone in a pocket would wake up once a minute and flicker on the big screen.
   useEffect(() => {
     if (!online) return;
-    const timer = setInterval(() => void post({ type: "here", id }).catch(() => undefined), HERE_MS);
-    return () => clearInterval(timer);
+    const here = () => { if (document.visibilityState === "visible") void post({ type: "here", id }).catch(() => undefined); };
+    const timer = setInterval(here, HERE_MS);
+    document.addEventListener("visibilitychange", here);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", here);
+    };
   }, [id, online]);
 
   const send = (mine: boolean) => {
