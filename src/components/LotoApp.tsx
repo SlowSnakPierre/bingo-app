@@ -285,7 +285,8 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
         ...(!overlay && { r: repeat, t: toggleRecall, a: toggleAuto, v: () => openModal("check"), d: () => openModal("tie") }),
         m: () => setMuted(!muted),
         n: started ? () => setMusic(!music) : toggleWelcomeMusic,
-        ...(!started && { enter: start }),
+        // Enter presses the focused button or link itself, in a dialog too.
+        ...(!started && confirmation === null && !(event.target instanceof HTMLButtonElement || event.target instanceof HTMLAnchorElement) && { enter: start }),
         f: toggleFullscreen,
       };
       const action = actions[event.key.toLowerCase()];
@@ -300,7 +301,7 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
       removeEventListener("keydown", onKey);
       removeEventListener("keyup", onKey);
     };
-  }, [overlay, autoRunning, settle, calmDown, drawBall, repeat, toggleRecall, toggleAuto, openModal, muted, music, setMuted, setMusic, started, toggleWelcomeMusic, start]);
+  }, [overlay, autoRunning, settle, calmDown, drawBall, repeat, toggleRecall, toggleAuto, openModal, muted, music, setMuted, setMusic, started, toggleWelcomeMusic, start, confirmation]);
 
   const declareWin = (track: TrackId) => {
     const tier = currentTier(evening, track);
