@@ -143,7 +143,7 @@ export function Quiz() {
             {phase === "question" ? (
               <aside>
                 <Countdown key={`${index}-${view.since}`} left={view.left} seconds={view.seconds} reading={reading} onTick={tick} onEnd={reveal} />
-                <p><strong>{answered}</strong> {answered > 1 ? "réponses" : "réponse"} sur {Math.max(present.length, answered)}</p>
+                <p><strong>{answered}</strong>&nbsp;{answered > 1 ? "réponses" : "réponse"} sur {Math.max(present.length, answered)}</p>
                 <SantaStanding />
               </aside>
             ) : (

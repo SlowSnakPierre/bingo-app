@@ -1,6 +1,6 @@
 /** Name and points, at the top of every game. */
 export function PhoneHeader({ me }: { me: { name: string; score: number } }) {
-  return <header><strong>{me.name}</strong><span>{me.score} {me.score > 1 ? "points" : "point"}</span></header>;
+  return <header><strong>{me.name}</strong><span>{me.score}&nbsp;{me.score > 1 ? "points" : "point"}</span></header>;
 }
 
 /** What to say outside the rounds, the same in every game; null during them. */

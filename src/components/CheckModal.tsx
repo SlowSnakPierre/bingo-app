@@ -35,13 +35,13 @@ export function CheckModal({ drawn, lastCard, won, tracks, onClose }: Props) {
   };
 
   let verdict = lastCard
-    ? "Tapez les 15 numéros du carton\u00a0: pour gagner, aucun ne doit être sorti."
-    : "Une ligne fait 5 numéros, deux lignes 10, un carton plein 15.";
+    ? "Tapez les 15\u00a0numéros du carton\u00a0: pour gagner, aucun ne doit être sorti."
+    : "Une ligne fait 5\u00a0numéros, deux lignes\u00a010, un carton plein\u00a015.";
   if (invalid.length > 0) verdict = `À corriger\u00a0: ${invalid.join(", ")} (les boules vont de 1 à 90).`;
-  else if (lastCard && out > 0) verdict = out === 1 ? "Perdu\u00a0: un numéro est déjà sorti." : `Perdu\u00a0: ${out} numéros sont déjà sortis.`;
-  else if (clean && lastCard) verdict = numbers.length === 15 ? "Aucun numéro n’est sorti\u00a0: c’est gagné\u00a0!" : numbers.length === 1 ? "Ce numéro n’est pas sorti (un carton en a 15)." : `Aucun de ces ${numbers.length} numéros n’est sorti (un carton en a 15).`;
-  else if (missing > 0) verdict = missing === 1 ? "Un numéro n’est pas sorti." : `${missing} numéros ne sont pas sortis.`;
-  else if (allDrawn) verdict = complete ? announce(WINS[numbers.length]!) : `${numbers.length} ${numbers.length === 1 ? "numéro sorti" : "numéros sortis"}\u00a0: il en faut 5, 10 ou 15.`;
+  else if (lastCard && out > 0) verdict = out === 1 ? "Perdu\u00a0: un numéro est déjà sorti." : `Perdu\u00a0: ${out}\u00a0numéros sont déjà sortis.`;
+  else if (clean && lastCard) verdict = numbers.length === 15 ? "Aucun numéro n’est sorti\u00a0: c’est gagné\u00a0!" : numbers.length === 1 ? "Ce numéro n’est pas sorti (un carton en a 15)." : `Aucun de ces ${numbers.length}\u00a0numéros n’est sorti (un carton en a 15).`;
+  else if (missing > 0) verdict = missing === 1 ? "Un numéro n’est pas sorti." : `${missing}\u00a0numéros ne sont pas sortis.`;
+  else if (allDrawn) verdict = complete ? announce(WINS[numbers.length]!) : `${numbers.length}\u00a0${numbers.length === 1 ? "numéro sorti" : "numéros sortis"}\u00a0: il en faut 5, 10 ou\u00a015.`;
 
   return (
     <Modal title="Vérifier un carton" onClose={onClose}>

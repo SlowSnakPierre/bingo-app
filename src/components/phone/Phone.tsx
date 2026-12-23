@@ -83,7 +83,7 @@ export function Phone() {
     <main className="phone">
       <h1>C’est toi&nbsp;?</h1>
       <div className="phone-ask">
-        <p><strong>{namesake.name}</strong> joue déjà, avec {namesake.score} {namesake.score > 1 ? "points" : "point"}.</p>
+        <p><strong>{namesake.name}</strong> joue déjà, avec {namesake.score}&nbsp;{namesake.score > 1 ? "points" : "point"}.</p>
         <small>Ton ancien téléphone sera déconnecté.</small>
         <button type="button" className="primary" onClick={() => send(true)}>Oui, c’est moi</button>
         <button type="button" onClick={() => { setNamesake(null); setName(""); }}>Non, je choisis un autre nom</button>

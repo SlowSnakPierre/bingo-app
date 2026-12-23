@@ -35,7 +35,7 @@ export function Buzzer({ view: { phase, answering, genre, index }, me, online, o
           <label>{film ? "Film, série ou dessin animé" : "Titre"}<input name="title" disabled={!turn} maxLength={80} autoFocus autoComplete="off" autoCapitalize="off" spellCheck={false} /></label>
           <label>{film ? "Chanson ou artiste" : "Artiste"}<input name="artist" disabled={!turn} maxLength={80} autoComplete="off" autoCapitalize="off" spellCheck={false} /></label>
           <button type="submit" className="primary" disabled={!turn || !online}>{turn ? "Valider" : "Attends ton tour"}</button>
-          <small>Un seul suffit, les deux rapportent 2 points.</small>
+          <small>Un seul suffit, les deux rapportent 2&nbsp;points.</small>
         </form>
       ) : <>
         <button type="button" className="buzz" disabled={!song || me.out || !online} onPointerDown={onBuzz}>{me.out && song ? "Raté" : "Buzz\u00a0!"}</button>

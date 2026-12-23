@@ -137,14 +137,14 @@ export function BlindTest() {
                   {waiting.length > 0 && <p className="waiting">Ensuite&nbsp;: {waiting.slice(0, WAITING).map((name) => <b key={name}>{name}</b>)}{waiting.length > WAITING && ` et ${waiting.length - WAITING}\u00a0${waiting.length - WAITING > 1 ? "autres" : "autre"}`}</p>}
                 </div>
               )}
-              {phase === "reveal" && <p className="call">{answering ? <>Bravo <strong>{answering.name}</strong>, {won} {won > 1 ? "points" : "point"}&nbsp;!</> : "C’était…"}</p>}
+              {phase === "reveal" && <p className="call">{answering ? <>Bravo <strong>{answering.name}</strong>, {won}&nbsp;{won > 1 ? "points" : "point"}&nbsp;!</> : "C’était…"}</p>}
               {tries.length > 0 && <ul className="tries">{tries.map(({ id, name, text, points }) => (
                 <li key={id} data-right={points > 0}>
                   <b>{name}</b> «&nbsp;{text}&nbsp;»
                   {points === 0 && <span className="accept">
                     Accepter quand même&nbsp;:
-                    <button type="button" onClick={() => void order({ type: "accept", id, points: 1 })}>1 point</button>
-                    <button type="button" onClick={() => void order({ type: "accept", id, points: 2 })}>2 points</button>
+                    <button type="button" onClick={() => void order({ type: "accept", id, points: 1 })}>1&nbsp;point</button>
+                    <button type="button" onClick={() => void order({ type: "accept", id, points: 2 })}>2&nbsp;points</button>
                   </span>}
                 </li>
               ))}</ul>}

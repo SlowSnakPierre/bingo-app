@@ -33,7 +33,7 @@ export function Ranking({ players, editing, step, onScore, onRemove }: Props) {
           </li>
         ))}
       </ol>
-      {!editing && hidden > 0 && <p>et {hidden} {hidden === 1 ? "autre" : "autres"}</p>}
+      {!editing && hidden > 0 && <p>et {hidden}&nbsp;{hidden > 1 ? "autres" : "autre"}</p>}
     </section>
   );
 }

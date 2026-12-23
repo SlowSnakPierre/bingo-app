@@ -24,7 +24,7 @@ export function Podium({ players }: { players: readonly Player[] }) {
               <li key={player.id}><b>{1 + last.filter((other) => other.score < player.score).length}</b><span>{player.name}</span><strong>{points(player.score)}</strong></li>
             ))}
           </ol>
-          {level > 0 && <p>et {level} {level > 1 ? "autres" : "autre"} à égalité</p>}
+          {level > 0 && <p>et {level}&nbsp;{level > 1 ? "autres" : "autre"} à égalité</p>}
           <svg viewBox="0 0 200 62" aria-hidden="true">
             <path d="M8 62 22 34 52 26 78 44 84 62Z" fill="#26304a" /><path d="M22 34 52 26 46 44 26 50Z" fill="#465273" />
             <path d="M116 62 124 36 154 28 184 40 194 62Z" fill="#26304a" /><path d="M124 36 154 28 160 46 134 50Z" fill="#465273" />
