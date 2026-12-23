@@ -24,8 +24,10 @@ describe("answers", () => {
 
   it("have all their time after the reading of the question", () => {
     const read: HostAction = { type: "start", questions: [{ ...question("Un"), voice: { file: "x", length: 9000 } }], now: 1000 };
-    const state = play(join("a"), join("b"), join("c"), read, answer("a", 2, 5000), answer("b", 2, 20_000), answer("c", 2, 31_000));
+    const state = play(join("a"), join("b"), join("c"), read, answer("a", 2, 5000), answer("a", 2, 10_000), answer("b", 2, 20_000), answer("c", 2, 31_000));
+    expect(state.answers.a).toEqual({ choice: 2, after: 0 });
     expect(hostView(state, () => true, 1000).left).toBe(29_000);
+    expect(playerView(state, "a", 4000).reading).toBe(6000);
     expect(reduce(state, reveal).players.map((player) => player.score)).toEqual([150, 125, 0]);
   });
 

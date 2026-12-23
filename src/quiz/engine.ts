@@ -50,6 +50,8 @@ export const POINTS = 100;
 export const SPEED_BONUS = 50;
 /** For an answer sent at the last moment, on a slow Wi-Fi. */
 const GRACE = 600;
+/** For a phone that opens its answers a little before the server, its clock being late. */
+const EARLY = 300;
 
 export const newQuiz = (): Quiz => ({
   players: [], rounds: 15, genres: null, seconds: 20, questions: [], asked: [], index: 0, phase: "lobby", since: 0, answers: {}, gains: {},
@@ -58,7 +60,8 @@ export const newQuiz = (): Quiz => ({
 export const alreadyAsked = (state: Quiz): Item["source"][] => alreadyPlayed(state.asked, state.questions, state.index);
 
 /** Milliseconds between the question and the end of its time. */
-const timeFor = (state: Quiz): number => (state.questions[state.index]!.voice?.length ?? 0) + state.seconds * 1000;
+const timeFor = (state: Quiz): number => readingOf(state) + state.seconds * 1000;
+const readingOf = (state: Quiz): number => state.questions[state.index]!.voice?.length ?? 0;
 
 const points = (after: number, seconds: number): number =>
   POINTS + Math.round(SPEED_BONUS * Math.max(0, 1 - after / (seconds * 1000)));
@@ -84,7 +87,8 @@ export function reduce(state: Quiz, action: PlayerAction | HostAction): Quiz {
     case "answer": {
       if (state.phase !== "question" || action.index !== state.index || state.answers[action.id]) return state;
       const left = state.since + timeFor(state) - action.now, after = Math.max(0, state.seconds * 1000 - left);
-      if (left < -GRACE) return state;
+      // Nobody answers while Santa reads the question (asked by Thibault), nor after the time.
+      if (left < -GRACE || left > state.seconds * 1000 + EARLY) return state;
       if (!state.questions[state.index]!.choices[action.choice] || !state.players.some((player) => player.id === action.id)) return state;
       return { ...state, answers: { ...state.answers, [action.id]: { choice: action.choice, after } } };
     }
@@ -162,11 +166,13 @@ export interface PlayerView {
   index: number;
   genre: string | null;
   choices: string[];
+  /** Milliseconds before the answers open, while Santa reads the question. */
+  reading: number;
   right: number | null;
   me: { name: string; score: number; rank: number; choice: number | null; gain: number } | null;
 }
 
-export function playerView(state: Quiz, id: string): PlayerView {
+export function playerView(state: Quiz, id: string, now = Date.now()): PlayerView {
   const me = state.players.find((player) => player.id === id);
   const question = state.phase === "question" || state.phase === "reveal" ? state.questions[state.index]! : null;
   return {
@@ -174,6 +180,7 @@ export function playerView(state: Quiz, id: string): PlayerView {
     index: state.index,
     genre: question?.genre ?? null,
     choices: question?.choices ?? [],
+    reading: question && state.phase === "question" ? Math.max(0, state.since + readingOf(state) - now) : 0,
     right: question && state.phase === "reveal" ? question.right : null,
     me: me ? {
       name: me.name, score: me.score, rank: rankOf(me, state.players),

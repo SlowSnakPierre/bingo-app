@@ -14,10 +14,13 @@ interface Props {
 export function Countdown({ left, seconds, onTick, onEnd }: Props) {
   const [total] = useState(left);
   const [remaining, setRemaining] = useState(Math.min(seconds, Math.ceil(left / 1000)));
+  /** Santa reads the question: nobody may answer yet. */
+  const [reading, setReading] = useState(left > seconds * 1000);
   useEffect(() => {
     const end = performance.now() + total;
     let shown = Math.min(seconds, Math.ceil(total / 1000));
     const timer = setInterval(() => {
+      setReading(end - performance.now() > seconds * 1000);
       const now = Math.min(seconds, Math.max(0, Math.ceil((end - performance.now()) / 1000)));
       if (now === shown) return;
       shown = now;
@@ -37,6 +40,7 @@ export function Countdown({ left, seconds, onTick, onEnd }: Props) {
           style={{ animationDuration: `${seconds}s`, animationDelay: `${total / 1000 - seconds}s` }} />
       </svg>
       <strong>{remaining}</strong>
+      {reading && <p className="countdown-reading">Écoutez la question…</p>}
     </div>
   );
 }
