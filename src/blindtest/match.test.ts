@@ -32,6 +32,25 @@ describe("a typed answer is right", () => {
     expect(judge({ title: "billie jean de michael", artist: "" }, { title: "Billie Jean", artist: "Michael Jackson" }).title).toBe(true);
   });
 
+  it.each([
+    ["connemara sardou", "Les lacs du Connemara", "Michel Sardou"], ["je ne regrette rien piaf", "Non, je ne regrette rien", "Édith Piaf"],
+    ["harder better faster daft punk", "Harder, Better, Faster, Stronger", "Daft Punk"],
+    ["sex machine james brown", "Get Up (I Feel Like Being a) Sex Machine", "James Brown"],
+    ["c est comme une cigarette sylvie vartan", "L'amour c'est comme une cigarette", "Sylvie Vartan"],
+  ])("with a part of the title and the artist: « %s »", (typed, wanted, by) =>
+    expect(judge({ title: typed, artist: "" }, { title: wanted, artist: by })).toEqual({ title: true, artist: true }));
+
+  it.each([
+    ["la musique est bonne goldman", "Quand la musique est bonne", "Jean-Jacques Goldman"],
+    ["noel est une ordure guy marchand", "Le Père Noël est une ordure", "Destinée, Guy Marchand"],
+  ])("with short words in the title and the artist: « %s »", (typed, wanted, by) =>
+    expect(judge({ title: typed, artist: "" }, { title: wanted, artist: by })).toEqual({ title: true, artist: true }));
+
+  it("when it is nearer this song than another one that starts the same", () => {
+    expect([title("jingle bell rock", "Jingle Bell Rock"), title("jingle bel rok", "Jingle Bell Rock"), title("jingle bells", "Jingle Bells"),
+      title("jingle bell", "Jingle Bells")]).toEqual([true, true, true, true]);
+  });
+
   it("with the artist known by one name only, or by the surname", () => {
     expect([artist("sia", "Sia"), artist("dion", "Céline Dion"), artist("brel", "Jacques Brel"), artist("jackson", "The Jackson 5")]).toEqual([true, true, true, true]);
   });
@@ -59,6 +78,8 @@ describe("a typed answer is wrong", () => {
     expect(artist("sardou ou goldman", "Michel Sardou")).toBe(false);
     expect(title("bad thriller beat it billie jean", "Billie Jean")).toBe(false);
     expect(judge({ title: "billie jean thriller", artist: "" }, { title: "Billie Jean", artist: "Michael Jackson" }).title).toBe(false);
+    expect(judge({ title: "connemara sardou goldman", artist: "" }, { title: "Les lacs du Connemara", artist: "Michel Sardou" }))
+      .toEqual({ title: false, artist: false });
   });
 
   it("when a Christmas word is only in the name of the artist", () => {
@@ -70,6 +91,8 @@ describe("a typed answer is wrong", () => {
   it("when it is the title of another song that starts the same", () => {
     expect(title("jingle bells", "Jingle Bell Rock")).toBe(false);
     expect(title("jingle bell rock", "Jingle Bells")).toBe(false);
+    expect(title("jingle bell", "Jingle Bell Rock")).toBe(false);
+    expect(judge({ title: "jingle bells bobby helms", artist: "" }, { title: "Jingle Bell Rock", artist: "Bobby Helms" }).title).toBe(false);
   });
 
   it("when it is another song, nearly always", () => {
