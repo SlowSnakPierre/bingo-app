@@ -6,7 +6,7 @@ Rules Claude follows on this repository. Points marked **(proposed)** are Claude
 
 A web page that replaces a physical loto (bingo) drum for a family Christmas party.
 
-- **Event**: family Christmas 2026, about 40 people in one room, about 4 lotos played one after the other.
+- **Event**: family Christmas 2026, about 40 people in one room, 3 lotos played one after the other.
 - **Setup**: Thibault's computer shown on a projector. It is not an online game: the page draws the balls and everyone plays normally in the room.
 - **What it does**: an animated drum draws a ball at random, shows it large on the screen, and a voice says its number. The balls already drawn stay visible at the side.
 - **Look**: Christmas, festive and pretty. One flat illustrated style for everything (snowy village); glossy 3D objects were tried and refused.
