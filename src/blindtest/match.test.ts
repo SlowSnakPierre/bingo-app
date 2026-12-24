@@ -98,6 +98,8 @@ describe("a typed answer is right", () => {
     expect(title("foule", "Roule")).toBe(false);
     expect(title("mamma", "Mamma Mia")).toBe(false);
     expect(title("roule", "Roule")).toBe(true);
+    expect(title("livre dela jungle", "Le Livre de la jungle")).toBe(true);
+    expect(title("reine ds neiges", "La Reine des neiges")).toBe(true);
   });
 
   it("but not when it stops before the word that tells", () => {

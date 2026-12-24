@@ -234,7 +234,9 @@ function verdict(guess: Guess, song: Pick<Song, "title" | "artist">, split: Spli
   const title = telling(forms(song.title, split)), artist = song.artist === null ? [] : artists(song.artist, split);
   const [byTitle, byArtist] = [half(title), half(artist)], sung = artist.map(spell), named = title.map(spell);
   // Nearer another title or the artist's name than this title: « chipmunks » for « The Chipmunk Song » by Alvin and the Chipmunks.
-  const foreign = (piece: readonly string[]) => elsewhere(piece, title, known(split)) || elsewhere(piece, title, sung);
+  // Its own title without the article is one of its names too, as in known().
+  const mine = [...title, ...forms(bare(every(song.title.replace(/\([^)]*\)/g, " "))).join(" "), split)];
+  const foreign = (piece: readonly string[]) => elsewhere(piece, mine, known(split)) || elsewhere(piece, title, sung);
   // The title, written or heard, unless it is a name of the artist too: « peppa pig » is the film, not its song « C'est Peppa Pig ».
   const film = (piece: readonly string[]) => {
     const typed = spell(piece);
