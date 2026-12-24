@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { focusedByKeyboard, markClicked } from "./room/useHost";
+import { focusedByKeyboard, lastByPointer, markClicked } from "./room/useHost";
 
 interface Props {
   title: string;
@@ -13,7 +13,9 @@ interface Props {
 export function Modal({ title, compact = false, onClose, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    const dialog = ref.current!, opener = document.activeElement, clicked = !focusedByKeyboard(opener);
+    const dialog = ref.current!, opener = document.activeElement;
+    // Opened by a mouse click, maybe on a menu item that is gone: its opener is a clicked one.
+    const clicked = lastByPointer() || !focusedByKeyboard(opener);
     dialog.showModal();
     // React's autoFocus runs before the dialog opens, too early to work here.
     dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus();
