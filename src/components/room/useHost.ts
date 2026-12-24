@@ -87,7 +87,8 @@ export function useScreenAwake(): void {
 let clicked: EventTarget | null = null;
 if (typeof window !== "undefined") {
   addEventListener("pointerdown", (event) => { clicked = event.target instanceof Element ? event.target.closest("button, a, summary, [tabindex]") : null; }, true);
-  addEventListener("focusin", (event) => { if (event.target !== clicked) clicked = null; }, true);
+  // Not on focus: a dialog closed gives the focus back to the button that opened it, still a clicked one.
+  addEventListener("keydown", (event) => { if (event.key === "Tab") clicked = null; }, true);
 }
 
 export const focusedByKeyboard = (target: EventTarget | null): boolean =>
