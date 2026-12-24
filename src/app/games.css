@@ -182,3 +182,13 @@ a.quiet:hover { background: rgb(27 46 88 / 0.12); }
 .phone .guess .primary:disabled { opacity: 1; background: #6d7a99; box-shadow: 0 calc(1.8 * var(--s)) 0 #3f4a66; color: #e8edf7; }
 /* On the snow of small phones as well as on the sky. */
 .phone .guess small { justify-self: center; padding: 0.3em 0.7em; border-radius: 0.4em; background: rgb(12 28 58 / 0.75); color: #fffaf0; }
+/* The Wi-Fi to join, at the start of the evening. */
+.wifi-body { min-height: 0; display: flex; justify-content: center; align-items: center; gap: calc(5 * var(--u)); }
+.wifi .qr { width: calc(56 * var(--u)); }
+.wifi-body > .join { height: calc(70 * var(--u)); }
+.wifi-by-hand { max-width: calc(80 * var(--u)); }
+.wifi-by-hand h2 { font: 400 calc(4 * var(--u)) / 1.1 var(--title); }
+.wifi-by-hand dl { display: grid; gap: calc(0.6 * var(--u)); }
+.wifi-by-hand dt { font-size: calc(2.8 * var(--u)); font-weight: 700; }
+.wifi-by-hand dd { margin: 0 0 calc(1.6 * var(--u)); color: #a3202c; font: 400 calc(7 * var(--u)) / 1.1 var(--title); overflow-wrap: anywhere; }
+.wifi .controls { justify-content: center; }

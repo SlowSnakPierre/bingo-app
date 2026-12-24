@@ -41,6 +41,8 @@ La liste des lots n'est pas dans le dépôt, pour ne rien dévoiler aux invités
 
 ## Le blind test
 
+Pour que les invités rejoignent le Wi-Fi des jeux, mettre son nom et son mot de passe dans `.env.local` (`WIFI_NAME=...` et `WIFI_PASSWORD=...`) : le bouton « Le Wi-Fi » du menu (touche W) les affiche en grand, avec un code à scanner qui connecte le téléphone.
+
 1. Une seule fois, si le jeu tourne dans WSL : `pnpm phones` laisse les téléphones entrer (Windows demande une autorisation). `pnpm phones off` referme l'accès. Si un téléphone n'ouvre pas la page, `pnpm phones check` dit ce qui bloque, sans rien changer.
 2. L'ordinateur et les téléphones se mettent sur le même Wi-Fi ; chacun scanne le code affiché et entre son nom.
 3. Choisir le nombre de manches et les genres, puis « Commencer ».
