@@ -207,9 +207,29 @@ describe("a typed answer is right", () => {
     expect(judge({ title: "", artist: "dalida je pense" }, song("Paroles paroles")).artist).toBe(true);
   });
 
+  it("with « euh » or « je pense que c'est » in front", () => {
+    const song = (wanted: string) => SONGS.find((one) => one.title === wanted)!;
+    expect(judge({ title: "euh uprising", artist: "heu muse" }, song("Uprising"))).toEqual({ title: true, artist: true });
+    expect(judge({ title: "je pense que c'est take me out", artist: "je crois que c'est franz ferdinand" }, song("Take Me Out"))).toEqual({ title: true, artist: true });
+  });
+
+  it("but not with only the common words and a letter of it", () => {
+    expect(title("santa claus", "Zat You, Santa Claus?")).toBe(false);
+  });
+
+  it("with the official title of a film in full", () => {
+    expect([title("blanche neige et les sept nains", "Blanche-Neige (et les Sept Nains)"), title("blanche neige", "Blanche-Neige (et les Sept Nains)")]).toEqual([true, true]);
+  });
+
+  it("with the spoken word for « M. » or « Pt. »", () => {
+    expect([artist("matt pokora", "M. Pokora"), artist("m pokora", "M. Pokora"), title("oxygene partie 4", "Oxygène, Pt. 4"), title("another brick in the wall part 2", "Another Brick in the Wall, Pt. 2")])
+      .toEqual([true, true, true, true]);
+  });
+
   it("with the spoken word for « + », « Mr. » or « Cie »", () => {
     expect([title("toi plus moi", "Toi + Moi"), title("toi + moi", "Toi + Moi"), title("mister vain", "Mr. Vain"), title("mr vain", "Mr. Vain"),
       title("monstres et compagnie", "Monstres et Cie"), artist("mister oizo", "Mr. Oizo")]).toEqual([true, true, true, true, true, true]);
+    expect([title("mister", "Mr. Vain"), title("toi plus", "Toi + Moi"), title("plus moi", "Toi + Moi")]).toEqual([false, false, false]);
   });
 
   it("with a part of a title whose words are said again", () => {
