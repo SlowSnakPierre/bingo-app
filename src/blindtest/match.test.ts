@@ -185,6 +185,14 @@ describe("a typed answer is right", () => {
     expect(judge({ title: "titanium david gueta et sia", artist: "" }, song("Titanium"))).toEqual({ title: true, artist: true });
   });
 
+  it("with both singers joined by « avec »", () => {
+    const song = (wanted: string) => SONGS.find((one) => one.title === wanted)!;
+    const tries = [["gotye avec kimbra", "Somebody That I Used to Know"], ["simon avec garfunkel", "The Sound of Silence"], ["garou en duo avec celine dion", "Sous le vent"],
+      ["bigflo avec oli", "Dommage"], ["bruno mars avec mark ronson", "Uptown Funk"], ["angele avec romeo elvis", "Tout oublier"]] as const;
+    expect(tries.filter(([typed, wanted]) => !judge({ title: "", artist: typed }, song(wanted)).artist)).toEqual([]);
+    expect(title("avec le temps", "Avec le temps")).toBe(true);
+  });
+
   it("with either singer of a duet credited to both", () => {
     const song = (wanted: string) => SONGS.find((one) => one.title === wanted)!;
     const tries = [["bradley cooper", "Shallow"], ["lady gaga bradley cooper", "Shallow"], ["pitbull kesha", "Timber"], ["luis fonsi daddy yankee", "Despacito"],
