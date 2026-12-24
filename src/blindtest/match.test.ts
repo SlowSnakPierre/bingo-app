@@ -76,7 +76,7 @@ describe("a typed answer is right", () => {
   ])("with an ordinal in figures or in full: « %s »", (typed, wanted) => expect(title(typed, wanted)).toBe(true));
 
   it.each([
-    ["happy christmas", "Happy Xmas"], ["merry christmas everybody", "Merry Xmas Everybody"], ["all i want for xmas", "All I Want for Christmas Is You"],
+    ["happy christmas", "Happy Xmas (War Is Over)"], ["merry christmas everybody", "Merry Xmas Everybody"], ["all i want for xmas", "All I Want for Christmas Is You"],
     ["docteur who", "Doctor Who"], ["dr who", "Doctor Who"], ["docteur jones", "Doctor Jones"], ["dr jones", "Doctor Jones"],
   ])("with « Xmas » or « Christmas », « Dr », « Docteur » or « Doctor »: « %s »", (typed, wanted) => expect(title(typed, wanted)).toBe(true));
 
@@ -100,6 +100,10 @@ describe("a typed answer is right", () => {
     expect(title("roule", "Roule")).toBe(true);
     expect(title("livre dela jungle", "Le Livre de la jungle")).toBe(true);
     expect(title("reine ds neiges", "La Reine des neiges")).toBe(true);
+  });
+
+  it("but not when its last word is missing, even one that sounds short", () => {
+    expect(title("if i had a", "If I Had a Hammer")).toBe(false);
   });
 
   it("but not when it stops before the word that tells", () => {
@@ -136,6 +140,36 @@ describe("a typed answer is right", () => {
 
   it("with the artist known by one name only, or by the surname", () => {
     expect([artist("sia", "Sia"), artist("dion", "Céline Dion"), artist("brel", "Jacques Brel"), artist("jackson", "The Jackson 5")]).toEqual([true, true, true, true]);
+  });
+
+  it.each([
+    ["bonnie m", "Boney M."], ["peni", "Penny"], ["jenifer lopez", "Jennifer Lopez"], ["ani cordy", "Annie Cordy"],
+  ])("with a doubled letter heard as one: « %s » for « %s »", (typed, wanted) => expect(artist(typed, wanted)).toBe(true));
+
+  it("with the part of the artist that holds a comma or a « & »", () => {
+    const [bronzes, future] = ["Sea, Sex and Sun, Serge Gainsbourg", "The Power of Love, Huey Lewis & The News"];
+    expect([artist("sea sex and sun", bronzes), artist("gainsbourg", bronzes), artist("huey lewis and the news", future), artist("huey lewis & the news", future),
+      artist("huey lewis", future), artist("the power of love", future)]).toEqual([true, true, true, true, true, true]);
+  });
+
+  it("with « number » or « numéro » for « No. »", () => {
+    expect([title("mambo number 5", "Mambo No. 5"), title("mambo numero 5", "Mambo No. 5"), title("mambo no 5", "Mambo No. 5"), title("no one", "No One")])
+      .toEqual([true, true, true, true]);
+  });
+
+  it("with a number written apart from the word it is glued to in the name", () => {
+    expect([artist("one republic", "OneRepublic"), artist("onerepublic", "OneRepublic"), artist("1 republic", "OneRepublic")]).toEqual([true, true, true]);
+    expect(judge({ title: "counting stars one republic", artist: "" }, { title: "Counting Stars", artist: "OneRepublic" })).toEqual({ title: true, artist: true });
+  });
+
+  it("with the words of a title said again only once", () => {
+    const wanted = "Let It Snow! Let It Snow! Let It Snow!";
+    expect([title("let it snow", wanted), title("let it snow let it snow let it snow", wanted), title("let it snaw", wanted)]).toEqual([true, true, true]);
+  });
+
+  it("with the whole title, or without its brackets", () => {
+    const wanted = "Happy Xmas (War Is Over)";
+    expect([title("happy xmas war is over", wanted), title("happy xmas", wanted)]).toEqual([true, true]);
   });
 
   it("when typed exactly, for every song of the catalogue", () => {
@@ -209,7 +243,7 @@ describe("a typed answer is wrong", () => {
   });
 
   it("when « Xmas » or « Christmas » is alone", () => {
-    expect([title("xmas", "Happy Xmas"), title("christmas", "Happy Xmas"), title("xmas", "Merry Xmas Everybody")]).toEqual([false, false, false]);
+    expect([title("xmas", "Happy Xmas (War Is Over)"), title("christmas", "Happy Xmas (War Is Over)"), title("xmas", "Merry Xmas Everybody")]).toEqual([false, false, false]);
   });
 
   it("when it is another song that only sounds the same", () => {

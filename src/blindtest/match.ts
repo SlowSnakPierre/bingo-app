@@ -10,10 +10,11 @@ const NUMBERS = [
   ["un", "une", "one"], ["deux", "two"], ["trois", "three"], ["quatre", "four"], ["cinq", "five"], ["six"], ["sept", "seven"],
   ["huit", "eight"], ["neuf", "nine"], ["dix", "ten"],
 ].flatMap((names, i) => names.map((name) => [name, String(i + 1)] as const));
-/** « 5ème » or « 5e » as « cinquième », in full to forgive its spelling; « Xmas » or « Christmas », « Dr » or « Doctor ». */
+/** « 5ème » or « 5e » as « cinquième », in full to forgive its spelling; « Xmas » or « Christmas », « Dr » or « Doctor », « numéro » or « No. ». */
 const ORDINALS = ["premier", "deuxieme", "troisieme", "quatrieme", "cinquieme", "sixieme", "septieme", "huitieme", "neuvieme", "dixieme"];
 const SAME = new Map<string, string>([...NUMBERS, ["1er", "premier"], ["1ere", "premiere"], ["1re", "premiere"], ["cent", "100"], ["hundred", "100"],
-  ["mille", "1000"], ["thousand", "1000"], ["you", "u"], ["and", "et"], ["docteur", "doctor"], ["dr", "doctor"], ["xmas", "christmas"]]);
+  ["mille", "1000"], ["thousand", "1000"], ["you", "u"], ["and", "et"], ["docteur", "doctor"], ["dr", "doctor"], ["xmas", "christmas"],
+  ["number", "no"], ["numero", "no"]]);
 const usual = (word: string): string =>
   SAME.get(word) ?? word.replace(/^(\d+)(?:i?eme|e)$/, (ordinal, rank: string) => ORDINALS[Number(rank) - 1] ?? ordinal);
 
@@ -52,7 +53,7 @@ type Split = (text: string) => string[];
 const SOUNDS: readonly (readonly [RegExp, string])[] = [
   [/ph/g, "f"], [/sch|tch|ch|sh/g, "S"], [/eaux?|aux?|oa|ow\b/g, "o"], [/igh/g, "ai"], [/th/g, "t"], [/oo|ou|w/g, "u"],
   [/ck|qu|q|c(?=[^eiy]|$)/g, "k"], [/gu(?=[eiy])/g, "G"], [/[cçz]/g, "s"], [/g(?=[eiy])/g, "j"], [/x/g, "ks"], [/G/g, "g"],
-  [/h/g, ""], [/ee|ea|ie|y/g, "i"], [/[ae]i|ey|et\b|er\b|ez\b/g, "e"],
+  [/h/g, ""], [/([nm])\1(?=[iy])/g, "$1"], [/ee|ea|ie|y/g, "i"], [/[ae]i|ey|et\b|er\b|ez\b/g, "e"],
   [/[ea][nm](?=[^aeiou]|$)/g, "A"], [/(?:ai|ei|i|u)[nm](?=[^aeiou]|$)/g, "I"], [/o[nm](?=[^aeiou]|$)/g, "O"],
   [/(?<=.{2})(?:e?nt|es|e|s|t|d|p)\b/g, ""], [/v/g, "f"], [/(.)\1+/g, "$1"],
 ];
@@ -106,7 +107,7 @@ const same = (a: Spelled, b: Spelled): boolean => near(a.letters, b.letters, 5, 
 const size = (list: readonly string[]): number => list.join("").length;
 
 /** Every run of neighbouring words. */
-const runs = (list: readonly string[]): string[][] =>
+const runs = <T>(list: readonly T[]): T[][] =>
   list.flatMap((_, from) => list.slice(from).map((_word, i) => list.slice(from, from + i + 1)));
 
 /** Part of the name that is enough: « Envole-moi », « Last Christmas I gave you… ». */
@@ -182,10 +183,18 @@ function says(typed: readonly string[], wanted: readonly string[], other: Half, 
 const telling = ([name, ...parts]: string[][]): string[][] =>
   [name!, ...parts.filter((part) => part.length > 1 || !COMMON.has(part[0]!))];
 
+/** The words said once, when they are only the same three words or more said again: « Let It Snow! Let It Snow! Let It Snow! ». */
+function once(name: string[]): string[][] {
+  for (let length = 3; length <= name.length / 2; length++) {
+    if (name.length % length === 0 && name.every((word, i) => word === name[i % length])) return [name.slice(0, length)];
+  }
+  return [];
+}
+
 /** A name with what is between brackets, without it, and that alone; then each side of a « / ». */
 function forms(name: string, split: Split): string[][] {
   const without = name.replace(/\([^)]*\)/g, " "), within = [...name.matchAll(/\(([^)]*)\)/g)].map((match) => match[1]!);
-  return [name, without, ...within, ...name.split(" / ")].map(split).filter((form) => form.length > 0);
+  return [name, without, ...within, ...name.split(" / ")].map(split).filter((form) => form.length > 0).flatMap((form) => [form, ...once(form)]);
 }
 
 /** Small words that may stand before a surname: « Maxime Le Forestier », « Zaho de Sagazan », « Gigi D'Agostino ». */
@@ -199,11 +208,26 @@ function person(name: string): boolean {
     && before.every((word, i) => (word.length > 1 && !EMPTY.has(word)) || (!article && i === before.length - 1 && PARTICLES.has(word)));
 }
 
-/** Artists who sing together, or the song and its singer for a film: one of them is enough, and so is the surname of a person. */
+/** A word that starts with a number written in letters, « OneRepublic », with it in figures, as « one republic » is typed: « 1republic ». */
+const NUMBERED = new RegExp(`^(${NUMBERS.map(([word]) => word).filter((word) => word.length >= 3).join("|")})(\\p{L}{4,})$`, "u");
+const figured = (name: readonly string[]): string[][] => {
+  const changed = name.map((word) => word.replace(NUMBERED, (_, number: string, rest: string) => usual(number) + rest));
+  return changed.some((word, i) => word !== name[i]) ? [changed] : [];
+};
+
+/**
+ * Artists who sing together, or the song and its singer for a film: one of them is enough, and so is the surname of a person.
+ * Neighbours stay together too, since a name may hold a comma or a « & »: « Sea, Sex and Sun », « Huey Lewis & The News ».
+ */
 function artists(name: string, split: Split): string[][] {
-  const each = name.split(/\s*(?:,|&|\/|\bet\b|\bfeat\.?|\bavec\b)\s*/i).filter((part) => part.length > 2);
+  // The pieces at even places, what was between them at odd ones.
+  const cut = name.split(/(\s*(?:,|&|\/|\bet\b|\bfeat\.?|\bavec\b)\s*)/i), pieces = cut.filter((_, i) => i % 2 === 0);
+  const each = pieces.filter((part) => part.length > 2);
+  const joined = runs(pieces.map((_, i) => i)).filter((run) => run.length > 1 && run.length < pieces.length)
+    .map((run) => cut.slice(2 * run[0]!, 2 * run.at(-1)! + 1).join(""));
   const surnames = each.filter(person).map(split).filter(surnamed).map((one) => one.slice(-1));
-  return telling([...forms(name, split), ...each.flatMap((one) => forms(one, split)), ...surnames]);
+  const all = [...forms(name, split), ...[...each, ...joined].flatMap((one) => forms(one, split)), ...surnames];
+  return telling([...all, ...all.flatMap(figured)]);
 }
 
 const titles = new Map<Split, Spelled[]>();
