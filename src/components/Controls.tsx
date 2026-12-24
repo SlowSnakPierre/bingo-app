@@ -41,10 +41,11 @@ export function Controls(props: Props) {
       ) : (
         <>
           <button type="button" className="primary" disabled={rolling || isEmpty} onClick={props.onDraw}>
-            {isEmpty ? "Tout est sorti" : "Tirer une boule"}<Key name="Espace" />
+            {isEmpty ? "Tout est sorti" : "Tirer une boule"}{!auto && <Key name="Espace" />}
           </button>
           <button type="button" aria-pressed={auto} disabled={isEmpty} onClick={props.onToggleAuto}>
-            {auto ? "Arrêter l’automatique" : "Automatique"}<Key name="A" />
+            {/* While it runs, Space stops it rather than drawing one more ball. */}
+            {auto ? "Arrêter l’automatique" : "Automatique"}<Key name={auto ? "Espace ou A" : "A"} />
           </button>
         </>
       )}
