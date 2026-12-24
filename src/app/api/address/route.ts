@@ -20,10 +20,10 @@ export async function GET(request: Request): Promise<Response> {
       const { stdout } = await promisify(execFile)("powershell.exe", ["-NoProfile", "-Command", ASK_WINDOWS]);
       ip = stdout.trim().split(/\s+/)[0];
     } catch {
-      // No way to ask Windows: shown as "no network".
+      // No way to ask Windows: in WSL, shown as "no network".
     }
-  } else {
-    ip = Object.values(networkInterfaces()).flat().find((net) => net && net.family === "IPv4" && !net.internal)?.address;
   }
+  // Elsewhere, or when Windows could not tell: the first address on a network.
+  if (!ip && !wsl) ip = Object.values(networkInterfaces()).flat().find((net) => net && net.family === "IPv4" && !net.internal)?.address;
   return Response.json({ url: ip ? `http://${ip}:${port}/buzzer` : null });
 }
