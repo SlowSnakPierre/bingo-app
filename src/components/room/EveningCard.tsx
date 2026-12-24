@@ -14,7 +14,7 @@ export function EveningCard({ ranking, onChampion, onReset }: { ranking: readonl
         ))}
       </ol>
       <div>
-        <button type="button" className="primary" onClick={onChampion}>Voir le champion</button>
+        <button type="button" className="primary" data-return="champion" onClick={onChampion}>Voir le champion</button>
         <button type="button" className="quiet" onClick={onReset}>Remettre à zéro</button>
       </div>
     </section>

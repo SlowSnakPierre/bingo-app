@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { GameSound, WAITING_VOLUME } from "@/audio/gameSound";
 import type { Player } from "@/room/players";
 import type { Wifi } from "@/room/wifi";
@@ -15,7 +15,7 @@ import { EveningCard } from "./room/EveningCard";
 import { JoinCode } from "./room/Lobby";
 import { WifiScreen } from "./room/WifiScreen";
 import { useLive } from "./room/useLive";
-import { useGameSound, useKeys, useScreenAwake, useSoundChoices } from "./room/useHost";
+import { focusedByKeyboard, lastByPointer, markClicked, useGameSound, useKeys, useScreenAwake, useSoundChoices } from "./room/useHost";
 import { Scene } from "./scene/Scene";
 
 const GAMES = [
@@ -40,12 +40,25 @@ export function Menu({ wifi }: { wifi: Wifi | null }) {
   const toggleMute = () => setMuted(!muted);
   const [champion, setChampion] = useState(false);
   const [showWifi, setShowWifi] = useState(false);
+  // The button that opened the Champion or Wi-Fi screen gets the focus back, its ring only if it was reached with Tab.
+  const back = useRef<{ screen: string; keyboard: boolean } | null>(null);
+  const leave = (screen: string) => {
+    back.current = { screen, keyboard: !lastByPointer() && focusedByKeyboard(document.activeElement) };
+  };
+  useEffect(() => {
+    if (champion || showWifi || !back.current) return;
+    const button = document.querySelector<HTMLElement>(`[data-return="${back.current.screen}"]`);
+    if (button && !back.current.keyboard) markClicked(button);
+    button?.focus();
+    back.current = null;
+  }, [champion, showWifi]);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const openChampion = () => {
+    leave("champion");
     setChampion(true);
     sound.podium();
   };
-  useKeys({ f: toggleFullscreen, n: toggleMusic, m: toggleMute, ...(wifi && { w: () => setShowWifi(true) }) }, confirmation !== null);
+  useKeys({ f: toggleFullscreen, n: toggleMusic, m: toggleMute, ...(wifi && { w: () => { leave("wifi"); setShowWifi(true); } }) }, confirmation !== null);
   // The guests sign up while they arrive: the first game starts at once.
   const { view } = useLive<{ players: { id: string; name: string }[]; evening: Player[] }>("/api/players/events");
   const players = view?.players ?? [], evening = view?.evening ?? [];
@@ -83,7 +96,7 @@ export function Menu({ wifi }: { wifi: Wifi | null }) {
           </p>
         </aside>
         <div className="menu-buttons">
-          {wifi && <button type="button" onClick={() => setShowWifi(true)}>Le Wi-Fi<Key name="W" /></button>}
+          {wifi && <button type="button" data-return="wifi" onClick={() => { leave("wifi"); setShowWifi(true); }}>Le Wi-Fi<Key name="W" /></button>}
           <button type="button" onClick={toggleMusic}>{musicOn ? "Couper la musique" : "Mettre la musique"}<Key name="N" /></button>
           <button type="button" aria-pressed={muted} onClick={toggleMute}>{muted ? "Remettre le son" : "Couper le son"}<Key name="M" /></button>
           <button type="button" onClick={toggleFullscreen}>Plein écran<Key name="F" /></button>
