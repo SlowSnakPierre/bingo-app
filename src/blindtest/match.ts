@@ -82,12 +82,19 @@ function words(text: string): string[] {
   return telling.length > 0 ? telling : all;
 }
 
-/** Small words, but not numbers (« Shrek 2 »), glued to the next one, as some names write them: « Fréro Delavega », « La Zarra » typed « lazarra », « J'en ai marre ». */
+/**
+ * Small words, but not numbers (« Shrek 2 »), glued to the next one, as some names write them: « Fréro Delavega », « La Zarra » typed « lazarra », « J'en ai marre ».
+ * Never to a filler word, which would hide it: « la reine des peut être » is not « lareine despeut être », nor « la reine des je crois » « lareine desje crois ».
+ */
 function glued(text: string): string[] {
   const list: string[] = [];
   let small = "";
   for (const word of every(text)) {
-    if (EMPTY.has(word) || (word.length <= 2 && !/\d/.test(word))) small += word;
+    if (FILLER.has(word) && !EMPTY.has(word)) {
+      // A short one, « je » or « c », is glued to the next word in turn, a longer one stays alone.
+      list.push(...[small, ...word.length > 2 ? [word] : []].filter((one) => one !== ""));
+      small = word.length > 2 ? "" : word;
+    } else if (EMPTY.has(word) || (word.length <= 2 && !/\d/.test(word))) small += word;
     else {
       list.push(small + word);
       small = "";
@@ -171,9 +178,9 @@ const COMMON = new Set(["christmas", "noel", "love", "amour", "santa", "claus", 
 /** A common word, also with a letter or two glued to it, or one letter alone: « u santa claus » of « Zat You, Santa Claus? » tells nothing. */
 const common = (word: string): boolean => (word.length < 2 && !/\d/.test(word)) || [...COMMON].some((one) => word.includes(one) && word.length - one.length <= 2);
 /** Words that may come around the answer without being a guess: « la chanson c’est… », « le générique de… », and initials such as « JJ ». */
-const FILLER = new Set("c est cest chanson titre song generique it is its by par avec duo crois pense que peut etre euh heu hum".split(" "));
-/** As many as « je pense que c'est … ». */
-const FILLERS = 5;
+const FILLER = new Set("c est cest chanson titre song generique it is its by par avec duo crois pense que peut etre euh heu hum je".split(" "));
+/** As many as « euh je pense que c'est … ». */
+const FILLERS = 6;
 
 /** Short and filler words, left out on both sides: « la musique est bonne » is « Quand la musique est bonne ». */
 const plain = (list: readonly string[]): string[] => list.filter((word) => !FILLER.has(word) && word.length > 2);
@@ -224,10 +231,19 @@ function widened(typed: readonly string[], from: number, to: number): readonly s
 function says(typed: readonly string[], { words: wanted, exact, aloud = false }: Name, other: Half, person: boolean,
   foreign: (piece: readonly string[]) => boolean, partly = true): boolean {
   if (typed.length === 0 || wanted.length === 0) return false;
+  // A number of a name is no spelling mistake, another one is a wrong guess: « 98 luftballons », « mambo number 6 »; a space moved is a slip, « summer2 015 ».
+  const numbers = (list: Iterable<string>): string[] => [...list].join(" ").match(/\d+/g) ?? [], [counted, numbered] = [numbers(wanted), numbers(typed)];
+  if (counted.length > 0 && numbered.join("") !== counted.join("")
+    && numbered.some((number) => !counted.includes(number) && !numbers(other.words).includes(number))) return false;
   // Several singers: « david guetta et akon » is no spelling mistake of « David Guetta & Sia ».
   const meant = spell(wanted), [close, closePart] = exact || aloud ? [written, written] : [alike, same];
+  // A filler the name does not have, at either end, is no letter of it: « c'est the » is not « The Best », nor « robin je crois » « Robin des Bois ».
+  // Unless the letters are the name's, « a b c », or it is a slip on the name's own word there with nothing else typed, « tarzan by ».
+  const own = new Set(runs(wanted).map((run) => run.join(""))), edges = [wanted[0]!, wanted.at(-1)!];
+  const hedged = (piece: readonly string[]) => piece.join("") !== meant.letters && [piece[0]!, piece.at(-1)!]
+    .some((word, i) => FILLER.has(word) && !own.has(word) && (piece.length < typed.length || distance(word, edges[i]!, 1) > 1));
   // One word more than the name is not a spelling mistake: « candy rock around the clock ».
-  if (typed.length <= wanted.length && close(spell(typed), meant) && !foreign(typed)) return true;
+  if (typed.length <= wanted.length && !hedged(typed) && close(spell(typed), meant) && !foreign(typed)) return true;
   // A good part of the name is enough, but not only common words, and not only the first name.
   const whole = person && surnamed(wanted);
   const parts = !partly || aloud ? [] : runs(wanted).filter((run) => size(run) >= Math.max(4, size(wanted) * ENOUGH) && run.some((word) => !common(word))
@@ -244,7 +260,7 @@ function says(typed: readonly string[], { words: wanted, exact, aloud = false }:
   for (let from = 0; from < typed.length; from++) {
     for (let to = from + 1; to <= typed.length; to++) {
       const piece = typed.slice(from, to);
-      if (!named(piece) || !aside(before, from, typed.slice(0, from)) || !aside(after, to, typed.slice(to)) || foreign(piece)) continue;
+      if (hedged(piece) || !named(piece) || !aside(before, from, typed.slice(0, from)) || !aside(after, to, typed.slice(to)) || foreign(piece)) continue;
       const wide = widened(typed, from, to);
       if (wide.length === piece.length || !foreign(wide)) return true;
     }

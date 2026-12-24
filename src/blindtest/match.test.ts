@@ -211,6 +211,21 @@ describe("a typed answer is right", () => {
     const song = (wanted: string) => SONGS.find((one) => one.title === wanted)!;
     expect(judge({ title: "euh uprising", artist: "heu muse" }, song("Uprising"))).toEqual({ title: true, artist: true });
     expect(judge({ title: "je pense que c'est take me out", artist: "je crois que c'est franz ferdinand" }, song("Take Me Out"))).toEqual({ title: true, artist: true });
+    expect(judge({ title: "euh je pense que c'est envole moi", artist: "" }, song("Envole-moi")).title).toBe(true);
+  });
+
+  it("with a slip that makes a word of the title a filler word", () => {
+    expect([title("tarzan by", "Tarzan Boy"), title("hey je", "Hey Joe"), title("is moi", "Dis-moi"), title("etre nous", "Entre nous")])
+      .toEqual([true, true, true, true]);
+  });
+
+  it("with a space slipped inside a number", () => {
+    expect([title("summer2 015", "Summer 2015"), title("372 le matin", "37°2 le matin"), title("ulysse3 1", "Ulysse 31")]).toEqual([true, true, true]);
+  });
+
+  it("with a filler word that is in the title", () => {
+    expect([title("que je t'aime", "Que je t'aime"), title("parce que c'est toi", "Parce que c'est toi"), title("c'est la vie", "C'est la vie"),
+      title("je pense que c'est c'est la vie", "C'est la vie"), title("a b c", "ABC")]).toEqual([true, true, true, true, true]);
   });
 
   it("but not with only the common words and a letter of it", () => {
@@ -324,6 +339,17 @@ describe("a typed answer is wrong", () => {
     ] as const;
     expect(tries.filter(([typed, wanted, artist]) => by(typed, wanted, artist))).toEqual([]);
   });
+
+  it.each([
+    ["je pense que c'est christmas", "Last Christmas"], ["euh c est christmas", "Last Christmas"], ["euh heu to", "Highway to Hell"],
+    ["euh heu paix", "Rue de la paix"], ["euh c'est bomb", "Sex Bomb"], ["c'est the", "The Best"], ["je pense que c'est stop", "Can't Stop"],
+    ["the peut etre", "The Power"], ["la reine des peut etre", "La Reine des neiges"], ["la reine des je crois", "La Reine des neiges"], ["robin je crois", "Robin des Bois"],
+  ])("when filler words make up the rest of the title: « %s » for « %s »", (typed, wanted) => expect(title(typed, wanted)).toBe(false));
+
+  it.each([
+    ["j'ai vingt ans", "J'ai dix ans"], ["mambo number 6", "Mambo No. 5"], ["another brick in the wall part 3", "Another Brick in the Wall, Pt. 2"],
+    ["98 luftballons", "99 Luftballons"],
+  ])("when a number is wrong: « %s » for « %s »", (typed, wanted) => expect(title(typed, wanted)).toBe(false));
 
   it("when « Xmas » or « Christmas » is alone", () => {
     expect([title("xmas", "Happy Xmas (War Is Over)"), title("christmas", "Happy Xmas (War Is Over)"), title("xmas", "Merry Xmas Everybody")]).toEqual([false, false, false]);
