@@ -92,6 +92,11 @@ export function BlindTest() {
 
   const available = view ? countChosen(view.library, view.genres) : 0;
   const canStart = available > 0 && (view?.players.length ?? 0) > 0 && !starting;
+  // During the game a player leaves with their points: never on one stray press.
+  const askRemove = (id: string) => {
+    const name = view?.players.find((player) => player.id === id)?.name ?? "ce joueur";
+    setConfirmation({ title: `Retirer ${name}\u00a0?`, detail: "Ses points du blind test sont perdus.", action: "Retirer", run: () => void order({ type: "remove", id }) });
+  };
   const start = async () => {
     setEditingAt(null);
     setStarting(true);
@@ -161,7 +166,7 @@ export function BlindTest() {
               </div>
             </div>
             <Ranking players={view.players} editing={editing} step={1}
-              onScore={(id, by) => void order({ type: "score", id, by })} onRemove={(id) => void order({ type: "remove", id })} />
+              onScore={(id, by) => void order({ type: "score", id, by })} onRemove={askRemove} />
           </div>
         )}
 

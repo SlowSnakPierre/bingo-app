@@ -51,8 +51,9 @@ export function Setup({ title, rounds, genres, library, onChange, children }: Se
         {all.map((genre) => (
           // With everything chosen, a press keeps that genre alone: quicker than removing all the others.
           <button key={genre} type="button" aria-pressed={chosen.length < all.length && chosen.includes(genre)}
-            disabled={chosen.length === 1 && chosen[0] === genre}
-            onClick={() => (chosen.length === all.length ? onChange({ genres: [genre] }) : toggle(genre))}>
+            // The last genre stays chosen; not disabled, so that the focus stays on it.
+            aria-disabled={chosen.length === 1 && chosen[0] === genre}
+            onClick={() => chosen.length === 1 && chosen[0] === genre ? undefined : chosen.length === all.length ? onChange({ genres: [genre] }) : toggle(genre)}>
             {genre}
           </button>
         ))}

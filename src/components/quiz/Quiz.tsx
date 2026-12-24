@@ -95,6 +95,11 @@ export function Quiz() {
   const toggleMusic = () => setMusic(!musicOn);
   const last = view !== null && index + 1 >= view.count;
   const canStart = view !== null && available > 0 && view.players.length > 0;
+  // During the game a player leaves with their points: never on one stray press.
+  const askRemove = (id: string) => {
+    const name = view?.players.find((player) => player.id === id)?.name ?? "ce joueur";
+    setConfirmation({ title: `Retirer ${name}\u00a0?`, detail: "Ses points du quiz sont perdus.", action: "Retirer", run: () => order({ type: "remove", id }) });
+  };
   const start = () => {
     setEditingAt(null);
     return order({ type: "start" });
@@ -154,7 +159,7 @@ export function Quiz() {
               </aside>
             ) : (
               <Ranking players={view.players} editing={editing} step={POINTS_STEP}
-                onScore={(id, by) => order({ type: "score", id, by })} onRemove={(id) => order({ type: "remove", id })} />
+                onScore={(id, by) => order({ type: "score", id, by })} onRemove={askRemove} />
             )}
           </div>
         )}
