@@ -172,6 +172,13 @@ describe("a typed answer is right", () => {
     expect(judge({ title: "", artist: "slimane et kendji" }, song("Avant toi")).artist).toBe(false);
   });
 
+  it("with either singer of a duet credited to both", () => {
+    const song = (wanted: string) => SONGS.find((one) => one.title === wanted)!;
+    const tries = [["bradley cooper", "Shallow"], ["lady gaga bradley cooper", "Shallow"], ["pitbull kesha", "Timber"], ["luis fonsi daddy yankee", "Despacito"],
+      ["camila cabello", "Señorita"], ["rema selena gomez", "Calm Down"], ["jay z alicia keys", "Empire State of Mind"], ["post malone swae lee", "Sunflower"]] as const;
+    expect(tries.filter(([typed, wanted]) => !judge({ title: "", artist: typed }, song(wanted)).artist)).toEqual([]);
+  });
+
   it("with a part of a title whose words are said again", () => {
     expect(title("et moi et moi", "Et moi, et moi, et moi")).toBe(true);
   });
