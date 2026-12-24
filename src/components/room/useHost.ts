@@ -84,10 +84,10 @@ export function useScreenAwake(): void {
 // coming from the keyboard, so :focus-visible cannot tell.
 let clicked: EventTarget | null = null, pointing = false;
 /** A clicked control shows no focus ring, even when Chrome would draw one after an earlier Tab. */
-const remember = (target: EventTarget | null, ring = false): void => {
+const remember = (target: EventTarget | null): void => {
   if (clicked instanceof HTMLElement) delete clicked.dataset.clicked;
   clicked = target;
-  if (ring && target instanceof HTMLElement) target.dataset.clicked = "";
+  if (target instanceof HTMLElement) target.dataset.clicked = "";
 };
 if (typeof window !== "undefined") {
   addEventListener("pointerdown", (event) => {
@@ -105,7 +105,7 @@ if (typeof window !== "undefined") {
 export const lastByPointer = (): boolean => pointing;
 
 /** The focus moved by the page on behalf of a mouse click stays a clicked one. */
-export const markClicked = (target: EventTarget | null): void => remember(target, true);
+export const markClicked = (target: EventTarget | null): void => remember(target);
 
 /** Whether the focus came from the keyboard, so that Enter belongs to that button or link. */
 export const focusedByKeyboard = (target: EventTarget | null): boolean =>
