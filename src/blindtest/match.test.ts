@@ -162,6 +162,29 @@ describe("a typed answer is right", () => {
     expect(judge({ title: "counting stars one republic", artist: "" }, { title: "Counting Stars", artist: "OneRepublic" })).toEqual({ title: true, artist: true });
   });
 
+  it("with both singers of a duo, in another order or by their surnames", () => {
+    const song = (wanted: string) => SONGS.find((one) => one.title === wanted)!;
+    const tries = [["slimane et vitaa", "Avant toi"], ["oli et bigflo", "Dommage"], ["garfunkel et simon", "The Sound of Silence"], ["gosling et stone", "La La Land"],
+      ["garou dion", "Sous le vent"]] as const;
+    expect(tries.filter(([typed, wanted]) => !judge({ title: "", artist: typed }, song(wanted)).artist)).toEqual([]);
+    expect(judge({ title: "sous le vent", artist: "celine dion et garou" }, song("Sous le vent"))).toEqual({ title: true, artist: true });
+    expect(judge({ title: "avant toi slimane vitaa", artist: "" }, song("Avant toi"))).toEqual({ title: true, artist: true });
+    expect(judge({ title: "", artist: "slimane et kendji" }, song("Avant toi")).artist).toBe(false);
+  });
+
+  it("with a part of a title whose words are said again", () => {
+    expect(title("et moi et moi", "Et moi, et moi, et moi")).toBe(true);
+  });
+
+  it.each([
+    ["summer of sixty nine", "Summer of '69"], ["noel soixante dix", "Noël 70"], ["k deux mille", "K 2000"], ["ulysse trente et un", "Ulysse 31"],
+    ["vingt trois decembre", "23 décembre"], ["quatre vingt dix neuf luftballons", "99 Luftballons"], ["ne en dix sept a leidenstadt", "Né en 17 à Leidenstadt"],
+  ])("with a number of several words written in full: « %s »", (typed, wanted) => expect(title(typed, wanted)).toBe(true));
+
+  it("with an artist whose number is written in full", () => {
+    expect([artist("cent treize", "113"), artist("eiffel sixty five", "Eiffel 65")]).toEqual([true, true]);
+  });
+
   it("with the words of a title said again only once", () => {
     const wanted = "Let It Snow! Let It Snow! Let It Snow!";
     expect([title("let it snow", wanted), title("let it snow let it snow let it snow", wanted), title("let it snaw", wanted)]).toEqual([true, true, true]);

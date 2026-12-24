@@ -9,12 +9,61 @@ export interface Verdict { title: boolean; artist: boolean }
 const NUMBERS = [
   ["un", "une", "one"], ["deux", "two"], ["trois", "three"], ["quatre", "four"], ["cinq", "five"], ["six"], ["sept", "seven"],
   ["huit", "eight"], ["neuf", "nine"], ["dix", "ten"],
-].flatMap((names, i) => names.map((name) => [name, String(i + 1)] as const));
+].flatMap((names, i) => names.map((name) => [name, i + 1] as const));
+/** Every number word, French or English, to write « soixante-dix », « sixty nine » or « deux mille » in figures. */
+const COUNTS = new Map<string, number>([...NUMBERS, ...[
+  ["onze", "eleven"], ["douze", "twelve"], ["treize", "thirteen"], ["quatorze", "fourteen"], ["quinze", "fifteen"], ["seize", "sixteen"],
+  ["seventeen"], ["eighteen"], ["nineteen"],
+].flatMap((names, i) => names.map((name) => [name, i + 11] as const)), ...[
+  ["vingt", "vingts", "twenty"], ["trente", "thirty"], ["quarante", "forty"], ["cinquante", "fifty"], ["soixante", "sixty"], ["seventy"], ["eighty"], ["ninety"],
+].flatMap((names, i) => names.map((name) => [name, (i + 2) * 10] as const)),
+["cent", 100], ["cents", 100], ["hundred", 100], ["mille", 1000], ["thousand", 1000]]);
+
+/** The number a word adds to `group`, the part below a thousand read so far, or nothing when it cannot follow: « un deux » stays two numbers. */
+function added(group: number, count: number): number | undefined {
+  const tens = group % 100;
+  if (count === 100) return group < 10 ? (group || 1) * 100 - group : undefined;
+  // « Quatre-vingt », the only tens that multiply.
+  if (count === 20 && tens === 4) return 76;
+  if (count >= 20) return tens === 0 ? count : undefined;
+  if (count >= 10) return tens === 0 || tens === 60 || tens === 80 ? count : undefined;
+  return tens === 0 || (tens >= 20 && tens % 10 === 0) || (tens === 10 && count >= 7) ? count : undefined;
+}
+
+/** Number words in figures, one figure for a number written in several words: « trente et un » is « 31 », « two thousand » « 2000 ». */
+function figures(list: readonly string[]): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < list.length;) {
+    let thousands = 0, group = 0, read = 0;
+    for (;;) {
+      const word = list[i + read]!, tens = group % 100;
+      // « Vingt et un », « soixante et onze », « hundred and five ».
+      const joined = read > 0 && (word === "et" || word === "and") && (tens >= 20 || (tens === 0 && group >= 100)) ? 1 : 0;
+      const count = COUNTS.get(list[i + read + joined]!);
+      if (count === undefined) break;
+      if (count === 1000) {
+        if (thousands > 0) break;
+        [thousands, group] = [(group || 1) * 1000, 0];
+      } else {
+        const more = added(group, count);
+        if (more === undefined) break;
+        group += more;
+      }
+      read += joined + 1;
+    }
+    if (read === 0) out.push(list[i++]!);
+    else {
+      out.push(String(thousands + group));
+      i += read;
+    }
+  }
+  return out;
+}
+
 /** « 5ème » or « 5e » as « cinquième », in full to forgive its spelling; « Xmas » or « Christmas », « Dr » or « Doctor », « numéro » or « No. ». */
 const ORDINALS = ["premier", "deuxieme", "troisieme", "quatrieme", "cinquieme", "sixieme", "septieme", "huitieme", "neuvieme", "dixieme"];
-const SAME = new Map<string, string>([...NUMBERS, ["1er", "premier"], ["1ere", "premiere"], ["1re", "premiere"], ["cent", "100"], ["hundred", "100"],
-  ["mille", "1000"], ["thousand", "1000"], ["you", "u"], ["and", "et"], ["docteur", "doctor"], ["dr", "doctor"], ["xmas", "christmas"],
-  ["number", "no"], ["numero", "no"]]);
+const SAME = new Map<string, string>([["1er", "premier"], ["1ere", "premiere"], ["1re", "premiere"],
+  ["you", "u"], ["and", "et"], ["docteur", "doctor"], ["dr", "doctor"], ["xmas", "christmas"], ["number", "no"], ["numero", "no"]]);
 const usual = (word: string): string =>
   SAME.get(word) ?? word.replace(/^(\d+)(?:i?eme|e)$/, (ordinal, rank: string) => ORDINALS[Number(rank) - 1] ?? ordinal);
 
@@ -22,9 +71,11 @@ const usual = (word: string): string =>
 const EMPTY = new Set("le la les l de du des d au aux the a an et feat ft featuring".split(" "));
 
 /** Every word, without accents, « & » as « et », numbers in figures and ordinals in full. */
-const every = (text: string): string[] => text.toLowerCase().replaceAll("œ", "oe").replaceAll("æ", "ae").normalize("NFD").replace(/\p{M}/gu, "")
-  .replace(/&|\+/g, " et ").replace(/(\p{L})\.(?=\p{L}\b)/gu, "$1").split(/[^\p{L}\p{N}]+/u).filter(Boolean)
-  .map(usual);
+function every(text: string): string[] {
+  const list = text.toLowerCase().replaceAll("œ", "oe").replaceAll("æ", "ae").normalize("NFD").replace(/\p{M}/gu, "")
+    .replace(/&|\+/g, " et ").replace(/(\p{L})\.(?=\p{L}\b)/gu, "$1").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  return figures(list).map(usual);
+}
 
 function words(text: string): string[] {
   const all = every(text), telling = all.filter((word) => !EMPTY.has(word));
@@ -128,13 +179,18 @@ function half(names: readonly (readonly string[])[]): Half {
   return { words: new Set(names.flat()), names: kept.map(spell), parts: kept.flatMap(runs).map(spell) };
 }
 
-/** What is typed beside the answer: nothing, a few filler words, or the other half of the answer. A list of guesses is not. */
+/** What is typed beside the answer: nothing, a few filler words, or the other half of the answer, one name after another. A list of guesses is not. */
 function besides(typed: readonly string[], other: Half): boolean {
   const kept = plain(typed);
   if (typed.filter((word) => !kept.includes(word) && !other.words.has(word)).length > FILLERS) return false;
-  if (kept.length === 0) return true;
-  const piece = spell(kept);
-  return other.names.some((name) => alike(piece, name)) || other.parts.some((part) => same(piece, part));
+  const one = (from: number, to: number) => {
+    const piece = spell(kept.slice(from, to));
+    return other.names.some((name) => alike(piece, name)) || other.parts.some((part) => same(piece, part));
+  };
+  // Where the names typed so far may end: « slimane vitaa » beside « avant toi ».
+  const ends = [0];
+  for (let to = 1; to <= kept.length; to++) if (ends.some((from) => one(from, to))) ends.push(to);
+  return ends.at(-1) === kept.length;
 }
 
 /** A name of a person: its first word or words alone are not enough, since many people share them. */
@@ -211,7 +267,7 @@ function person(name: string): boolean {
 /** A word that starts with a number written in letters, « OneRepublic », with it in figures, as « one republic » is typed: « 1republic ». */
 const NUMBERED = new RegExp(`^(${NUMBERS.map(([word]) => word).filter((word) => word.length >= 3).join("|")})(\\p{L}{4,})$`, "u");
 const figured = (name: readonly string[]): string[][] => {
-  const changed = name.map((word) => word.replace(NUMBERED, (_, number: string, rest: string) => usual(number) + rest));
+  const changed = name.map((word) => word.replace(NUMBERED, (_, number: string, rest: string) => String(COUNTS.get(number)) + rest));
   return changed.some((word, i) => word !== name[i]) ? [changed] : [];
 };
 
@@ -244,19 +300,26 @@ function gap(piece: Spelled, name: Spelled, limit: number): number {
   return Math.min(letters, sounds, limit);
 }
 
-/** Close to another name and closer to it than to this one; or only heard like this one, but written like the other: « believer » is not « Believe ». */
+/** The letters of a run of words said at least twice in a name: « et moi et moi » of « Et moi, et moi, et moi ». */
+const again = (letters: string, name: readonly string[]): boolean => runs(name).filter((run) => run.join("") === letters).length > 1;
+
+/**
+ * Close to another name and closer to it than to this one; or only heard like this one, but written like the other: « believer » is not « Believe ».
+ * Words of its own title said again stay its own.
+ */
 function elsewhere(piece: readonly string[], own: readonly (readonly string[])[], names: readonly Spelled[]): boolean {
   const typed = spell(piece), mine = own.map(spell);
   if (mine.some((name) => name.letters === typed.letters)) return false;
   const nearest = Math.min(...mine.map((name) => gap(typed, name, Infinity)));
-  return names.some((name) => name.letters === typed.letters || (nearest > 0 && alike(typed, name) && gap(typed, name, nearest) < nearest));
+  return names.some((name) => name.letters === typed.letters || (nearest > 0 && alike(typed, name) && gap(typed, name, nearest) < nearest))
+    && !own.some((name) => again(typed.letters, name));
 }
 
 /** The two boxes may be mixed up, or everything typed in one. */
 function verdict(guess: Guess, song: Pick<Song, "title" | "artist">, split: Split, partly = true): Verdict {
   const typed = [split(guess.title), split(guess.artist)];
   const title = telling(forms(song.title, split)), artist = song.artist === null ? [] : artists(song.artist, split);
-  const [byTitle, byArtist] = [half(title), half(artist)], sung = artist.map(spell), named = title.map(spell);
+  const [byArtist, byBoth] = [half(artist), half([...title, ...artist])], sung = artist.map(spell), named = title.map(spell);
   // Nearer another title or the artist's name than this title: « chipmunks » for « The Chipmunk Song » by Alvin and the Chipmunks.
   // Its own title without the article is one of its names too, as in known().
   const mine = [...title, ...forms(bare(every(song.title.replace(/\([^)]*\)/g, " "))).join(" "), split)];
@@ -268,7 +331,8 @@ function verdict(guess: Guess, song: Pick<Song, "title" | "artist">, split: Spli
   };
   return {
     title: title.some((name) => typed.some((one) => says(one, name, byArtist, false, foreign, partly))),
-    artist: artist.some((name) => typed.some((one) => says(one, name, byTitle, true, film))),
+    // Beside one singer, the others are no list of guesses: « slimane et vitaa ».
+    artist: artist.some((name) => typed.some((one) => says(one, name, byBoth, true, film))),
   };
 }
 
