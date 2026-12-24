@@ -36,11 +36,13 @@ export function Quiz() {
   const awake = useGameSound(sound);
   useScreenAwake();
   const { music, setMusic, muted, setMuted } = useSoundChoices(sound);
-  const [editing, setEditing] = useState(false);
+  // The correction belongs to one answer: the next question closes it.
+  const [editingAt, setEditingAt] = useState<number | null>(null);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const before = useRef<HostView["phase"] | null>(null);
 
   const phase = view?.phase ?? null, index = view?.index ?? 0, voice = view?.question?.voice ?? null;
+  const editing = phase === "reveal" && editingAt === index;
   const waitingRoom = phase === "lobby" || phase === "over", musicOn = awake && music;
   useEffect(() => sound.background(music ? (waitingRoom ? WAITING_VOLUME : THINKING) : 0), [sound, waitingRoom, music]);
 
@@ -93,7 +95,10 @@ export function Quiz() {
   const toggleMusic = () => setMusic(!musicOn);
   const last = view !== null && index + 1 >= view.count;
   const canStart = view !== null && available > 0 && view.players.length > 0;
-  const start = () => order({ type: "start" });
+  const start = () => {
+    setEditingAt(null);
+    return order({ type: "start" });
+  };
 
   useKeys({
     f: toggleFullscreen,
@@ -171,7 +176,7 @@ export function Quiz() {
           </button>}
           {view && !online && <p className="warning">Connexion perdue avec le jeu…</p>}
           <div className="secondary">
-            {phase === "reveal" && <button type="button" className="quiet" aria-pressed={editing} onClick={() => setEditing(!editing)}>{editing ? "Fermer la correction" : "Corriger ou retirer"}</button>}
+            {phase === "reveal" && <button type="button" className="quiet" aria-pressed={editing} onClick={() => setEditingAt(editing ? null : index)}>{editing ? "Fermer la correction" : "Corriger ou retirer"}</button>}
             {!waitingRoom && <button type="button" className="quiet" onClick={() => setConfirmation({
               title: "Terminer le quiz\u00a0?", detail: "On passe au podium avec les points actuels.", action: "Voir le podium", run: () => order({ type: "finish" }),
             })}>Terminer</button>}

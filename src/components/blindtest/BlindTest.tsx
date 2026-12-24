@@ -36,13 +36,15 @@ export function BlindTest() {
   const awake = useGameSound(sound);
   useScreenAwake();
   const { music, setMusic, muted, setMuted } = useSoundChoices(sound);
-  const [editing, setEditing] = useState(false);
+  // The correction belongs to one song: the next one closes it.
+  const [editingAt, setEditingAt] = useState<number | null>(null);
   const [problem, setProblem] = useState<"start" | "song" | null>(null);
   const [starting, setStarting] = useState(false);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const before = useRef<{ phase: HostView["phase"] | null; first: string | null }>({ phase: null, first: null });
 
   const phase = view?.phase ?? null, index = view?.index ?? 0, count = view?.count ?? 0;
+  const editing = phase !== "lobby" && phase !== "over" && editingAt === index;
   const answering = view?.players.find((player) => player.id === view.queue[0]) ?? null;
   const first = answering?.id ?? null;
   const waiting = view?.queue.slice(1).flatMap((id) => view.players.find((player) => player.id === id)?.name ?? []) ?? [];
@@ -91,6 +93,7 @@ export function BlindTest() {
   const available = view ? countChosen(view.library, view.genres) : 0;
   const canStart = available > 0 && (view?.players.length ?? 0) > 0 && !starting;
   const start = async () => {
+    setEditingAt(null);
     setStarting(true);
     const response = await order({ type: "start" }).catch(() => null);
     setStarting(false);
@@ -182,7 +185,7 @@ export function BlindTest() {
           {!awake && phase === "playing" && <p className="warning">Cliquez n’importe où pour remettre le son.</p>}
           <div className="secondary">
             {phase !== "lobby" && phase !== "over" && <>
-              <button type="button" className="quiet" aria-pressed={editing} onClick={() => setEditing(!editing)}>{editing ? "Fermer la correction" : "Corriger ou retirer"}</button>
+              <button type="button" className="quiet" aria-pressed={editing} onClick={() => setEditingAt(editing ? null : index)}>{editing ? "Fermer la correction" : "Corriger ou retirer"}</button>
               <button type="button" className="quiet" onClick={() => setConfirmation({
                 title: "Terminer le blind test\u00a0?", detail: "On passe au podium avec les points actuels.", action: "Voir le podium", run: () => order({ type: "finish" }),
               })}>Terminer</button>
