@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { focusedByKeyboard, markClicked } from "./room/useHost";
 
 interface Props {
   title: string;
@@ -12,14 +13,17 @@ interface Props {
 export function Modal({ title, compact = false, onClose, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    const dialog = ref.current!, opener = document.activeElement;
+    const dialog = ref.current!, opener = document.activeElement, clicked = !focusedByKeyboard(opener);
     dialog.showModal();
     // React's autoFocus runs before the dialog opens, too early to work here.
     dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus();
     // Closed after React removed it, the browser no longer gives the focus back: we do.
     return () => {
       dialog.close();
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+      if (!(opener instanceof HTMLElement) || !opener.isConnected) return;
+      // Opened with the mouse, the button stays out of Enter's reach.
+      if (clicked) markClicked(opener);
+      opener.focus();
     };
   }, []);
   return (

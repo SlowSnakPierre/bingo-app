@@ -91,6 +91,9 @@ if (typeof window !== "undefined") {
   addEventListener("keydown", (event) => { if (event.key === "Tab") clicked = null; }, true);
 }
 
+/** The focus moved by the page on behalf of a mouse click stays a clicked one. */
+export const markClicked = (target: EventTarget | null): void => { clicked = target; };
+
 export const focusedByKeyboard = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement && target !== document.body && target !== clicked;
 
@@ -126,14 +129,14 @@ export function useKeys(actions: Record<string, () => void>, disabled: boolean):
 
 /** When a player's × goes away with them, the focus moves to the next ×, not to the top of the page. */
 export function useFocusAfterRemoval(list: RefObject<HTMLElement | null>, players: readonly unknown[]): void {
-  const last = useRef<{ at: number; count: number } | null>(null);
+  const last = useRef<{ at: number; count: number; keyboard: boolean } | null>(null);
   useEffect(() => {
     const root = list.current;
     if (!root) return;
     const crosses = () => [...root.querySelectorAll<HTMLButtonElement>("button[data-remove]")];
     const onFocus = (event: FocusEvent) => {
       const at = crosses().indexOf(event.target as HTMLButtonElement);
-      last.current = at < 0 ? null : { at, count: crosses().length };
+      last.current = at < 0 ? null : { at, count: crosses().length, keyboard: focusedByKeyboard(event.target) };
     };
     root.addEventListener("focusin", onFocus);
     return () => root.removeEventListener("focusin", onFocus);
@@ -142,6 +145,10 @@ export function useFocusAfterRemoval(list: RefObject<HTMLElement | null>, player
     const root = list.current, was = last.current;
     if (!root || !was || document.activeElement !== document.body) return;
     const now = [...root.querySelectorAll<HTMLButtonElement>("button[data-remove]")];
-    if (now.length < was.count) now[Math.min(was.at, now.length - 1)]?.focus();
+    const next = now[Math.min(was.at, now.length - 1)];
+    if (now.length >= was.count || !next) return;
+    // A × clicked with the mouse hands over a × that Enter does not press: Enter still starts the game.
+    if (!was.keyboard) markClicked(next);
+    next.focus();
   }, [list, players]);
 }
