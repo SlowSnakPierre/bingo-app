@@ -151,8 +151,10 @@ a.quiet:hover { background: rgb(27 46 88 / 0.12); }
 .phone .primary { padding: calc(4 * var(--s)); border-radius: calc(3 * var(--s)); font-size: calc(8 * var(--s)); box-shadow: 0 calc(1.5 * var(--s)) 0 #6d0c18; }
 .phone form p { padding: 0.5em; border-radius: 0.4em; background: #a3202c; font-weight: 800; }
 .phone header { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 1em; font-size: calc(6 * var(--s)); }
-.phone header strong { font: 400 1.1em / 1.2 var(--title); overflow-wrap: anywhere; text-align: left; }
-.phone header span { white-space: nowrap; font-weight: 800; }
+.phone header strong { min-width: 0; font: 400 1.1em / 1.2 var(--title); overflow-wrap: break-word; text-align: left; }
+/* The flame goes above the points rather than cut a long name in the middle of a word. */
+.phone header span { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; column-gap: 0.3em; flex-shrink: 100; white-space: nowrap; font-weight: 800; }
+.phone header strong[data-long] { font-size: 0.85em; }
 .buzz { width: calc(82 * var(--s)); aspect-ratio: 1; padding: 0; border: calc(3 * var(--s)) solid #ffd45e; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #ee5560, #cf2734 45%, #a51a28); color: #fffaf0; font: 400 calc(17 * var(--s)) / 1 var(--title); text-shadow: 0 calc(1.2 * var(--s)) 0 #7a0f1f; box-shadow: 0 calc(5 * var(--s)) 0 #6d0c18, 0 calc(9 * var(--s)) calc(9 * var(--s)) rgb(5 14 34 / 0.5); touch-action: none; -webkit-tap-highlight-color: transparent; }
 .buzz:active:not(:disabled) { translate: 0 calc(4 * var(--s)); box-shadow: 0 calc(1 * var(--s)) 0 #6d0c18; }
 .buzz:disabled { opacity: 1; background: radial-gradient(circle at 36% 30%, #8c97b5, #66749b 50%, #4c5a82); border-color: #b9c4de; text-shadow: none; box-shadow: 0 calc(5 * var(--s)) 0 #37446a; }
