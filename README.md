@@ -16,6 +16,8 @@ Puis ouvrir http://localhost:3000 dans Chrome ou Edge et choisir un jeu. Seul le
 
 Les joueurs, leurs points et les chansons et questions déjà passées du blind test et du quiz sont gardés dans `.evening.json`, même si l'ordinateur redémarre. Après un essai avant la soirée, effacer ce fichier, sans quoi les noms de l'essai restent inscrits et ses chansons et questions passent en dernier. Le loto, lui, se remet à zéro avec « Nouvelle soirée » sur son accueil.
 
+Le classement de la soirée additionne, par prénom, les points gagnés à chaque blind test et chaque quiz allé jusqu'au podium : 10 au premier, puis 8, 6, 5, 4, 3, 2 et 1 point, et encore 1 point à chaque joueur suivant qui a marqué ; les ex æquo prennent la meilleure place, et qui n'a rien marqué ne gagne rien. Le menu en montre les trois premiers, et « Voir le champion » ouvre le podium de fin de soirée. Après l'essai, « Remettre à zéro » sur le menu l'efface ; effacer `.evening.json`, le jeu arrêté (Ctrl+C), l'efface aussi avec tout le reste.
+
 ## Le loto
 
 Cliquer sur « Mettre la musique » pour accueillir les invités, puis sur « Commencer », et passer en plein écran. La partie est enregistrée à chaque boule : si la page se ferme, elle reprend où elle en était (avec le même navigateur).

@@ -3,10 +3,14 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { GameSound, WAITING_VOLUME } from "@/audio/gameSound";
+import type { Player } from "@/room/players";
 import { SantaStanding } from "./boulier/Santa";
+import { ConfirmModal, type Confirmation } from "./ConfirmModal";
 import { toggleFullscreen } from "./fullscreen";
 import { Gift } from "./Gift";
 import { Key } from "./Key";
+import { Champion } from "./room/Champion";
+import { EveningCard } from "./room/EveningCard";
 import { JoinCode } from "./room/Lobby";
 import { useLive } from "./room/useLive";
 import { useGameSound, useKeys, useScreenAwake, useSoundChoices } from "./room/useHost";
@@ -32,17 +36,30 @@ export function Menu() {
   const musicOn = awake && music;
   const toggleMusic = () => setMusic(!musicOn);
   const toggleMute = () => setMuted(!muted);
-  useKeys({ f: toggleFullscreen, n: toggleMusic, m: toggleMute }, false);
+  const [champion, setChampion] = useState(false);
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const openChampion = () => {
+    setChampion(true);
+    sound.podium();
+  };
+  useKeys({ f: toggleFullscreen, n: toggleMusic, m: toggleMute }, confirmation !== null);
   // The guests sign up while they arrive: the first game starts at once.
-  const { view } = useLive<{ players: { id: string; name: string }[] }>("/api/players/events");
-  const players = view?.players ?? [];
+  const { view } = useLive<{ players: { id: string; name: string }[]; evening: Player[] }>("/api/players/events");
+  const players = view?.players ?? [], evening = view?.evening ?? [];
+  const askReset = () => setConfirmation({
+    title: "Remettre le classement à zéro\u00a0?",
+    detail: "Les points de la soirée sont effacés, par exemple après l’essai. Les jeux en cours ne changent pas.",
+    action: "Remettre à zéro",
+    run: () => void fetch("/api/evening", { method: "DELETE" }),
+  });
 
   return (
     <>
       <Scene open="win" lights="calm" flight={0} drawnCount={0} treeLit ball={null} />
-      <main className="menu">
+      {champion ? <Champion ranking={evening} onClose={() => setChampion(false)} /> : <main className="menu">
         <h1>La soirée de Noël</h1>
         <SantaStanding />
+        <EveningCard ranking={evening} onChampion={openChampion} onReset={askReset} />
         <nav>
           {GAMES.map(({ href, title, paper }) => (
             <Link key={href} href={href}>
@@ -66,7 +83,8 @@ export function Menu() {
           <button type="button" aria-pressed={muted} onClick={toggleMute}>{muted ? "Remettre le son" : "Couper le son"}<Key name="M" /></button>
           <button type="button" onClick={toggleFullscreen}>Plein écran<Key name="F" /></button>
         </div>
-      </main>
+      </main>}
+      {confirmation && <ConfirmModal confirmation={confirmation} onClose={() => setConfirmation(null)} />}
     </>
   );
 }

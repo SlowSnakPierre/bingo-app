@@ -4,13 +4,14 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BlindTestSound } from "@/audio/blindTestSound";
 import { WAITING_VOLUME } from "@/audio/gameSound";
-import type { HostAction, HostView } from "@/blindtest/engine";
+import type { HostOrder, HostView } from "@/blindtest/engine";
 import { SECONDS } from "@/blindtest/seconds";
 import { SantaStanding } from "../boulier/Santa";
 import { ConfirmModal, type Confirmation } from "../ConfirmModal";
 import { toggleFullscreen } from "../fullscreen";
 import { Key } from "../Key";
 import { Present } from "../Present";
+import { duration } from "../room/duration";
 import { counted, Lobby } from "../room/Lobby";
 import { Podium } from "../room/Podium";
 import { Ranking } from "../room/Ranking";
@@ -26,7 +27,7 @@ const TRIES = 4;
 
 type LiveView = HostView & { library: Record<string, number>; offline: boolean };
 
-const order = (action: HostAction | { type: "start" }) =>
+const order = (action: HostOrder) =>
   fetch("/api/blindtest/host", { method: "POST", body: JSON.stringify(action) });
 
 /** Big screen of the blind test. The state comes from the server of this computer, which also receives the buzzers. */
@@ -55,7 +56,10 @@ export function BlindTest() {
   const musicOn = awake && music;
 
   const playSong = useCallback(async (place: number, total: number) => {
-    setProblem((await sound.play(place, total)) ? null : "song");
+    const played = await sound.play(place, total);
+    setProblem(played ? null : "song");
+    // Heard from now on: the server times the buzzers from here, and ignores it when the song is not on.
+    if (played) void order({ type: "playing", index: place });
   }, [sound]);
 
   useEffect(() => {
@@ -147,6 +151,7 @@ export function BlindTest() {
                 </div>
               )}
               {phase === "reveal" && <p className="call">{answering ? <>Bravo <strong>{answering.name}</strong>, {won}&nbsp;{won > 1 ? "points" : "point"}&nbsp;!</> : "C’était…"}</p>}
+              {phase === "reveal" && answering && view.buzzed !== null && <p className="fastest">Buzzé en <b>{duration(view.buzzed)}</b></p>}
               {tries.length > 0 && <ul className="tries">{tries.map(({ id, name, text, points }) => (
                 <li key={id} data-right={points > 0}>
                   <b>{name}</b> «&nbsp;{text}&nbsp;»
@@ -170,7 +175,9 @@ export function BlindTest() {
           </div>
         )}
 
-        {view && phase === "over" && <Podium players={view.players} />}
+        {view && phase === "over" && <Podium players={view.players} highlight={view.fastest && <>
+          Le buzzer le plus rapide&nbsp;: <b>{view.fastest.name}</b>, {duration(view.fastest.seconds)}
+        </>} />}
 
         <footer className="controls">
           {(phase === "lobby" || phase === "over") && (

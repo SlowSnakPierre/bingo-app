@@ -91,7 +91,75 @@ describe("views", () => {
     expect(host).toMatchObject({ solution: null, left: 15_000 });
     expect(JSON.stringify(host)).not.toContain("Note");
     expect(playerView(asking, "a").right).toBeNull();
-    expect(hostView(shown, () => true, 6000).solution).toEqual({ right: 2, note: "Note Un", tally: [0, 0, 1, 0], fastest: { name: "a", seconds: 0 } });
+    expect(hostView(shown, () => true, 6000).solution).toEqual({ right: 2, note: "Note Un", tally: [0, 0, 1, 0], fastest: { name: "a", seconds: 0 }, verdict: null, onFire: null });
     expect(playerView(shown, "a")).toMatchObject({ right: 2, me: { choice: 2, gain: 150 } });
+  });
+});
+
+describe("streaks", () => {
+  const long: HostAction = { type: "start", questions: [question("Un"), question("Deux"), question("Trois"), question("Quatre")], now: 1000 };
+  const round = (index: number, ...answers: [string, number][]): (PlayerAction | HostAction)[] => [
+    ...(index > 0 ? [{ type: "next", now: 1000 } as HostAction] : []),
+    ...answers.map(([id, choice]) => answer(id, choice, 1500, index)), { type: "reveal", index },
+  ];
+
+  it("count the right answers in a row, and start again after a wrong one or none", () => {
+    const state = play(join("a"), join("b"), join("c"), long, ...round(0, ["a", 2], ["b", 2], ["c", 2]), ...round(1, ["a", 2], ["b", 0]));
+    expect(state.streaks).toEqual({ a: 2 });
+    expect(hostView(state, () => true, 0).players.map((player) => [player.id, player.streak])).toEqual([["a", 2], ["b", 0], ["c", 0]]);
+    expect(playerView(state, "a").me!.streak).toBe(2);
+  });
+
+  it("set a player on fire from 3 in a row, the longest only, two names at most", () => {
+    const two = play(join("a", "Léa"), join("b", "Tom"), join("c", "Max"), long, ...round(0, ["a", 2], ["b", 2], ["c", 2]), ...round(1, ["a", 2], ["b", 2], ["c", 2]));
+    expect(hostView(two, () => true, 0).solution!.onFire).toBeNull();
+    const third = play(join("a", "Léa"), join("b", "Tom"), join("c", "Max"), long,
+      ...round(0, ["a", 2], ["b", 2], ["c", 2]), ...round(1, ["a", 2], ["b", 2], ["c", 2]), ...round(2, ["a", 2], ["b", 2], ["c", 2]));
+    expect(hostView(third, () => true, 0).solution!.onFire).toEqual({ names: ["Léa", "Tom"], more: 1, streak: 3 });
+    const fourth = reduce(reduce(reduce(third, { type: "next", now: 1000 }), answer("b", 2, 1500, 3)), { type: "reveal", index: 3 });
+    expect(hostView(fourth, () => true, 0).solution!.onFire).toEqual({ names: ["Tom"], more: 0, streak: 4 });
+  });
+
+  it("start again at a new game, and follow a player who changes phone", () => {
+    const state = play(join("a", "Léa"), long, ...round(0, ["a", 2]), { type: "join", id: "b", name: "Léa", away: ["a"] });
+    expect(state.streaks).toEqual({ b: 1 });
+    expect(reduce(reduce(state, { type: "finish" }), long).streaks).toEqual({});
+    expect(reduce(state, { type: "remove", id: "b" }).streaks).toEqual({});
+  });
+});
+
+describe("verdict", () => {
+  const verdict = (...actions: (PlayerAction | HostAction)[]) => hostView(play(join("a"), join("b"), join("c"), start, ...actions, reveal), () => true, 0).solution!.verdict;
+
+  it("says when everybody who answered found it, at least two of them", () => {
+    expect(verdict(answer("a", 2, 1500), answer("b", 2, 1500))).toBe("all");
+    expect(verdict(answer("a", 2, 1500))).toBeNull();
+    expect(verdict(answer("a", 2, 1500), answer("b", 1, 1500))).toBeNull();
+  });
+
+  it("says when nobody found it", () => {
+    expect(verdict(answer("a", 1, 1500), answer("b", 0, 1500))).toBe("none");
+    expect(verdict()).toBe("none");
+  });
+
+  it("is never there before the answer", () => {
+    expect(hostView(play(join("a"), start, answer("a", 2, 1500)), () => true, 0).solution).toBeNull();
+  });
+});
+
+describe("summary", () => {
+  it("tells each phone its right answers and quickest one, once the game is over only", () => {
+    const state = play(join("a"), join("b"), start, answer("a", 2, 2400), answer("b", 1, 1500), reveal,
+      { type: "next", now: 5000 }, answer("a", 2, 5800, 1), { type: "reveal", index: 1 });
+    expect(playerView(state, "a").me!.summary).toBeNull();
+    const over = reduce(state, { type: "next", now: 9000 });
+    expect(playerView(over, "a").me!.summary).toEqual({ right: 2, of: 2, fastest: 0.8 });
+    expect(playerView(over, "b").me!.summary).toEqual({ right: 0, of: 2, fastest: null });
+    expect(JSON.stringify(playerView(over, "b"))).not.toContain("0.8");
+  });
+
+  it("counts only the questions whose answer was shown, when the game is ended early", () => {
+    const over = play(join("a"), start, answer("a", 2, 2000), reveal, { type: "next", now: 5000 }, { type: "finish" });
+    expect(playerView(over, "a").me!.summary).toEqual({ right: 1, of: 1, fastest: 1 });
   });
 });

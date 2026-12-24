@@ -1,22 +1,27 @@
+import type { ReactNode } from "react";
 import { losers, rankOf, type Player } from "@/room/players";
 import { Fireworks } from "../Fireworks";
 import { BURSTS } from "../show";
 
-const points = (score: number) => `${score}\u00a0${score > 1 ? "points" : "point"}`;
+export const points = (score: number) => `${score}\u00a0${score > 1 ? "points" : "point"}`;
 
-/** The three best, and the three last; those level on points stand on the same step. */
-export function Podium({ players }: { players: readonly Player[] }) {
+/**
+ * The three best, and the three last; those level on points stand on the same step. `highlight`: one more prize, above them;
+ * `aside`: shown in place of the three last.
+ */
+export function Podium({ players, highlight, aside }: { players: readonly Player[]; highlight?: ReactNode; aside?: ReactNode }) {
   const winners = players.slice(0, 3), { last, level } = losers(players);
   return (
     <div className="podium">
       <Fireworks bursts={BURSTS} />
+      {highlight && <p className="podium-highlight">{highlight}</p>}
       {[1, 0, 2].flatMap((place) => winners[place] ?? []).map((player) => (
         <section key={player.id} data-place={rankOf(player, winners)}>
           <header><h2>{player.name}</h2><p>{points(player.score)}</p></header>
           <div>{rankOf(player, winners)}</div>
         </section>
       ))}
-      {last.length > 0 && (
+      {aside ?? (last.length > 0 && (
         <div className="losers">
           <h2>{last.length === 1 ? "Le dernier" : `Les ${last.length} derniers`}</h2>
           <ol>
@@ -32,7 +37,7 @@ export function Podium({ players }: { players: readonly Player[] }) {
           </svg>
           <p>Du charbon pour Noël&nbsp;!</p>
         </div>
-      )}
+      ))}
     </div>
   );
 }

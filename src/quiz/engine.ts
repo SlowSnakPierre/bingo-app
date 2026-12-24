@@ -2,6 +2,7 @@
 import { alreadyPlayed, type Item, type Setup } from "@/room/pick";
 import type { Voice } from "./voice";
 import { addScore, join, rankOf, ranking, withoutPoints, type Join, type Player } from "@/room/players";
+import { nextStreaks, ON_FIRE, renamed, without } from "@/room/records";
 
 export interface Question extends Item {
   text: string;
@@ -29,7 +30,15 @@ export interface Quiz extends QuizSetup {
   answers: Record<string, { choice: number; /** Milliseconds since the end of the reading. */ after: number }>;
   /** Points won on the question, once the answer is shown. */
   gains: Record<string, number>;
+  /** Right answers in a row, by player, counted when the answer is shown. */
+  streaks: Record<string, number>;
+  /** By player, over the game: right answers, and the quickest of them in milliseconds after the reading. */
+  results: Record<string, Result>;
+  /** Questions whose answer has been shown in this game. */
+  shown: number;
 }
+
+export interface Result { right: number; fastest: number }
 
 export type PlayerAction = ({ type: "join" } & Join) | { type: "answer"; id: string; index: number; choice: number; now: number };
 
@@ -63,6 +72,7 @@ const EARLY = 300;
 
 export const newQuiz = (): Quiz => ({
   players: [], rounds: 15, genres: null, seconds: 20, questions: [], asked: [], index: 0, phase: "lobby", since: 0, answers: {}, gains: {},
+  streaks: {}, results: {}, shown: 0,
 });
 
 export const alreadyAsked = (state: Quiz): Item["source"][] => alreadyPlayed(state.asked, state.questions, state.index);
@@ -80,11 +90,17 @@ const points = (after: number, seconds: number): number =>
 const ask = (index: number, now: number): Pick<Quiz, "phase" | "index" | "since" | "answers" | "gains"> =>
   ({ phase: "question", index, since: now, answers: {}, gains: {} });
 
-const without = <T>(record: Record<string, T>, id: string): Record<string, T> =>
-  Object.fromEntries(Object.entries(record).filter(([key]) => key !== id));
-
-const renamed = <T>(record: Record<string, T>, from: string, to: string): Record<string, T> =>
-  Object.fromEntries(Object.entries(record).map(([key, value]) => [key === from ? to : key, value]));
+/** The results of the game once a question is answered. */
+function counted(results: Quiz["results"], answers: Quiz["answers"], right: number): Quiz["results"] {
+  const found = Object.entries(answers).filter(([, answer]) => answer.choice === right);
+  return {
+    ...results,
+    ...Object.fromEntries(found.map(([id, { after }]) => {
+      const before = results[id];
+      return [id, { right: (before?.right ?? 0) + 1, fastest: Math.min(before?.fastest ?? Infinity, after) }];
+    })),
+  };
+}
 
 export function reduce(state: Quiz, action: PlayerAction | HostAction): Quiz {
   switch (action.type) {
@@ -93,7 +109,10 @@ export function reduce(state: Quiz, action: PlayerAction | HostAction): Quiz {
       if (!joined) return state;
       const { players, replaced } = joined;
       return replaced === null ? { ...state, players }
-        : { ...state, players, answers: renamed(state.answers, replaced, action.id), gains: renamed(state.gains, replaced, action.id) };
+        : {
+          ...state, players, answers: renamed(state.answers, replaced, action.id), gains: renamed(state.gains, replaced, action.id),
+          streaks: renamed(state.streaks, replaced, action.id), results: renamed(state.results, replaced, action.id),
+        };
     }
     case "answer": {
       if (state.phase !== "question" || action.index !== state.index || state.answers[action.id]) return state;
@@ -108,13 +127,19 @@ export function reduce(state: Quiz, action: PlayerAction | HostAction): Quiz {
     case "start":
       // A second click, or a start sent twice, does not pick other questions.
       if (action.questions.length === 0 || (state.phase !== "lobby" && state.phase !== "over")) return state;
-      return { ...state, asked: alreadyAsked(state), questions: action.questions, players: withoutPoints(state.players), ...ask(0, action.now) };
+      return {
+        ...state, asked: alreadyAsked(state), questions: action.questions, players: withoutPoints(state.players), ...ask(0, action.now),
+        streaks: {}, results: {}, shown: 0,
+      };
     case "reveal": {
       if (state.phase !== "question" || action.index !== state.index) return state;
       const { right } = state.questions[state.index]!, times = isLast(state) ? 2 : 1;
       const gains = Object.fromEntries(Object.entries(state.answers)
         .filter(([, { choice }]) => choice === right).map(([id, { after }]) => [id, times * points(after, state.seconds)]));
-      return { ...state, phase: "reveal", gains, players: state.players.map((player) => ({ ...player, score: player.score + (gains[player.id] ?? 0) })) };
+      return {
+        ...state, phase: "reveal", gains, players: state.players.map((player) => ({ ...player, score: player.score + (gains[player.id] ?? 0) })),
+        streaks: nextStreaks(state.streaks, new Set(Object.keys(gains))), results: counted(state.results, state.answers, right), shown: state.shown + 1,
+      };
     }
     case "next":
       if (state.phase !== "reveal") return state;
@@ -138,6 +163,7 @@ export function reduce(state: Quiz, action: PlayerAction | HostAction): Quiz {
       return {
         ...state, players: state.players.filter((player) => player.id !== action.id),
         answers: without(state.answers, action.id), gains: without(state.gains, action.id),
+        streaks: without(state.streaks, action.id), results: without(state.results, action.id),
       };
     case "lobby":
       return {
@@ -150,7 +176,8 @@ export function reduce(state: Quiz, action: PlayerAction | HostAction): Quiz {
 /** What the big screen receives. The right answer is only there once it is shown: the room sees this screen. */
 export interface HostView extends QuizSetup {
   phase: Quiz["phase"];
-  players: (Player & { connected: boolean; answered: boolean; gain: number })[];
+  /** `streak`: right answers in a row. */
+  players: (Player & { connected: boolean; answered: boolean; gain: number; streak: number })[];
   index: number;
   count: number;
   question: Pick<Question, "genre" | "text" | "choices"> & { voice: string | null } | null;
@@ -169,7 +196,27 @@ export interface HostView extends QuizSetup {
     tally: number[];
     /** The quickest of those who found it, in seconds after the reading. */
     fastest: { name: string; seconds: number } | null;
+    /** Everybody who answered found it, at least two of them; or nobody found it. */
+    verdict: "all" | "none" | null;
+    /** The longest streak, from ON_FIRE: two names at most, and how many more share it. */
+    onFire: { names: string[]; more: number; streak: number } | null;
   } | null;
+}
+
+function verdictOf(state: Quiz): "all" | "none" | null {
+  const answers = Object.keys(state.answers), found = Object.keys(state.gains).length;
+  if (found === 0) return state.players.length > 0 ? "none" : null;
+  return answers.length >= 2 && found === answers.length ? "all" : null;
+}
+
+const SHOWN_ON_FIRE = 2;
+
+function onFireOf(state: Quiz): { names: string[]; more: number; streak: number } | null {
+  const streak = Math.max(0, ...Object.values(state.streaks));
+  if (streak < ON_FIRE) return null;
+  // In the order of the ranking, the best first.
+  const names = ranking(state.players).filter((player) => state.streaks[player.id] === streak).map((player) => player.name);
+  return names.length === 0 ? null : { names: names.slice(0, SHOWN_ON_FIRE), more: Math.max(0, names.length - SHOWN_ON_FIRE), streak };
 }
 
 function fastestOf(state: Quiz, right: number): { name: string; seconds: number } | null {
@@ -185,6 +232,7 @@ export function hostView(state: Quiz, connected: (id: string) => boolean, now: n
     phase: state.phase, rounds: state.rounds, genres: state.genres, seconds: state.seconds,
     players: ranking(state.players).map((player) => ({
       ...player, connected: connected(player.id), answered: player.id in state.answers, gain: state.gains[player.id] ?? 0,
+      streak: state.streaks[player.id] ?? 0,
     })),
     index: state.index,
     count: state.questions.length,
@@ -197,6 +245,8 @@ export function hostView(state: Quiz, connected: (id: string) => boolean, now: n
       right: question.right, note: question.note,
       tally: question.choices.map((_, choice) => answers.filter((answer) => answer.choice === choice).length),
       fastest: fastestOf(state, question.right),
+      verdict: verdictOf(state),
+      onFire: onFireOf(state),
     } : null,
   };
 }
@@ -212,7 +262,13 @@ export interface PlayerView {
   /** Its points count double. */
   last: boolean;
   right: number | null;
-  me: { name: string; score: number; rank: number; choice: number | null; gain: number } | null;
+  me: {
+    name: string; score: number; rank: number; choice: number | null; gain: number;
+    /** Right answers in a row. */
+    streak: number;
+    /** Once the game is over: right answers out of those asked, and the quickest of them in seconds. */
+    summary: { right: number; of: number; fastest: number | null } | null;
+  } | null;
 }
 
 export function playerView(state: Quiz, id: string, now = Date.now()): PlayerView {
@@ -228,7 +284,13 @@ export function playerView(state: Quiz, id: string, now = Date.now()): PlayerVie
     right: question && state.phase === "reveal" ? question.right : null,
     me: me ? {
       name: me.name, score: me.score, rank: rankOf(me, state.players),
-      choice: state.answers[id]?.choice ?? null, gain: state.gains[id] ?? 0,
+      choice: state.answers[id]?.choice ?? null, gain: state.gains[id] ?? 0, streak: state.streaks[id] ?? 0,
+      summary: state.phase === "over" ? summaryOf(state, id) : null,
     } : null,
   };
+}
+
+function summaryOf(state: Quiz, id: string): NonNullable<PlayerView["me"]>["summary"] {
+  const result = state.results[id];
+  return { right: result?.right ?? 0, of: state.shown, fastest: result ? result.fastest / 1000 : null };
 }

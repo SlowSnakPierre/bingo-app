@@ -7,7 +7,7 @@ export async function POST(request: Request): Promise<Response> {
   if (typeof id !== "string" || !/^[0-9a-f]{16,64}$/.test(id)) return new Response(null, { status: 400 });
   seen(id);
   if (type === "here") return new Response(null, { status: 204 });
-  if (type === "buzz" && store.active === "blindtest") apply("blindtest", { type, id });
+  if (type === "buzz" && store.active === "blindtest") apply("blindtest", { type, id, now: Date.now() });
   else if (type === "guess" && store.active === "blindtest" && typeof title === "string" && typeof artist === "string") apply("blindtest", { type, id, title, artist });
   else if (type === "answer" && store.active === "quiz" && typeof index === "number" && typeof choice === "number") {
     apply("quiz", { type, id, index, choice, now: Date.now() });

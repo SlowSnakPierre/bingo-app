@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { PlayerView } from "@/quiz/engine";
+import { duration } from "../room/duration";
 import { PhoneHeader, waitingStatus } from "./common";
 
 interface Props { view: PlayerView; me: NonNullable<PlayerView["me"]>; online: boolean; onAnswer: (choice: number) => void }
@@ -35,6 +36,10 @@ export function QuizPad({ view: { phase, genre, last, choices, reading, right },
           ))}
         </div>
       )}
+      {me.summary && <div className="phone-summary">
+        <p>{me.summary.right === 0 ? "Aucune bonne réponse" : `${me.summary.right}\u00a0${me.summary.right > 1 ? "bonnes réponses" : "bonne réponse"}`} sur {me.summary.of}</p>
+        {me.summary.fastest !== null && <p>Ta réponse la plus rapide&nbsp;: <b>{duration(me.summary.fastest)}</b></p>}
+      </div>}
       <p className="phone-status" role="status">{status}</p>
     </main>
   );

@@ -2,6 +2,7 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import * as blindTest from "@/blindtest/engine";
 import * as quiz from "@/quiz/engine";
+import { recorded, restored, type Finished } from "./evening";
 import { arrivals } from "./players";
 
 interface Games { blindtest: blindTest.BlindTest; quiz: quiz.Quiz }
@@ -16,20 +17,27 @@ interface Store {
   /** The one on the big screen, which the phones follow. */
   active: keyof Games;
   games: Games;
+  /** The games finished so far this evening, for its ranking. */
+  evening: readonly Finished[];
   listeners: Set<() => void>;
 }
 
 const SAVE = join(process.cwd(), ".evening.json");
 
-function load(): Pick<Store, "active" | "games"> {
+type Saved = Pick<Store, "active" | "games" | "evening">;
+
+function load(): Saved {
   const fresh = { blindtest: blindTest.newBlindTest(), quiz: quiz.newQuiz() };
   try {
-    const saved = JSON.parse(readFileSync(SAVE, "utf8")) as Pick<Store, "active" | "games">;
-    return { active: saved.active, games: { blindtest: { ...fresh.blindtest, ...saved.games.blindtest }, quiz: { ...fresh.quiz, ...saved.games.quiz } } };
+    const saved = JSON.parse(readFileSync(SAVE, "utf8")) as Saved;
+    return {
+      active: saved.active, games: { blindtest: { ...fresh.blindtest, ...saved.games.blindtest }, quiz: { ...fresh.quiz, ...saved.games.quiz } },
+      evening: restored(saved.evening),
+    };
   } catch {
     // Unreadable: kept aside rather than written over, so that the points of the evening can still be found.
     if (existsSync(SAVE)) renameSync(SAVE, `${SAVE}.${Date.now()}.broken`);
-    return { active: "blindtest", games: fresh };
+    return { active: "blindtest", games: fresh, evening: [] };
   }
 }
 
@@ -39,6 +47,8 @@ interface Presence { pages: number; seen: number; timer?: ReturnType<typeof setT
 // Shared by all the routes, which the framework may load separately.
 const shared = globalThis as typeof globalThis & { evening?: Store; presence?: Map<string, Presence> };
 export const store = (shared.evening ??= { ...load(), listeners: new Set() });
+// A server already running when this was added holds a store without it.
+(store as Partial<Store>).evening ??= [];
 const presence = (shared.presence ??= new Map());
 
 /** Tells every screen; each one stops by itself if it fails. */
@@ -51,7 +61,7 @@ function changed(): void {
   // the answer to a buzzer waits for it whatever the order, and is no fairer for it.
   // Written aside then put in place in one go: a crash in the middle never leaves half a file.
   try {
-    writeFileSync(`${SAVE}.new`, JSON.stringify({ active: store.active, games: store.games }));
+    writeFileSync(`${SAVE}.new`, JSON.stringify({ active: store.active, games: store.games, evening: store.evening } satisfies Saved));
     renameSync(`${SAVE}.new`, SAVE);
   } catch (error) {
     // The game goes on from memory; the next change tries again.
@@ -61,9 +71,17 @@ function changed(): void {
 }
 
 export function apply<Name extends keyof Games>(name: Name, action: Actions[Name]): void {
-  const next = REDUCE[name](store.games[name], action);
-  if (next === store.games[name]) return;
+  const previous = store.games[name], next = REDUCE[name](previous, action);
+  if (next === previous) return;
   store.games[name] = next;
+  store.evening = recorded(store.evening, name, previous, next);
+  changed();
+}
+
+/** After the practice run: the games already played stay as they are, they just count no more. */
+export function resetEvening(): void {
+  if (store.evening.length === 0) return;
+  store.evening = [];
   changed();
 }
 

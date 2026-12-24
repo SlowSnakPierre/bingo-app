@@ -17,6 +17,7 @@ import { useLive } from "../room/useLive";
 import { useGameSound, useKeys, useScreenAwake, useSoundChoices } from "../room/useHost";
 import { Scene } from "../scene/Scene";
 import { Countdown } from "./Countdown";
+import { OnFire } from "./OnFire";
 
 type LiveView = HostView & { library: Record<string, number> };
 
@@ -121,7 +122,10 @@ export function Quiz() {
       <main className="game quiz" data-phase={phase ?? undefined}>
         <header>
           <h1>Le quiz de Noël</h1>
-          {view?.question && <p>{view.last && <em className="double">Points doublés&nbsp;!</em>}Question <strong>{index + 1}</strong> sur {view.count}</p>}
+          {view?.question && <p>
+            {view.solution?.verdict && <em className="verdict" data-verdict={view.solution.verdict}>{view.solution.verdict === "all" ? "Tout le monde a trouvé\u00a0!" : "Personne n’a trouvé…"}</em>}
+            {view.last && <em className="double">Points doublés&nbsp;!</em>}Question <strong>{index + 1}</strong> sur {view.count}
+          </p>}
         </header>
 
         {view && phase === "lobby" && (
@@ -147,9 +151,12 @@ export function Quiz() {
                 ))}
               </ol>
               <p className="note" data-shown={view.solution !== null}>{view.solution?.note}</p>
-              {view.solution?.fastest && <p className="fastest">
-                Le plus rapide&nbsp;: <b>{view.solution.fastest.name}</b>, {view.solution.fastest.seconds < 1 ? "en moins d’une seconde" : `${view.solution.fastest.seconds.toLocaleString("fr", { maximumFractionDigits: 1 })}\u00a0s`}
-              </p>}
+              {view.solution && (view.solution.fastest || view.solution.onFire) && <div className="highlights">
+                {view.solution.fastest && <p className="fastest">
+                  Le plus rapide&nbsp;: <b>{view.solution.fastest.name}</b>, {view.solution.fastest.seconds < 1 ? "en moins d’une seconde" : `${view.solution.fastest.seconds.toLocaleString("fr", { maximumFractionDigits: 1 })}\u00a0s`}
+                </p>}
+                {view.solution.onFire && <OnFire {...view.solution.onFire} />}
+              </div>}
             </div>
             {phase === "question" ? (
               <aside>
