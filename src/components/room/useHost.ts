@@ -106,12 +106,14 @@ export function useKeys(actions: Record<string, () => void>, disabled: boolean):
         event.preventDefault();
       }
       const action = actions[event.key.toLowerCase()];
-      // Space must not press the focused button as well.
-      if (action || event.key === " ") event.preventDefault();
+      // Space must not press the focused button as well, unless it has nothing else to do: a « + » reached with Tab.
+      if (action || (event.key === " " && !focusedByKeyboard(event.target))) event.preventDefault();
       action?.();
     };
     // A button is pressed by Space when the key comes back up.
-    const onKeyUp = (event: KeyboardEvent) => { if (event.key === " ") event.preventDefault(); };
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.key === " " && (actions[" "] || !focusedByKeyboard(event.target))) event.preventDefault();
+    };
     addEventListener("keydown", onKey);
     addEventListener("keyup", onKeyUp);
     return () => {
