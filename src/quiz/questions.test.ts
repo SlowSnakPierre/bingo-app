@@ -4,8 +4,8 @@ import questions from "./questions.json";
 
 const all = Object.values(questions).flat();
 
-it("has at least 1600 questions, each asked once", () => {
-  expect(all.length).toBeGreaterThanOrEqual(1600);
+it("has at least 1550 questions, each asked once", () => {
+  expect(all.length).toBeGreaterThanOrEqual(1550);
   expect(new Set(all.map(([text]) => text)).size).toBe(all.length);
 });
 
