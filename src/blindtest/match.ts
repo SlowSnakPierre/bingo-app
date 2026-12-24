@@ -169,7 +169,7 @@ const ENOUGH = 0.6;
 /** Found in many titles, so not enough alone: « Christmas » is not « Last Christmas ». */
 const COMMON = new Set(["christmas", "noel", "love", "amour", "santa", "claus", "merry", "joyeux", "happy", "baby"]);
 /** Words that may come around the answer without being a guess: « la chanson c’est… », « le générique de… », and initials such as « JJ ». */
-const FILLER = new Set("c est cest chanson titre song generique it is its by par avec".split(" "));
+const FILLER = new Set("c est cest chanson titre song generique it is its by par avec duo".split(" "));
 const FILLERS = 3;
 
 /** Short and filler words, left out on both sides: « la musique est bonne » is « Quand la musique est bonne ». */

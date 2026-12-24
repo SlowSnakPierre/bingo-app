@@ -185,10 +185,10 @@ describe("a typed answer is right", () => {
     expect(judge({ title: "titanium david gueta et sia", artist: "" }, song("Titanium"))).toEqual({ title: true, artist: true });
   });
 
-  it("with both singers joined by « avec »", () => {
+  it("with both singers joined by « avec » or « en duo avec »", () => {
     const song = (wanted: string) => SONGS.find((one) => one.title === wanted)!;
     const tries = [["gotye avec kimbra", "Somebody That I Used to Know"], ["simon avec garfunkel", "The Sound of Silence"], ["garou en duo avec celine dion", "Sous le vent"],
-      ["bigflo avec oli", "Dommage"], ["bruno mars avec mark ronson", "Uptown Funk"], ["angele avec romeo elvis", "Tout oublier"]] as const;
+      ["bigflo avec oli", "Dommage"], ["don omar en duo avec lucenzo", "Danza Kuduro"], ["vitaa en duo avec slimane", "Avant toi"], ["bruno mars avec mark ronson", "Uptown Funk"], ["angele avec romeo elvis", "Tout oublier"]] as const;
     expect(tries.filter(([typed, wanted]) => !judge({ title: "", artist: typed }, song(wanted)).artist)).toEqual([]);
     expect(title("avec le temps", "Avec le temps")).toBe(true);
   });
