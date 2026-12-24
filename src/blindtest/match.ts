@@ -155,6 +155,9 @@ const alike = (a: Spelled, b: Spelled): boolean => near(a.letters, b.letters, 3,
 /** For a part of the answer or of the name, where chance helps more. */
 const same = (a: Spelled, b: Spelled): boolean => near(a.letters, b.letters, 5, 0.15) || (a.sounds.length >= 4 && a.sounds === b.sounds);
 
+/** With the same letters, nothing forgiven. */
+const written = (a: Spelled, b: Spelled): boolean => a.letters === b.letters;
+
 const size = (list: readonly string[]): number => list.join("").length;
 
 /** Every run of neighbouring words. */
@@ -172,11 +175,18 @@ const FILLERS = 3;
 /** Short and filler words, left out on both sides: « la musique est bonne » is « Quand la musique est bonne ». */
 const plain = (list: readonly string[]): string[] => list.filter((word) => !FILLER.has(word) && word.length > 2);
 
-/** The other half of the answer, which may be typed in the same box: its words, its names and every part of them. */
-interface Half { words: Set<string>; names: Spelled[]; parts: Spelled[] }
-function half(names: readonly (readonly string[])[]): Half {
-  const kept = names.map(plain).filter((name) => name.length > 0);
-  return { words: new Set(names.flat()), names: kept.map(spell), parts: kept.flatMap(runs).map(spell) };
+/** A name to find in the answer; `exact` when it holds several singers, whose spelling mistakes are forgiven in each one's own name only. */
+interface Name { words: string[]; exact: boolean }
+const loose = (words: string[]): Name => ({ words, exact: false });
+
+/** The other half of the answer, which may be typed in the same box: its words, its names and every part of them, and the parts to write exactly. */
+interface Half { words: Set<string>; names: Spelled[]; parts: Spelled[]; exact: Set<string> }
+function half(names: readonly Name[]): Half {
+  const kept = (exact: boolean) => names.filter((name) => name.exact === exact).map((name) => plain(name.words)).filter((name) => name.length > 0);
+  return {
+    words: new Set(names.flatMap((name) => name.words)), names: kept(false).map(spell), parts: kept(false).flatMap(runs).map(spell),
+    exact: new Set(kept(true).flatMap(runs).map((run) => run.join(""))),
+  };
 }
 
 /** What is typed beside the answer: nothing, a few filler words, or the other half of the answer, one name after another. A list of guesses is not. */
@@ -185,7 +195,7 @@ function besides(typed: readonly string[], other: Half): boolean {
   if (typed.filter((word) => !kept.includes(word) && !other.words.has(word)).length > FILLERS) return false;
   const one = (from: number, to: number) => {
     const piece = spell(kept.slice(from, to));
-    return other.names.some((name) => alike(piece, name)) || other.parts.some((part) => same(piece, part));
+    return other.exact.has(piece.letters) || other.names.some((name) => alike(piece, name)) || other.parts.some((part) => same(piece, part));
   };
   // Where the names typed so far may end: « slimane vitaa » beside « avant toi ».
   const ends = [0];
@@ -205,12 +215,13 @@ function widened(typed: readonly string[], from: number, to: number): readonly s
 }
 
 /** `foreign` tells a piece that is rather the name of another song, or of the artist. */
-function says(typed: readonly string[], wanted: readonly string[], other: Half, person: boolean,
+function says(typed: readonly string[], { words: wanted, exact }: Name, other: Half, person: boolean,
   foreign: (piece: readonly string[]) => boolean, partly = true): boolean {
   if (typed.length === 0 || wanted.length === 0) return false;
-  const meant = spell(wanted);
+  // Several singers: « david guetta et akon » is no spelling mistake of « David Guetta & Sia ».
+  const meant = spell(wanted), [close, closePart] = exact ? [written, written] : [alike, same];
   // One word more than the name is not a spelling mistake: « candy rock around the clock ».
-  if (typed.length <= wanted.length && alike(spell(typed), meant) && !foreign(typed)) return true;
+  if (typed.length <= wanted.length && close(spell(typed), meant) && !foreign(typed)) return true;
   // A good part of the name is enough, but not only common words, and not only the first name.
   const whole = person && surnamed(wanted);
   const parts = !partly ? [] : runs(wanted).filter((run) => size(run) >= Math.max(4, size(wanted) * ENOUGH) && run.some((word) => !COMMON.has(word))
@@ -219,8 +230,8 @@ function says(typed: readonly string[], wanted: readonly string[], other: Half, 
   const named = (run: readonly string[]) => {
     const piece = spell(run), fits = (name: Spelled, count: number, test: typeof same) =>
       run.length <= count ? test(piece, name) : piece.letters === name.letters;
-    return (meant.letters.length >= 4 ? fits(meant, wanted.length, alike) : piece.letters === meant.letters)
-      || parts.some((part) => fits(part, part.count, same));
+    return (meant.letters.length >= 4 ? fits(meant, wanted.length, close) : written(piece, meant))
+      || parts.some((part) => fits(part, part.count, closePart));
   };
   const before = new Map<number, boolean>(), after = new Map<number, boolean>();
   const aside = (side: Map<number, boolean>, at: number, words: readonly string[]) => side.get(at) ?? side.set(at, besides(words, other)).get(at)!;
@@ -236,8 +247,8 @@ function says(typed: readonly string[], wanted: readonly string[], other: Half, 
 }
 
 /** One common word, taken from a longer name, tells nothing: « Love » of Darlene Love. */
-const telling = ([name, ...parts]: string[][]): string[][] =>
-  [name!, ...parts.filter((part) => part.length > 1 || !COMMON.has(part[0]!))];
+const telling = ([name, ...parts]: Name[]): Name[] =>
+  [name!, ...parts.filter(({ words }) => words.length > 1 || !COMMON.has(words[0]!))];
 
 /** The words said once, when they are only the same three words or more said again: « Let It Snow! Let It Snow! Let It Snow! ». */
 function once(name: string[]): string[][] {
@@ -271,19 +282,24 @@ const figured = (name: readonly string[]): string[][] => {
   return changed.some((word, i) => word !== name[i]) ? [changed] : [];
 };
 
+/** What stands between the artists of a name. */
+const BETWEEN = /(\s*(?:,|&|\/|\bet\b|\bfeat\.?|\bavec\b)\s*)/i;
+
 /**
  * Artists who sing together, or the song and its singer for a film: one of them is enough, and so is the surname of a person.
  * Neighbours stay together too, since a name may hold a comma or a « & »: « Sea, Sex and Sun », « Huey Lewis & The News ».
  */
-function artists(name: string, split: Split): string[][] {
+function artists(name: string, split: Split): Name[] {
   // The pieces at even places, what was between them at odd ones.
-  const cut = name.split(/(\s*(?:,|&|\/|\bet\b|\bfeat\.?|\bavec\b)\s*)/i), pieces = cut.filter((_, i) => i % 2 === 0);
+  const cut = name.split(BETWEEN), pieces = cut.filter((_, i) => i % 2 === 0);
   const each = pieces.filter((part) => part.length > 2);
   const joined = runs(pieces.map((_, i) => i)).filter((run) => run.length > 1 && run.length < pieces.length)
     .map((run) => cut.slice(2 * run[0]!, 2 * run.at(-1)! + 1).join(""));
-  const surnames = each.filter(person).map(split).filter(surnamed).map((one) => one.slice(-1));
-  const all = [...forms(name, split), ...[...each, ...joined].flatMap((one) => forms(one, split)), ...surnames];
-  return telling([...all, ...all.flatMap(figured)]);
+  // Two pieces or more that are names, not initials as in « AC/DC » or « Jr. ».
+  const several = (one: string) => one.split(BETWEEN).filter((part, i) => i % 2 === 0 && size(every(part)) > 2).length > 1;
+  const surnames = each.filter(person).map(split).filter(surnamed).map((one) => loose(one.slice(-1)));
+  const all = [...[name, ...each, ...joined].flatMap((one) => forms(one, split).map((words) => ({ words, exact: several(one) }))), ...surnames];
+  return telling([...all, ...all.flatMap(({ words, exact }) => figured(words).map((more) => ({ words: more, exact })))]);
 }
 
 const titles = new Map<Split, Spelled[]>();
@@ -318,12 +334,13 @@ function elsewhere(piece: readonly string[], own: readonly (readonly string[])[]
 /** The two boxes may be mixed up, or everything typed in one. */
 function verdict(guess: Guess, song: Pick<Song, "title" | "artist">, split: Split, partly = true): Verdict {
   const typed = [split(guess.title), split(guess.artist)];
-  const title = telling(forms(song.title, split)), artist = song.artist === null ? [] : artists(song.artist, split);
-  const [byArtist, byBoth] = [half(artist), half([...title, ...artist])], sung = artist.map(spell), named = title.map(spell);
+  const title = telling(forms(song.title, split).map(loose)), artist = song.artist === null ? [] : artists(song.artist, split);
+  const [byArtist, byBoth] = [half(artist), half([...title, ...artist])], titled = title.map(({ words }) => words);
+  const sung = artist.map(({ words }) => spell(words)), named = titled.map(spell);
   // Nearer another title or the artist's name than this title: « chipmunks » for « The Chipmunk Song » by Alvin and the Chipmunks.
   // Its own title without the article is one of its names too, as in known().
-  const mine = [...title, ...forms(bare(every(song.title.replace(/\([^)]*\)/g, " "))).join(" "), split)];
-  const foreign = (piece: readonly string[]) => elsewhere(piece, mine, known(split)) || elsewhere(piece, title, sung);
+  const mine = [...titled, ...forms(bare(every(song.title.replace(/\([^)]*\)/g, " "))).join(" "), split)];
+  const foreign = (piece: readonly string[]) => elsewhere(piece, mine, known(split)) || elsewhere(piece, titled, sung);
   // The title, written or heard, unless it is a name of the artist too: « peppa pig » is the film, not its song « C'est Peppa Pig ».
   const film = (piece: readonly string[]) => {
     const typed = spell(piece);

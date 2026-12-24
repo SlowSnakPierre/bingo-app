@@ -172,6 +172,19 @@ describe("a typed answer is right", () => {
     expect(judge({ title: "", artist: "slimane et kendji" }, song("Avant toi")).artist).toBe(false);
   });
 
+  it("with a spelling mistake in one singer's name, never a wrong singer beside the right one", () => {
+    const song = (wanted: string) => SONGS.find((one) => one.title === wanted)!;
+    const by = (typed: string, wanted: string) => judge({ title: "", artist: typed }, song(wanted)).artist;
+    expect([by("david guetta et akon", "Titanium"), by("david guetta et usher", "Titanium"), by("david guetta et rihanna", "Titanium"),
+      by("david guetta et sia", "Without You"), by("mark ronson et bruno mars", "APT.")]).toEqual([false, false, false, false, false]);
+    const kept = [["david gueta et sia", "Titanium"], ["david guetta et sia", "Titanium"], ["sia david guetta", "Titanium"], ["david getta", "Titanium"],
+      ["slimane et vitta", "Avant toi"], ["vitaa slimane", "Avant toi"], ["slimanne", "Avant toi"], ["rose et bruno mars", "APT."], ["bruno mard", "APT."],
+      ["fredericks goldman jones", "Né en 17 à Leidenstadt"], ["jean jacques goldman", "Né en 17 à Leidenstadt"], ["jean jacques golman", "Né en 17 à Leidenstadt"],
+      ["maitre gims", "Bella Ciao"], ["gims", "Bella Ciao"], ["grover washington junior", "Just the Two of Us"]] as const;
+    expect(kept.filter(([typed, wanted]) => !by(typed, wanted))).toEqual([]);
+    expect(judge({ title: "titanium david gueta et sia", artist: "" }, song("Titanium"))).toEqual({ title: true, artist: true });
+  });
+
   it("with either singer of a duet credited to both", () => {
     const song = (wanted: string) => SONGS.find((one) => one.title === wanted)!;
     const tries = [["bradley cooper", "Shallow"], ["lady gaga bradley cooper", "Shallow"], ["pitbull kesha", "Timber"], ["luis fonsi daddy yankee", "Despacito"],
