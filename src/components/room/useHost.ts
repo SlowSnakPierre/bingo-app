@@ -80,17 +80,19 @@ export function useScreenAwake(): void {
   }, []);
 }
 
-/** Keys of the host, unless a dialog is open. */
-/** Whether the focus came from the keyboard, so that Enter belongs to that button or link. */
 // The control last clicked keeps the focus, but Enter must not press it again: Chrome counts any key as
 // coming from the keyboard, so :focus-visible cannot tell.
 let clicked: EventTarget | null = null, pointing = false;
 if (typeof window !== "undefined") {
-  addEventListener("pointerdown", () => { pointing = true; }, true);
-  addEventListener("keydown", () => { pointing = false; }, true);
-  addEventListener("pointerdown", (event) => { clicked = event.target instanceof Element ? event.target.closest("button, a, summary, [tabindex]") : null; }, true);
-  // Not on focus: a dialog closed gives the focus back to the button that opened it, still a clicked one.
-  addEventListener("keydown", (event) => { if (event.key === "Tab") clicked = null; }, true);
+  addEventListener("pointerdown", (event) => {
+    pointing = true;
+    clicked = event.target instanceof Element ? event.target.closest("button, a, summary, [tabindex]") : null;
+  }, true);
+  addEventListener("keydown", (event) => {
+    pointing = false;
+    // Not on focus: a dialog closed gives the focus back to the button that opened it, still a clicked one.
+    if (event.key === "Tab") clicked = null;
+  }, true);
 }
 
 /** Whether the last thing the host did was with the mouse, not a key. */
@@ -99,9 +101,11 @@ export const lastByPointer = (): boolean => pointing;
 /** The focus moved by the page on behalf of a mouse click stays a clicked one. */
 export const markClicked = (target: EventTarget | null): void => { clicked = target; };
 
+/** Whether the focus came from the keyboard, so that Enter belongs to that button or link. */
 export const focusedByKeyboard = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement && target !== document.body && target !== clicked;
 
+/** Keys of the host, unless a dialog is open. */
 export function useKeys(actions: Record<string, () => void>, disabled: boolean): void {
   useEffect(() => {
     if (disabled) return;
@@ -134,14 +138,14 @@ export function useKeys(actions: Record<string, () => void>, disabled: boolean):
 
 /** When a player's × goes away with them, the focus moves to the next ×, not to the top of the page. */
 export function useFocusAfterRemoval(list: RefObject<HTMLElement | null>, players: readonly unknown[]): void {
-  const last = useRef<{ at: number; count: number; keyboard: boolean } | null>(null);
+  const last = useRef<{ at: number; count: number; cross: EventTarget | null } | null>(null);
   useEffect(() => {
     const root = list.current;
     if (!root) return;
     const crosses = () => [...root.querySelectorAll<HTMLButtonElement>("button[data-remove]")];
     const onFocus = (event: FocusEvent) => {
       const at = crosses().indexOf(event.target as HTMLButtonElement);
-      last.current = at < 0 ? null : { at, count: crosses().length, keyboard: focusedByKeyboard(event.target) };
+      last.current = at < 0 ? null : { at, count: crosses().length, cross: event.target };
     };
     root.addEventListener("focusin", onFocus);
     return () => root.removeEventListener("focusin", onFocus);
@@ -153,7 +157,8 @@ export function useFocusAfterRemoval(list: RefObject<HTMLElement | null>, player
     const next = now[Math.min(was.at, now.length - 1)];
     if (now.length >= was.count || !next) return;
     // A × clicked with the mouse hands over a × that Enter does not press: Enter still starts the game.
-    if (!was.keyboard) markClicked(next);
+    // Decided now: the × may have been reached with Tab, then clicked.
+    if (!focusedByKeyboard(was.cross)) markClicked(next);
     next.focus();
   }, [list, players]);
 }
