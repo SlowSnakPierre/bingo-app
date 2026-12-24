@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import type { GameSound } from "@/audio/gameSound";
 
 /** Prepares the sound of the page; tells whether the browser allows it yet. */
@@ -122,4 +122,26 @@ export function useKeys(actions: Record<string, () => void>, disabled: boolean):
       removeEventListener("keyup", onKeyUp);
     };
   }, [actions, disabled]);
+}
+
+/** When a player's × goes away with them, the focus moves to the next ×, not to the top of the page. */
+export function useFocusAfterRemoval(list: RefObject<HTMLElement | null>, players: readonly unknown[]): void {
+  const last = useRef<{ at: number; count: number } | null>(null);
+  useEffect(() => {
+    const root = list.current;
+    if (!root) return;
+    const crosses = () => [...root.querySelectorAll<HTMLButtonElement>("button[data-remove]")];
+    const onFocus = (event: FocusEvent) => {
+      const at = crosses().indexOf(event.target as HTMLButtonElement);
+      last.current = at < 0 ? null : { at, count: crosses().length };
+    };
+    root.addEventListener("focusin", onFocus);
+    return () => root.removeEventListener("focusin", onFocus);
+  }, [list]);
+  useEffect(() => {
+    const root = list.current, was = last.current;
+    if (!root || !was || document.activeElement !== document.body) return;
+    const now = [...root.querySelectorAll<HTMLButtonElement>("button[data-remove]")];
+    if (now.length < was.count) now[Math.min(was.at, now.length - 1)]?.focus();
+  }, [list, players]);
 }

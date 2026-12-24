@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { renderSVG } from "uqr";
 import type { Player } from "@/room/players";
+import { useFocusAfterRemoval } from "./useHost";
 
 const ADDRESS_RETRY_MS = 5000;
 
@@ -31,14 +32,16 @@ export function JoinCode() {
 
 /** How to join, and the names as they come in. */
 export function Lobby({ players, onRemove, children }: { players: readonly (Player & { connected: boolean })[]; onRemove: (id: string) => void; children: ReactNode }) {
+  const list = useRef<HTMLElement>(null);
+  useFocusAfterRemoval(list, players);
   return (
     <div className="lobby">
       <JoinCode />
       <div className="lobby-side">
       {children}
-      <section className="joined" aria-label="Joueurs" data-many={players.length > 12}>
+      <section ref={list} className="joined" aria-label="Joueurs" data-many={players.length > 12}>
         <h2>{players.length === 0 ? "Qui joue\u00a0?" : counted(players.length, "joueur")}</h2>
-        <ul>{players.map((player) => <li key={player.id} data-away={!player.connected}>{player.name}<button type="button" aria-label={`Retirer ${player.name} du jeu`} onClick={() => onRemove(player.id)}>×</button></li>)}</ul>
+        <ul>{players.map((player) => <li key={player.id} data-away={!player.connected}>{player.name}<button type="button" data-remove aria-label={`Retirer ${player.name} du jeu`} onClick={() => onRemove(player.id)}>×</button></li>)}</ul>
       </section>
       </div>
     </div>

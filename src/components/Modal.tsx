@@ -8,15 +8,19 @@ interface Props {
   children: ReactNode;
 }
 
-/** Native dialog: the browser handles the focus and the Escape key. */
+/** Native dialog: the browser handles the Escape key and keeps the focus inside. */
 export function Modal({ title, compact = false, onClose, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    const dialog = ref.current!;
+    const dialog = ref.current!, opener = document.activeElement;
     dialog.showModal();
     // React's autoFocus runs before the dialog opens, too early to work here.
     dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus();
-    return () => dialog.close();
+    // Closed after React removed it, the browser no longer gives the focus back: we do.
+    return () => {
+      dialog.close();
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
   }, []);
   return (
     <dialog ref={ref} className="modal" data-compact={compact} aria-label={title} onCancel={(event) => { event.preventDefault(); onClose(); }}>

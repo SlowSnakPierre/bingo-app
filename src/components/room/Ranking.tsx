@@ -1,4 +1,6 @@
+import { useRef } from "react";
 import { rankOf, type Player } from "@/room/players";
+import { useFocusAfterRemoval } from "./useHost";
 
 /** As many as the panel can show without scrolling. */
 const SHOWN = 11;
@@ -14,9 +16,10 @@ interface Props {
 }
 
 export function Ranking({ players, editing, step, onScore, onRemove }: Props) {
-  const hidden = players.length - SHOWN;
+  const hidden = players.length - SHOWN, list = useRef<HTMLElement>(null);
+  useFocusAfterRemoval(list, players);
   return (
-    <section className="ranking" data-editing={editing} aria-label="Classement">
+    <section ref={list} className="ranking" data-editing={editing} aria-label="Classement">
       <h2>Classement</h2>
       <ol>
         {(editing ? players : players.slice(0, SHOWN)).map((player) => (
@@ -28,7 +31,7 @@ export function Ranking({ players, editing, step, onScore, onRemove }: Props) {
             <strong>{player.score}</strong>
             {editing && <>
               <button type="button" aria-label={`Ajouter des points à ${player.name}`} onClick={() => onScore(player.id, step)}>+</button>
-              <button type="button" aria-label={`Retirer ${player.name} du jeu`} onClick={() => onRemove(player.id)}>×</button>
+              <button type="button" data-remove aria-label={`Retirer ${player.name} du jeu`} onClick={() => onRemove(player.id)}>×</button>
             </>}
           </li>
         ))}
