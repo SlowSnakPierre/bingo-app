@@ -200,6 +200,18 @@ describe("a typed answer is right", () => {
     expect(tries.filter(([typed, wanted]) => !judge({ title: "", artist: typed }, song(wanted)).artist)).toEqual([]);
   });
 
+  it("with « je crois » or « peut-être » around it", () => {
+    const song = (wanted: string) => SONGS.find((one) => one.title === wanted)!;
+    expect(judge({ title: "l'eau vive je crois", artist: "beart" }, song("L'eau vive"))).toEqual({ title: true, artist: true });
+    expect(judge({ title: "cargo peut etre", artist: "" }, song("Cargo")).title).toBe(true);
+    expect(judge({ title: "", artist: "dalida je pense" }, song("Paroles paroles")).artist).toBe(true);
+  });
+
+  it("with the spoken word for « + », « Mr. » or « Cie »", () => {
+    expect([title("toi plus moi", "Toi + Moi"), title("toi + moi", "Toi + Moi"), title("mister vain", "Mr. Vain"), title("mr vain", "Mr. Vain"),
+      title("monstres et compagnie", "Monstres et Cie"), artist("mister oizo", "Mr. Oizo")]).toEqual([true, true, true, true, true, true]);
+  });
+
   it("with a part of a title whose words are said again", () => {
     expect(title("et moi et moi", "Et moi, et moi, et moi")).toBe(true);
   });

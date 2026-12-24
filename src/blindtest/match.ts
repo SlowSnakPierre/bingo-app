@@ -169,7 +169,7 @@ const ENOUGH = 0.6;
 /** Found in many titles, so not enough alone: « Christmas » is not « Last Christmas ». */
 const COMMON = new Set(["christmas", "noel", "love", "amour", "santa", "claus", "merry", "joyeux", "happy", "baby"]);
 /** Words that may come around the answer without being a guess: « la chanson c’est… », « le générique de… », and initials such as « JJ ». */
-const FILLER = new Set("c est cest chanson titre song generique it is its by par avec duo".split(" "));
+const FILLER = new Set("c est cest chanson titre song generique it is its by par avec duo crois pense peut etre".split(" "));
 const FILLERS = 3;
 
 /** Short and filler words, left out on both sides: « la musique est bonne » is « Quand la musique est bonne ». */
@@ -261,7 +261,9 @@ function once(name: string[]): string[][] {
 /** A name with what is between brackets, without it, and that alone; then each side of a « / ». */
 function forms(name: string, split: Split): string[][] {
   const without = name.replace(/\([^)]*\)/g, " "), within = [...name.matchAll(/\(([^)]*)\)/g)].map((match) => match[1]!);
-  return [name, without, ...within, ...name.split(" / ")].map(split).filter((form) => form.length > 0).flatMap((form) => [form, ...once(form)]);
+  // Also as it is said: « Toi + Moi » as « toi plus moi », « Mr. Vain » as « mister vain », « Monstres et Cie » as « monstres et compagnie ».
+  const said = name.replaceAll("+", " plus ").replace(/\bMr\b\.?/g, "Mister").replace(/\bCie\b/g, "Compagnie");
+  return [name, without, ...within, ...name.split(" / "), ...(said === name ? [] : [said])].map(split).filter((form) => form.length > 0).flatMap((form) => [form, ...once(form)]);
 }
 
 /** Small words that may stand before a surname: « Maxime Le Forestier », « Zaho de Sagazan », « Gigi D'Agostino ». */
