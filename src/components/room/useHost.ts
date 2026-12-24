@@ -83,15 +83,21 @@ export function useScreenAwake(): void {
 // The control last clicked keeps the focus, but Enter must not press it again: Chrome counts any key as
 // coming from the keyboard, so :focus-visible cannot tell.
 let clicked: EventTarget | null = null, pointing = false;
+/** A clicked control shows no focus ring, even when Chrome would draw one after an earlier Tab. */
+const remember = (target: EventTarget | null, ring = false): void => {
+  if (clicked instanceof HTMLElement) delete clicked.dataset.clicked;
+  clicked = target;
+  if (ring && target instanceof HTMLElement) target.dataset.clicked = "";
+};
 if (typeof window !== "undefined") {
   addEventListener("pointerdown", (event) => {
     pointing = true;
-    clicked = event.target instanceof Element ? event.target.closest("button, a, summary, [tabindex]") : null;
+    remember(event.target instanceof Element ? event.target.closest("button, a, summary, [tabindex]") : null);
   }, true);
   addEventListener("keydown", (event) => {
     pointing = false;
     // Not on focus: a dialog closed gives the focus back to the button that opened it, still a clicked one.
-    if (event.key === "Tab") clicked = null;
+    if (event.key === "Tab") remember(null);
   }, true);
 }
 
@@ -99,7 +105,7 @@ if (typeof window !== "undefined") {
 export const lastByPointer = (): boolean => pointing;
 
 /** The focus moved by the page on behalf of a mouse click stays a clicked one. */
-export const markClicked = (target: EventTarget | null): void => { clicked = target; };
+export const markClicked = (target: EventTarget | null): void => remember(target, true);
 
 /** Whether the focus came from the keyboard, so that Enter belongs to that button or link. */
 export const focusedByKeyboard = (target: EventTarget | null): boolean =>

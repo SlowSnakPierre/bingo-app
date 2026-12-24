@@ -25,6 +25,8 @@ button.quiet { padding-inline: calc(1.1 * var(--u)); background: none; box-shado
 button.quiet:hover:not(:disabled) { background: rgb(27 46 88 / 0.12); }
 button.quiet[data-alert="true"] { background: #a3202c; color: #fffaf0; }
 :focus-visible { outline: calc(0.35 * var(--u)) solid #ffb92e; outline-offset: 2px; }
+/* Focus handed over after a mouse click: Enter does not press it, so no ring says it would. */
+[data-clicked]:focus-visible { outline: none; }
 
 .controls { grid-column: 1 / -1; display: flex; align-items: center; gap: calc(1.3 * var(--u)); }
 .secondary { margin-left: auto; display: flex; }
