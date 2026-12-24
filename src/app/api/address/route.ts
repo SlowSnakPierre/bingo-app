@@ -12,8 +12,10 @@ const ASK_WINDOWS = "(Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGate
 /** Address of this computer on the Wi-Fi, for the QR code; null when there is no network. */
 export async function GET(request: Request): Promise<Response> {
   let ip: string | undefined, { port } = new URL(request.url);
-  if (release().includes("microsoft")) {
-    port = String(WINDOWS_PORT);
+  const wsl = release().includes("microsoft");
+  // On Windows the first network card is often a virtual one (WSL, VPN): Windows tells which one has a gateway.
+  if (wsl || process.platform === "win32") {
+    if (wsl) port = String(WINDOWS_PORT);
     try {
       const { stdout } = await promisify(execFile)("powershell.exe", ["-NoProfile", "-Command", ASK_WINDOWS]);
       ip = stdout.trim().split(/\s+/)[0];
