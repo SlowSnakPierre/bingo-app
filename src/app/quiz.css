@@ -34,7 +34,8 @@
 .countdown { position: relative; width: calc(25 * var(--u)); }
 .countdown svg { display: block; transform: rotate(-90deg); }
 .countdown-ring { stroke: #ffd45e; stroke-dasharray: 100 100; animation: empty linear both; }
-.countdown strong { position: absolute; inset: 0; display: grid; place-items: center; font: 400 calc(11 * var(--u)) / 1 var(--title); }
+/* Over the circle only, not the « Écoutez la question… » under it. */
+.countdown strong { position: absolute; inset: 0 0 auto; aspect-ratio: 1; display: grid; place-items: center; font: 400 calc(11 * var(--u)) / 1 var(--title); }
 .countdown[data-short="true"] { animation: cheer 1s infinite; }
 .countdown[data-short="true"] .countdown-ring { stroke: #f2747c; }
 .countdown-reading { margin-top: calc(1.2 * var(--u)); color: #ffd45e; font: 800 calc(2.6 * var(--u)) / 1.15 var(--text); text-align: center; animation: cheer 1.6s infinite; }
