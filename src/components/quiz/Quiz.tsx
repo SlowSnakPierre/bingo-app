@@ -101,7 +101,8 @@ export function Quiz() {
     m: () => setMuted(!muted),
     ...(waitingRoom && canStart && { enter: start }),
     ...(phase === "question" && (reading ? { enter: listen } : { " ": reveal })),
-    ...(phase === "reveal" && { " ": () => order({ type: "next" }) }),
+    // Space presses the « + » or « − » being corrected rather than moving on.
+    ...(phase === "reveal" && !editing && { " ": () => order({ type: "next" }) }),
   }, confirmation !== null);
 
   return (
@@ -166,7 +167,7 @@ export function Quiz() {
             ? <button key="listen" type="button" onClick={listen}>Passer la lecture<Key name="Entrée" /></button>
             : <button key="reveal" type="button" onClick={reveal}>Montrer la réponse<Key name="Espace" /></button>)}
           {phase === "reveal" && <button type="button" className="primary" onClick={() => order({ type: "next" })}>
-            {last ? "Voir le podium" : "Question suivante"}<Key name="Espace" />
+            {last ? "Voir le podium" : "Question suivante"}{!editing && <Key name="Espace" />}
           </button>}
           {view && !online && <p className="warning">Connexion perdue avec le jeu…</p>}
           <div className="secondary">

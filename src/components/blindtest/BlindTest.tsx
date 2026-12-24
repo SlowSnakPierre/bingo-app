@@ -102,7 +102,8 @@ export function BlindTest() {
     ...(waitingRoom && { n: () => setMusic(!musicOn) }),
     m: () => setMuted(!muted),
     ...(waitingRoom && canStart && { enter: () => void start() }),
-    ...(phase === "reveal" && { " ": () => void order({ type: "next" }) }),
+    // Space presses the « + » or « − » being corrected rather than moving on.
+    ...(phase === "reveal" && !editing && { " ": () => void order({ type: "next" }) }),
   }, confirmation !== null);
 
   const tries = view?.tries.slice(-TRIES) ?? [], won = view?.tries.find((one) => one.id === first)?.points ?? 0;
@@ -172,7 +173,7 @@ export function BlindTest() {
           {phase === "lobby" && <p>{counted(Math.min(view?.rounds ?? 0, available), "manche")}, parmi {counted(available, "chanson")}{view?.offline && ", sans Internet"}</p>}
           {phase === "playing" && <button type="button" onClick={() => order({ type: "reveal" })}>Personne ne trouve</button>}
           {phase === "buzzed" && first && <button type="button" onClick={() => order({ type: "pass", id: first })}>Passer son tour</button>}
-          {phase === "reveal" && <button type="button" className="primary" onClick={() => order({ type: "next" })}>{last ? "Voir le podium" : "Chanson suivante"}<Key name="Espace" /></button>}
+          {phase === "reveal" && <button type="button" className="primary" onClick={() => order({ type: "next" })}>{last ? "Voir le podium" : "Chanson suivante"}{!editing && <Key name="Espace" />}</button>}
           {problem === "start" && (phase === "lobby" || phase === "over") && <p className="warning">Pas d’Internet&nbsp;: les chansons n’arrivent pas.</p>}
           {problem === "song" && phase === "playing" && <p className="warning">
             Cette chanson n’arrive pas. <button type="button" onClick={() => void playSong(index, count)}>Réessayer</button>

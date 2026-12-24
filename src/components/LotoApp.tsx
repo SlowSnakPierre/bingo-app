@@ -268,8 +268,8 @@ export default function LotoApp({ prizes }: { prizes: Prizes }) {
     const onKey = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.target instanceof HTMLInputElement) return;
       if (event.code === "Space") {
-        // It presses the focused button of the welcome page or of a dialog.
-        if (overlay) return;
+        // It presses the focused button of the welcome page, of a dialog or of the « Corriger » menu.
+        if (overlay || document.querySelector("[popover]:popover-open")) return;
         // Space always draws, even with the focus on another button (Enter presses one reached with Tab).
         event.preventDefault();
         if (event.type !== "keydown" || event.repeat) return;

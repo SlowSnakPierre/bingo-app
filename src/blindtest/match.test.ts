@@ -90,6 +90,14 @@ describe("a typed answer is right", () => {
     const summertime = { title: "Summertime", artist: "DJ Jazzy Jeff & The Fresh Prince" };
     expect(judge({ title: "in the summertime", artist: "" }, summertime).title).toBe(false);
     expect(judge({ title: "summertime", artist: "" }, summertime).title).toBe(true);
+    expect(title("c'est la vie", "Ma vie")).toBe(false);
+    expect(title("par amour", "J'ai deux amours")).toBe(false);
+  });
+
+  it("but not when it is another title without its article", () => {
+    expect(title("foule", "Roule")).toBe(false);
+    expect(title("mamma", "Mamma Mia")).toBe(false);
+    expect(title("roule", "Roule")).toBe(true);
   });
 
   it("but not when it stops before the word that tells", () => {

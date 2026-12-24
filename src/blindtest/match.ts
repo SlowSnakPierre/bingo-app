@@ -141,7 +141,7 @@ const surnamed = (name: readonly string[]): boolean => name.length > 1 && name.a
 
 /** A piece with the short words around it, which may make it another title: « shrek 2 », « dr house », « pump it ». */
 function widened(typed: readonly string[], from: number, to: number): readonly string[] {
-  const small = (word: string) => word.length <= 2 || EMPTY.has(word);
+  const small = (word: string) => word.length <= 2 || EMPTY.has(word) || FILLER.has(word);
   while (from > 0 && small(typed[from - 1]!)) from--;
   while (to < typed.length && small(typed[to]!)) to++;
   return typed.slice(from, to);
@@ -207,9 +207,11 @@ function artists(name: string, split: Split): string[][] {
 }
 
 const titles = new Map<Split, Spelled[]>();
-/** Every title of the catalogue, to know « Jingle Bells » from « Jingle Bell Rock ». */
+/** A title without its first small words: « Foule » is « La Foule » too. */
+const bare = (name: string[]): string[] => { let i = 0; while (i < name.length - 1 && EMPTY.has(name[i]!)) i++; return name.slice(i); };
+/** Every title of the catalogue, also without its article, to know « Jingle Bells » from « Jingle Bell Rock ». */
 const known = (split: Split): Spelled[] => titles.get(split) ?? titles.set(split, [...new Set(Object.values(CATALOGUE).flat()
-  .flatMap(([, , title]) => forms(title, split)).map((name) => name.join(" ")))].map((name) => spell(name.split(" ")))).get(split)!;
+  .flatMap(([, , title]) => [...forms(title, split), ...forms(bare(every(title.replace(/\([^)]*\)/g, " "))).join(" "), split)]).map((name) => name.join(" ")))].map((name) => spell(name.split(" ")))).get(split)!;
 
 /** How far a piece is from a name, by its letters or by its sound; at most `limit`, the distance to beat. */
 function gap(piece: Spelled, name: Spelled, limit: number): number {
